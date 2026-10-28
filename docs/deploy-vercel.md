@@ -53,8 +53,12 @@ localhost. Login email + password tetap berjalan.
 npx vercel deploy --prod --yes
 ```
 
-Project sudah ter-link di `.vercel/` (masuk `.gitignore`). Tidak ada Git connection;
-deploy dilakukan dari direktori lokal.
+Project sudah ter-link di `.vercel/` (masuk `.gitignore`) dan terhubung ke GitHub:
+
+- Repository: `andsfx/undangan-digital`
+- Production branch: `main`
+- Push ke `main` memicu deployment production otomatis lewat integrasi Git Vercel.
+- `npx vercel deploy --prod --yes` tetap bisa dipakai untuk deploy dari lokal.
 
 ## Pindah ke `undangan.andotherstori.my.id`
 
