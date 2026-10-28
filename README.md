@@ -34,7 +34,8 @@ Batasan Fase 2:
   halaman publik membaca `media`; yang masih kosong hanya fixture demo karena seed hanya
   menulis baris `media` tanpa objek Storage (lihat Batasan Fase 5). Audio belum diuji
   dengan trek nyata.
-- `/` masih halaman scaffold create-next-app; belum ada landing page.
+- Catatan: `/` dulu halaman scaffold create-next-app. Sejak Fase 5 diganti landing
+  page produk di `app/(landing)/page.tsx`.
 
 ## Status Fase 3
 
@@ -127,6 +128,7 @@ keputusan pemilik ke UI/action: [`docs/konfigurasi-dashboard.md`](docs/konfigura
 | Section publik `#gift` | selesai: kartu per baris `gifts`, semua jenis; section di-skip bila `gifts` kosong |
 | Audit mobile 360×800 & 390×844 | selesai untuk halaman yang diuji: tidak ada horizontal overflow; tap target `.inv-link` dan tautan "Vendor" diperbaiki |
 | Open Graph / Twitter | selesai: `og:url` + `og:image` 1200×630 PNG (`opengraph-image.tsx`, `contentType: image/png`), `twitter:card = summary_large_image`; `/_next/image` mengembalikan WebP saat `Accept: image/webp` |
+| Landing page `/` | selesai: hero dua kolom, specimen undangan, fitur, cara kerja, CTA; Cormorant + Inter, tanpa scaffold |
 
 Route baru: `/dashboard/{invitationId}/media` (tab **Galeri**) dan
 `/dashboard/{invitationId}/gifts` (tab **Hadiah**), keduanya di antara tab Tema dan
