@@ -1,0 +1,565 @@
+"use client";
+
+import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { removeMusic, updateSettings, uploadMusic } from "@/lib/dashboard/actions";
+import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
+import { GUEST_TITLES } from "@/lib/dashboard/guest-utils";
+import { THEME_PRESETS, type ThemeColors } from "@/lib/invitation/themes";
+import { FieldError, FormAlert, INPUT_CLASS } from "@/components/dashboard/form-ui";
+
+interface SectionOption {
+  key: string;
+  label: string;
+}
+
+const COLOR_FIELDS: { token: keyof ThemeColors; name: string; label: string }[] = [
+  { token: "bg", name: "color_bg", label: "Latar" },
+  { token: "surface", name: "color_surface", label: "Kartu" },
+  { token: "text", name: "color_text", label: "Teks" },
+  { token: "muted", name: "color_muted", label: "Teks sekunder" },
+  { token: "accent", name: "color_accent", label: "Aksen" },
+];
+
+function isHexColor(value: string): boolean {
+  return /^#[0-9a-fA-F]{6}$/.test(value);
+}
+
+function Toggle({
+  id,
+  label,
+  defaultChecked,
+  hint,
+}: {
+  id: string;
+  label: string;
+  defaultChecked: boolean;
+  hint?: string;
+}) {
+  return (
+    <label htmlFor={id} className="flex items-start gap-2 text-sm text-neutral-800">
+      <input
+        id={id}
+        name={id}
+        type="checkbox"
+        defaultChecked={defaultChecked}
+        className="mt-0.5 h-4 w-4 rounded border-neutral-300"
+      />
+      <span>
+        {label}
+        {hint ? <span className="block text-xs text-neutral-500">{hint}</span> : null}
+      </span>
+    </label>
+  );
+}
+
+export function ThemeForm({
+  invitationId,
+  slug,
+  couple,
+  themeKey: initialThemeKey,
+  colors: initialColors,
+  sections,
+  sectionOrder: initialOrder,
+  sectionVisibility: initialVisibility,
+  dressCodeEnabled,
+  dressCodeText,
+  dressCodeColors: initialDressColors,
+  liveStreamEnabled,
+  liveStreamUrl,
+  musicEnabled,
+  musicTrackPath,
+  rsvpDeadline,
+  guestTitleDefault,
+  allowGuestMessage,
+  settingsError,
+}: {
+  invitationId: string;
+  slug: string;
+  couple: string;
+  themeKey: string;
+  colors: ThemeColors;
+  sections: SectionOption[];
+  sectionOrder: string[];
+  sectionVisibility: Record<string, boolean>;
+  dressCodeEnabled: boolean;
+  dressCodeText: string | null;
+  dressCodeColors: string[];
+  liveStreamEnabled: boolean;
+  liveStreamUrl: string | null;
+  musicEnabled: boolean;
+  musicTrackPath: string | null;
+  rsvpDeadline: string | null;
+  guestTitleDefault: string;
+  allowGuestMessage: boolean;
+  settingsError: string | null;
+}) {
+  const router = useRouter();
+  const [settingsState, settingsAction, settingsPending] = useActionState(
+    updateSettings,
+    INITIAL_ACTION_STATE,
+  );
+  const [uploadState, uploadAction, uploadPending] = useActionState(
+    uploadMusic,
+    INITIAL_ACTION_STATE,
+  );
+  const [removeState, removeAction, removePending] = useActionState(
+    removeMusic,
+    INITIAL_ACTION_STATE,
+  );
+
+  const [themeKey, setThemeKey] = useState(initialThemeKey);
+  const [colors, setColors] = useState<ThemeColors>(initialColors);
+  const [order, setOrder] = useState<string[]>(initialOrder);
+  const [visibility, setVisibility] = useState<Record<string, boolean>>(initialVisibility);
+  const [dressColors, setDressColors] = useState<string[]>(initialDressColors);
+  const [dressColorDraft, setDressColorDraft] = useState("#f2b8a2");
+  const [formVersion, setFormVersion] = useState(0);
+
+  // React 19 me-reset form setelah action; radio/checkbox controlled bisa
+  // kembali ke nilai lama. Remount form dengan props hasil revalidasi.
+  useEffect(() => {
+    if (settingsState.ok) setFormVersion((version) => version + 1);
+  }, [settingsState]);
+
+  useEffect(() => {
+    if (uploadState.ok) router.refresh();
+  }, [uploadState, router]);
+
+  useEffect(() => {
+    if (removeState.ok) router.refresh();
+  }, [removeState, router]);
+
+  const errors = settingsState.fieldErrors ?? {};
+  const sectionsByKey = new Map(sections.map((section) => [section.key, section]));
+
+  function moveSection(key: string, direction: -1 | 1) {
+    setOrder((previous) => {
+      const index = previous.indexOf(key);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= previous.length) return previous;
+      // Sampul selalu di posisi pertama (dirender shell, bukan sections).
+      if (previous[index] === "cover" || previous[target] === "cover") return previous;
+      const next = [...previous];
+      const swap = next[target];
+      next[target] = next[index];
+      next[index] = swap;
+      return next;
+    });
+  }
+
+  function addDressColor() {
+    if (dressColors.length >= 6) return;
+    if (!isHexColor(dressColorDraft)) return;
+    setDressColors((previous) => [...previous, dressColorDraft.toLowerCase()]);
+  }
+
+  const activeMusicName = musicTrackPath ? musicTrackPath.split("/").pop() : null;
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Tema &amp; pengaturan</h1>
+        <p className="mt-1 text-sm text-neutral-600">
+          Perubahan langsung berlaku di halaman publik{" "}
+          <a href={`/${slug}`} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+            /{slug}
+          </a>
+          .
+        </p>
+      </div>
+
+      {settingsError ? (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {settingsError}
+        </p>
+      ) : null}
+
+      <form key={formVersion} action={settingsAction} className="space-y-6">
+        <input type="hidden" name="invitationId" value={invitationId} />
+        <FormAlert state={settingsState} />
+
+        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold tracking-tight">Tema</h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            Pilih preset sebagai titik awal, lalu sesuaikan warnanya.
+          </p>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {THEME_PRESETS.map((preset) => {
+              const active = themeKey === preset.key;
+              return (
+                <label
+                  key={preset.key}
+                  className={
+                    active
+                      ? "cursor-pointer rounded-xl border-2 border-neutral-900 p-3"
+                      : "cursor-pointer rounded-xl border border-neutral-200 p-3 hover:border-neutral-400"
+                  }
+                >
+                  <span className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="theme_key"
+                      value={preset.key}
+                      checked={active}
+                      onChange={() => {
+                        setThemeKey(preset.key);
+                        setColors({ ...preset.colors });
+                      }}
+                      className="h-4 w-4"
+                    />
+                    <span className="text-sm font-medium">{preset.label}</span>
+                  </span>
+                  <span className="mt-2 flex gap-1" aria-hidden="true">
+                    {Object.values(preset.colors).map((color) => (
+                      <span
+                        key={color}
+                        className="h-5 w-5 rounded-full border border-black/10"
+                        style={{ backgroundColor: color }}
+                      />
+                    ))}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          <FieldError id="theme_key" message={errors.theme_key} />
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {COLOR_FIELDS.map((colorField) => (
+              <div key={colorField.name}>
+                <label htmlFor={colorField.name} className="block text-sm font-medium text-neutral-800">
+                  {colorField.label}
+                </label>
+                <div className="mt-1 flex items-center gap-2">
+                  <input
+                    id={colorField.name}
+                    name={colorField.name}
+                    type="color"
+                    value={isHexColor(colors[colorField.token]) ? colors[colorField.token] : "#000000"}
+                    onChange={(changeEvent) =>
+                      setColors((previous) => ({
+                        ...previous,
+                        [colorField.token]: changeEvent.target.value,
+                      }))
+                    }
+                    className="h-9 w-12 cursor-pointer rounded border border-neutral-300"
+                  />
+                  <code className="text-xs text-neutral-600">{colors[colorField.token]}</code>
+                </div>
+                <FieldError id={colorField.name} message={errors[colorField.name]} />
+              </div>
+            ))}
+          </div>
+
+          <div
+            className="mt-6 rounded-xl border border-neutral-200 p-5"
+            style={{ backgroundColor: colors.bg, color: colors.text }}
+          >
+            <p className="text-xs uppercase tracking-[0.25em]" style={{ color: colors.accent }}>
+              Pratinjau
+            </p>
+            <p className="mt-2 text-xl" style={{ fontFamily: "var(--font-cormorant, serif)" }}>
+              {couple}
+            </p>
+            <div className="mt-3 rounded-lg p-3 text-sm" style={{ backgroundColor: colors.surface, color: colors.muted }}>
+              Kartu undangan memakai warna permukaan dan teks sekunder.
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold tracking-tight">Urutan &amp; visibilitas section</h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            Sampul selalu tampil dan tidak bisa dipindah. Section lain bisa diurutkan
+            dan disembunyikan.
+          </p>
+
+          {order.map((key) => {
+            const index = order.indexOf(key);
+            const section = sectionsByKey.get(key);
+            return (
+              <div key={key} className="flex flex-wrap items-center gap-3 border-b border-neutral-100 py-2">
+                <label className="flex min-w-[12rem] items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name={`visible_${key}`}
+                    checked={key === "cover" ? true : visibility[key] !== false}
+                    disabled={key === "cover"}
+                    onChange={(changeEvent) =>
+                      setVisibility((previous) => ({
+                        ...previous,
+                        [key]: changeEvent.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 rounded border-neutral-300"
+                  />
+                  {section?.label ?? key}
+                </label>
+                {key === "cover" ? (
+                  <span className="text-xs text-neutral-400">selalu tampil</span>
+                ) : (
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => moveSection(key, -1)}
+                      disabled={index <= 1}
+                      aria-label={`Naikkan ${section?.label ?? key}`}
+                      className="rounded border border-neutral-300 px-2 py-0.5 text-xs disabled:opacity-40"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveSection(key, 1)}
+                      disabled={index === order.length - 1}
+                      aria-label={`Turunkan ${section?.label ?? key}`}
+                      className="rounded border border-neutral-300 px-2 py-0.5 text-xs disabled:opacity-40"
+                    >
+                      ↓
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {order.map((key) => (
+            <input key={`order-${key}`} type="hidden" name="section_order" value={key} />
+          ))}
+          <FieldError id="section_order" message={errors.section_order} />
+        </section>
+
+        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold tracking-tight">Dress code</h2>
+          <div className="mt-3">
+            <Toggle
+              id="dress_code_enabled"
+              label="Tampilkan dress code di bagian acara"
+              defaultChecked={dressCodeEnabled}
+            />
+          </div>
+          <div className="mt-4">
+            <label htmlFor="dress_code_text" className="block text-sm font-medium text-neutral-800">
+              Catatan dress code
+            </label>
+            <textarea
+              id="dress_code_text"
+              name="dress_code_text"
+              rows={2}
+              maxLength={300}
+              defaultValue={dressCodeText ?? ""}
+              className={INPUT_CLASS}
+            />
+            <FieldError id="dress_code_text" message={errors.dress_code_text} />
+          </div>
+
+          <div className="mt-4">
+            <p className="text-sm font-medium text-neutral-800">Warna dress code (maks. 6)</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {dressColors.map((color, index) => (
+                <span
+                  key={`${color}-${index}`}
+                  className="flex items-center gap-1 rounded-full border border-neutral-200 py-1 pl-2 pr-1"
+                >
+                  <span
+                    className="h-4 w-4 rounded-full border border-black/10"
+                    style={{ backgroundColor: color }}
+                  />
+                  <code className="text-xs">{color}</code>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDressColors((previous) => previous.filter((_, position) => position !== index))
+                    }
+                    aria-label={`Hapus warna ${color}`}
+                    className="rounded-full px-1 text-xs text-neutral-500 hover:bg-neutral-100"
+                  >
+                    ×
+                  </button>
+                  <input type="hidden" name="dress_color" value={color} />
+                </span>
+              ))}
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <input
+                type="color"
+                aria-label="Warna dress code baru"
+                value={dressColorDraft}
+                onChange={(changeEvent) => setDressColorDraft(changeEvent.target.value)}
+                className="h-9 w-12 cursor-pointer rounded border border-neutral-300"
+              />
+              <button
+                type="button"
+                onClick={addDressColor}
+                disabled={dressColors.length >= 6}
+                className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50"
+              >
+                Tambah warna
+              </button>
+            </div>
+            <FieldError id="dress_code_colors" message={errors.dress_code_colors} />
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold tracking-tight">Live streaming</h2>
+          <div className="mt-3">
+            <Toggle
+              id="live_stream_enabled"
+              label="Tampilkan bagian live streaming"
+              defaultChecked={liveStreamEnabled}
+            />
+          </div>
+          <div className="mt-4">
+            <label htmlFor="live_stream_url" className="block text-sm font-medium text-neutral-800">
+              URL live streaming
+            </label>
+            <input
+              id="live_stream_url"
+              name="live_stream_url"
+              type="url"
+              defaultValue={liveStreamUrl ?? ""}
+              placeholder="https://youtube.com/live/..."
+              aria-invalid={errors.live_stream_url ? true : undefined}
+              aria-describedby={errors.live_stream_url ? "live_stream_url-error" : undefined}
+              className={INPUT_CLASS}
+            />
+            <FieldError id="live_stream_url" message={errors.live_stream_url} />
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold tracking-tight">RSVP &amp; ucapan</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="rsvp_deadline" className="block text-sm font-medium text-neutral-800">
+                Batas RSVP
+              </label>
+              <input
+                id="rsvp_deadline"
+                name="rsvp_deadline"
+                type="date"
+                defaultValue={rsvpDeadline ?? ""}
+                aria-invalid={errors.rsvp_deadline ? true : undefined}
+                aria-describedby={errors.rsvp_deadline ? "rsvp_deadline-error" : undefined}
+                className={INPUT_CLASS}
+              />
+              <p className="mt-1 text-xs text-neutral-500">
+                Kosongkan bila tidak ada batas. Berlaku sampai akhir hari (WIB).
+              </p>
+              <FieldError id="rsvp_deadline" message={errors.rsvp_deadline} />
+            </div>
+
+            <div>
+              <label htmlFor="guest_title_default" className="block text-sm font-medium text-neutral-800">
+                Gelar default tamu baru
+              </label>
+              <select
+                id="guest_title_default"
+                name="guest_title_default"
+                defaultValue={guestTitleDefault}
+                className={INPUT_CLASS}
+              >
+                {GUEST_TITLES.map((title) => (
+                  <option key={title.value} value={title.value}>
+                    {title.label}
+                  </option>
+                ))}
+              </select>
+              <FieldError id="guest_title_default" message={errors.guest_title_default} />
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <Toggle
+              id="allow_guest_message"
+              label="Izinkan tamu mengirim ucapan"
+              defaultChecked={allowGuestMessage}
+            />
+          </div>
+
+          <div className="mt-4">
+            <Toggle
+              id="music_enabled"
+              label="Putar musik di halaman undangan"
+              hint="Berkas musik diunggah di panel bawah. Toggle ini terpisah dari unggahan."
+              defaultChecked={musicEnabled}
+            />
+          </div>
+        </section>
+
+        <button
+          type="submit"
+          disabled={settingsPending}
+          className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {settingsPending ? "Menyimpan…" : "Simpan pengaturan"}
+        </button>
+      </form>
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-semibold tracking-tight">Berkas musik</h2>
+        <p className="mt-1 text-sm text-neutral-600">
+          {activeMusicName ? (
+            <>
+              Berkas aktif: <code className="text-xs">{activeMusicName}</code>
+              {musicEnabled ? " (diputar)" : " (belum diaktifkan)"}
+            </>
+          ) : (
+            "Belum ada berkas musik."
+          )}
+        </p>
+
+        <form action={uploadAction} className="mt-4 space-y-3">
+          <input type="hidden" name="invitationId" value={invitationId} />
+          <FormAlert state={uploadState} />
+          <div>
+            <label htmlFor="music-file" className="block text-sm font-medium text-neutral-800">
+              Unggah berkas audio
+            </label>
+            <input
+              id="music-file"
+              name="file"
+              type="file"
+              accept="audio/*"
+              required
+              className="mt-1 block w-full text-sm"
+            />
+            <p className="mt-1 text-xs text-neutral-500">Maksimal 4 MB, hanya audio/*.</p>
+          </div>
+          <button
+            type="submit"
+            disabled={uploadPending}
+            className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {uploadPending ? "Mengunggah…" : "Unggah musik"}
+          </button>
+        </form>
+
+        <form
+          action={removeAction}
+          className="mt-4 space-y-2 border-t border-neutral-100 pt-4"
+          onSubmit={(submitEvent) => {
+            if (!musicTrackPath) {
+              submitEvent.preventDefault();
+              return;
+            }
+            const confirmed = window.confirm("Hapus berkas musik dari undangan ini?");
+            if (!confirmed) submitEvent.preventDefault();
+          }}
+        >
+          <input type="hidden" name="invitationId" value={invitationId} />
+          <FormAlert state={removeState} />
+          <button
+            type="submit"
+            disabled={removePending || !musicTrackPath}
+            className="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+          >
+            {removePending ? "Menghapus…" : "Hapus musik"}
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+}

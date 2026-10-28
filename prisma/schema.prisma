@@ -1,0 +1,395 @@
+// Skema mengikuti Projects/Undangan Digital/Skema Database.md (27 Okt 2026).
+// Sumber kebenaran DDL ada di prisma/migrations/*.sql; file ini menjaga tipe
+// Prisma Client tetap sinkron. Jangan menambah tabel tanpa bertanya.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------- Enum (§3) ----------
+
+enum member_role {
+  owner
+  editor
+  viewer
+}
+
+enum invitation_status {
+  draft
+  active
+  archived
+}
+
+enum event_kind {
+  akad
+  resepsi
+  lainnya
+}
+
+enum guest_title {
+  bapak
+  ibu
+  sdr
+  saudara
+  keluarga
+  tanpa_gelar
+}
+
+enum guest_category {
+  keluarga
+  kantor
+  teman
+  tetangga
+  vip
+  lainnya
+}
+
+enum delivery_status {
+  belum_dikirim
+  terkirim
+  dibuka
+}
+
+enum attendance {
+  hadir
+  tidak_hadir
+  ragu
+}
+
+enum wish_status {
+  pending
+  approved
+  hidden
+}
+
+enum media_kind {
+  cover
+  gallery
+  couple
+  story
+}
+
+enum gift_kind {
+  bank
+  ewallet
+  alamat
+}
+
+enum vendor_category {
+  dekorasi
+  dokumentasi
+  catering
+  makeup
+  venue
+  lainnya
+}
+
+enum vendor_source {
+  weddingku
+  instagram
+  manual
+}
+
+enum vendor_status {
+  baru
+  dihubungi
+  follow_up
+  deal
+  ditolak
+}
+
+// ---------- Tabel (§4) ----------
+
+model Profile {
+  // FK ke auth.users(id) on delete cascade dibuat di migration SQL.
+  id         String   @id @db.Uuid
+  full_name  String?
+  phone      String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  invitations_owned Invitation[]       @relation("InvitationOwner")
+  memberships       InvitationMember[]
+  vendors_created   Vendor[]           @relation("VendorCreator")
+  contacts_created  VendorContact[]    @relation("VendorContactCreator")
+
+  @@map("profiles")
+}
+
+model Invitation {
+  id       String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_id String            @db.Uuid
+  slug     String            @unique
+  status   invitation_status @default(draft)
+
+  groom_nickname  String
+  groom_full_name String?
+  groom_parents   String?
+  bride_nickname  String
+  bride_full_name String?
+  bride_parents   String?
+
+  quote_text   String?
+  quote_source String?
+
+  cover_photo_path String?
+  published_at     DateTime? @db.Timestamptz(6)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime  @default(now()) @db.Timestamptz(6)
+  deleted_at       DateTime? @db.Timestamptz(6)
+
+  owner    Profile             @relation("InvitationOwner", fields: [owner_id], references: [id], onDelete: Restrict)
+  members  InvitationMember[]
+  settings InvitationSettings?
+  events   Event[]
+  guests   Guest[]
+  wishes   Wish[]
+  gifts    Gift[]
+  media    Media[]
+  views    InvitationView[]
+
+  // Index parsial (owner_id, status) where deleted_at is null ada di SQL.
+  @@map("invitations")
+}
+
+model InvitationMember {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitation_id String      @db.Uuid
+  user_id       String      @db.Uuid
+  role          member_role @default(viewer)
+  created_at    DateTime    @default(now()) @db.Timestamptz(6)
+
+  invitation Invitation @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
+  user       Profile    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([invitation_id, user_id])
+  @@index([user_id])
+  @@map("invitation_members")
+}
+
+model InvitationSettings {
+  invitation_id String @id @db.Uuid
+
+  theme_key          String @default("editorial-ivory")
+  design_tokens      Json   @default("{}")
+  section_order      Json   @default("[\"cover\",\"quote\",\"couple\",\"countdown\",\"events\",\"location\",\"story\",\"gallery\",\"gift\",\"rsvp\",\"closing\"]")
+  section_visibility Json   @default("{}")
+
+  dress_code_enabled Boolean  @default(false)
+  dress_code_text    String?
+  dress_code_colors  String[] @default([])
+
+  live_stream_enabled Boolean @default(false)
+  live_stream_url     String?
+
+  music_enabled    Boolean @default(false)
+  music_track_path String?
+
+  rsvp_deadline       DateTime?   @db.Date
+  guest_title_default guest_title @default(tanpa_gelar)
+  allow_guest_message Boolean     @default(true)
+
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  invitation Invitation @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
+
+  @@map("invitation_settings")
+}
+
+model Event {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitation_id String     @db.Uuid
+  kind          event_kind @default(resepsi)
+  title         String
+  starts_at     DateTime   @db.Timestamptz(6)
+  ends_at       DateTime?  @db.Timestamptz(6)
+  venue_name    String?
+  address       String?
+  maps_url      String?
+  maps_lat      Decimal?   @db.Decimal(9, 6)
+  maps_lng      Decimal?   @db.Decimal(9, 6)
+  sort_order    Int        @default(0)
+  is_active     Boolean    @default(true)
+  created_at    DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime   @default(now()) @db.Timestamptz(6)
+
+  invitation  Invitation   @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
+  guestEvents GuestEvent[]
+  rsvps       Rsvp[]
+
+  @@index([invitation_id, sort_order])
+  @@map("events")
+}
+
+model Guest {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitation_id   String          @db.Uuid
+  name            String
+  title           guest_title     @default(tanpa_gelar)
+  slug            String
+  phone           String?
+  category        guest_category  @default(lainnya)
+  seats           Int             @default(1)
+  delivery        delivery_status @default(belum_dikirim)
+  sent_at         DateTime?       @db.Timestamptz(6)
+  first_opened_at DateTime?       @db.Timestamptz(6)
+  note            String?
+  created_at      DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime        @default(now()) @db.Timestamptz(6)
+  deleted_at      DateTime?       @db.Timestamptz(6)
+
+  invitation  Invitation       @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
+  guestEvents GuestEvent[]
+  rsvps       Rsvp[]
+  wishes      Wish[]
+  views       InvitationView[]
+
+  @@unique([invitation_id, slug])
+  // Index parsial (invitation_id, delivery/category) dan (phone) ada di SQL.
+  @@map("guests")
+}
+
+model GuestEvent {
+  guest_id String @db.Uuid
+  event_id String @db.Uuid
+
+  guest Guest @relation(fields: [guest_id], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [event_id], references: [id], onDelete: Cascade)
+
+  @@id([guest_id, event_id])
+  @@map("guest_events")
+}
+
+model Rsvp {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  guest_id   String     @db.Uuid
+  event_id   String     @db.Uuid
+  attendance attendance
+  pax_count  Int        @default(1)
+  message    String?
+  created_at DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at DateTime   @default(now()) @db.Timestamptz(6)
+
+  guest Guest @relation(fields: [guest_id], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [event_id], references: [id], onDelete: Cascade)
+
+  @@unique([guest_id, event_id])
+  @@index([event_id, attendance])
+  @@map("rsvp")
+}
+
+model Wish {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitation_id String      @db.Uuid
+  guest_id      String?     @db.Uuid
+  name          String
+  message       String
+  status        wish_status @default(pending)
+  ip_hash       String?
+  created_at    DateTime    @default(now()) @db.Timestamptz(6)
+
+  invitation Invitation @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
+  guest      Guest?     @relation(fields: [guest_id], references: [id], onDelete: SetNull)
+
+  @@index([invitation_id, status, created_at(sort: Desc)])
+  @@map("wishes")
+}
+
+model Gift {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitation_id  String    @db.Uuid
+  kind           gift_kind @default(bank)
+  provider       String
+  account_number String?
+  account_name   String?
+  address        String?
+  sort_order     Int       @default(0)
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  invitation Invitation @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
+
+  @@index([invitation_id, sort_order])
+  @@map("gifts")
+}
+
+model Media {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitation_id String     @db.Uuid
+  kind          media_kind @default(gallery)
+  storage_path  String
+  caption       String?
+  width         Int?
+  height        Int?
+  sort_order    Int        @default(0)
+  created_at    DateTime   @default(now()) @db.Timestamptz(6)
+
+  invitation Invitation @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
+
+  @@index([invitation_id, kind, sort_order])
+  @@map("media")
+}
+
+model InvitationView {
+  id            BigInt   @id @default(autoincrement())
+  invitation_id String   @db.Uuid
+  guest_id      String?  @db.Uuid
+  viewed_at     DateTime @default(now()) @db.Timestamptz(6)
+  ua_hash       String?
+
+  invitation Invitation @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
+  guest      Guest?     @relation(fields: [guest_id], references: [id], onDelete: SetNull)
+
+  @@index([invitation_id, viewed_at(sort: Desc)])
+  @@map("invitation_views")
+}
+
+model Vendor {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  category     vendor_category
+  city         String?
+  address      String?
+  phone        String?
+  email        String?
+  instagram    String?
+  rating       Decimal?        @db.Decimal(2, 1)
+  review_count Int             @default(0)
+  description  String?
+  price_note   String?
+  source       vendor_source   @default(manual)
+  source_url   String?
+  status       vendor_status   @default(baru)
+  created_by   String?         @db.Uuid
+  created_at   DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime        @default(now()) @db.Timestamptz(6)
+  deleted_at   DateTime?       @db.Timestamptz(6)
+
+  creator  Profile?        @relation("VendorCreator", fields: [created_by], references: [id], onDelete: SetNull)
+  contacts VendorContact[]
+
+  // Index parsial (category, city), (status), dan unique (source_url) ada di SQL.
+  @@map("vendors")
+}
+
+model VendorContact {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  vendor_id    String   @db.Uuid
+  contacted_at DateTime @default(now()) @db.Timestamptz(6)
+  channel      String   @default("whatsapp")
+  note         String?
+  outcome      String?
+  created_by   String?  @db.Uuid
+
+  vendor  Vendor   @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+  creator Profile? @relation("VendorContactCreator", fields: [created_by], references: [id], onDelete: SetNull)
+
+  @@index([vendor_id, contacted_at(sort: Desc)])
+  @@map("vendor_contacts")
+}

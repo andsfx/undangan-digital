@@ -1,0 +1,122 @@
+/**
+ * Util tamu yang dipakai server action DAN komponen client (WhatsApp helper),
+ * jadi tidak boleh mengimpor apa pun yang server-only.
+ */
+import { GUEST_TITLE_LABEL, type GuestTitle } from "@/lib/invitation/guest-name";
+
+export const GUEST_TITLES: { value: GuestTitle; label: string }[] = [
+  { value: "tanpa_gelar", label: "Tanpa gelar" },
+  { value: "bapak", label: GUEST_TITLE_LABEL.bapak },
+  { value: "ibu", label: GUEST_TITLE_LABEL.ibu },
+  { value: "sdr", label: GUEST_TITLE_LABEL.sdr },
+  { value: "saudara", label: GUEST_TITLE_LABEL.saudara },
+  { value: "keluarga", label: GUEST_TITLE_LABEL.keluarga },
+];
+
+export const GUEST_TITLE_VALUES: Record<string, true> = {
+  bapak: true,
+  ibu: true,
+  sdr: true,
+  saudara: true,
+  keluarga: true,
+  tanpa_gelar: true,
+};
+
+export const GUEST_CATEGORIES: { value: string; label: string }[] = [
+  { value: "keluarga", label: "Keluarga" },
+  { value: "kantor", label: "Kantor" },
+  { value: "teman", label: "Teman" },
+  { value: "tetangga", label: "Tetangga" },
+  { value: "vip", label: "VIP" },
+  { value: "lainnya", label: "Lainnya" },
+];
+
+export const GUEST_CATEGORY_VALUES: Record<string, true> = {
+  keluarga: true,
+  kantor: true,
+  teman: true,
+  tetangga: true,
+  vip: true,
+  lainnya: true,
+};
+
+export const DELIVERY_LABELS: Record<string, string> = {
+  belum_dikirim: "Belum dikirim",
+  terkirim: "Terkirim",
+  dibuka: "Dibuka",
+};
+
+export const GUEST_FILTERS = [
+  { value: "semua", label: "Semua" },
+  { value: "belum_dikirim", label: "Belum dikirim" },
+  { value: "terkirim", label: "Terkirim" },
+  { value: "dibuka", label: "Dibuka" },
+  { value: "belum_rsvp", label: "Belum RSVP" },
+];
+
+export type GuestFilterValue =
+  | "semua"
+  | "belum_dikirim"
+  | "terkirim"
+  | "dibuka"
+  | "belum_rsvp";
+
+export function isGuestFilter(value: string | undefined): value is GuestFilterValue {
+  return GUEST_FILTERS.some((filter) => filter.value === value);
+}
+
+export const DEFAULT_WA_TEMPLATE =
+  "Halo {nama}, kami mengundang Anda ke pernikahan {mempelai}. Buka undangan: {link}";
+
+/**
+ * "Tamu Uji" → "tamu-uji". Diakritik dibuang (NFKD + buang mark), fallback
+ * "tamu" bila nama tidak menghasilkan karakter yang bisa dipakai.
+ */
+export function slugifyGuestName(name: string): string {
+  const slug = name
+    .normalize("NFKD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/g, "");
+  return slug || "tamu";
+}
+
+/**
+ * Nomor WhatsApp → format internasional tanpa `+`: `6281234567890`.
+ * Hanya menerima input yang diawali `+62`, `62`, atau `08`; selain itu null.
+ */
+export function normalizeWhatsAppPhone(raw: string): string | null {
+  const compact = raw.replace(/[\s\-().]/g, "");
+  let normalized: string;
+
+  if (compact.startsWith("+62")) {
+    normalized = compact.slice(1);
+  } else if (compact.startsWith("62")) {
+    normalized = compact;
+  } else if (compact.startsWith("08")) {
+    normalized = `62${compact.slice(1)}`;
+  } else {
+    return null;
+  }
+
+  if (!/^\d+$/.test(normalized)) return null;
+  if (normalized.length < 9 || normalized.length > 15) return null;
+  return normalized;
+}
+
+/** Isi template {nama}, {mempelai}, {link}. Tanpa escape HTML (dipakai di URL). */
+export function renderWhatsAppMessage(
+  template: string,
+  values: { name: string; couple: string; link: string },
+): string {
+  return template
+    .split("{nama}")
+    .join(values.name)
+    .split("{mempelai}")
+    .join(values.couple)
+    .split("{link}")
+    .join(values.link);
+}

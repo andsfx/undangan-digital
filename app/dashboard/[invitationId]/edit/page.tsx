@@ -1,0 +1,57 @@
+import { notFound } from "next/navigation";
+import { requireMembership } from "@/lib/dashboard/guard";
+import { createServerClient } from "@/lib/supabase/server";
+import type { EditableInvitation } from "./edit-invitation-form";
+import { CoverForm } from "./cover-form";
+import { EditInvitationForm } from "./edit-invitation-form";
+import { PublishForm } from "./publish-form";
+
+const EDITABLE_FIELDS =
+  "id, slug, status, groom_nickname, groom_full_name, groom_parents, bride_nickname, bride_full_name, bride_parents, quote_text, quote_source, cover_photo_path, deleted_at";
+
+export default async function EditInvitationPage({
+  params,
+}: {
+  params: Promise<{ invitationId: string }>;
+}) {
+  const { invitationId } = await params;
+  const { role } = await requireMembership(invitationId);
+
+  const supabase = await createServerClient();
+  const { data, error } = await supabase
+    .from("invitations")
+    .select(EDITABLE_FIELDS)
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  const invitation = data as (EditableInvitation & { deleted_at: string | null }) | null;
+
+  if (error || !invitation || invitation.deleted_at !== null) {
+    notFound();
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Editor undangan</h1>
+        <p className="mt-1 text-sm text-neutral-600">
+          Data ini tampil di halaman publik undangan Anda.
+        </p>
+      </div>
+
+      <EditInvitationForm invitation={invitation} />
+
+      <CoverForm invitationId={invitationId} coverPath={invitation.cover_photo_path} />
+
+      {role === "owner" ? (
+        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold tracking-tight">Publikasi</h2>
+          <p className="mt-1 mb-4 text-sm text-neutral-600">
+            Setelah aktif, slug tidak bisa diubah lagi.
+          </p>
+          <PublishForm invitationId={invitationId} status={invitation.status} />
+        </section>
+      ) : null}
+    </div>
+  );
+}
