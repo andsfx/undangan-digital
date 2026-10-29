@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Boarding Pass — preview arah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0d1b2a;
+    --navy-2: #13273a;
+    --paper: #f4ecdd;
+    --paper-2: #fbf6ea;
+    --orange: #e4572e;
+    --vermilion: #a33a2b;
+    --blue: #9fc3dd;
+    --muted: #aebbc7;
+    --rule: rgba(244, 236, 221, 0.26);
+    --rule-dark: rgba(13, 27, 42, 0.2);
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --sans: "Archivo", "Public Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--navy); color: var(--paper); font-family: var(--sans); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  ::selection { background: var(--orange); color: var(--paper); }
+  .preview-bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; gap: 16px; padding: 10px clamp(20px, 5vw, 64px); background: #08121c; border-bottom: 1px solid var(--rule); color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .preview-bar strong { color: var(--orange); font-weight: 500; }
+  .surface { border-top: 1px solid var(--rule); }
+  .wrap { width: min(100% - clamp(40px, 8vw, 128px), 1240px); margin-inline: auto; }
+  .nav { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--rule); }
+  .brand { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+  .brand span { color: var(--orange); }
+  .nav-right { display: flex; align-items: center; gap: clamp(12px, 3vw, 30px); color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .nav-right a { text-decoration: none; }
+  .nav-right a:hover { color: var(--paper); }
+  .hero { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(360px, 1.05fr); gap: clamp(36px, 6vw, 84px); align-items: center; min-height: calc(100vh - 88px); padding: clamp(48px, 8vh, 104px) 0; }
+  h1 { margin: 0; font-size: clamp(54px, 7.4vw, 104px); font-weight: 600; line-height: 0.92; letter-spacing: -0.04em; text-wrap: balance; }
+  h1 em { color: var(--orange); font-style: normal; }
+  .lede { max-width: 38ch; margin: 24px 0 0; color: var(--muted); font-size: 16px; line-height: 1.65; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 30px; }
+  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border: 1px solid var(--orange); background: var(--orange); color: var(--navy); font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-decoration: none; text-transform: uppercase; }
+  .button:hover { background: var(--paper); color: var(--navy); border-color: var(--paper); }
+  .text-link { color: var(--paper); font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: 0.45em; text-transform: uppercase; }
+
+  .ticket { display: grid; grid-template-columns: minmax(0, 1fr) 172px; border: 1px solid var(--paper); background: var(--paper); color: var(--navy); }
+  .ticket-main { min-width: 0; padding: clamp(20px, 3vw, 30px); }
+  .ticket-kicker { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--rule-dark); font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .ticket-kicker span:last-child { color: #6f6455; }
+  .ticket-names { margin: 18px 0 0; font-size: clamp(32px, 4.2vw, 52px); font-weight: 600; line-height: 1; letter-spacing: -0.035em; }
+  .ticket-names em { color: var(--orange); font-style: normal; }
+  .route { display: flex; align-items: center; gap: 12px; margin-top: 22px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .route strong { font-size: 14px; font-weight: 500; }
+  .route svg { width: 100%; max-width: 140px; height: 12px; flex: 1; color: var(--navy); }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--rule-dark); }
+  .field p { margin: 0; color: #716451; font-family: var(--mono); font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .field strong { display: block; margin-top: 3px; font-size: 13px; font-weight: 500; }
+  .stub { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 20px 16px; border-left: 1px dashed rgba(13, 27, 42, 0.42); background: var(--paper-2); }
+  .stub .serial { font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: #716451; }
+  .stub .seat { font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: #716451; }
+  .stub .seat strong { display: block; margin-top: 4px; color: var(--navy); font-size: 20px; font-weight: 500; }
+  .barcode { width: 100%; height: 42px; color: var(--navy); }
+  .stub .button { width: 100%; min-height: 38px; padding: 0 8px; font-size: 9px; }
+
+  .invite { background: var(--paper); color: var(--navy); padding: clamp(56px, 9vh, 104px) 0; }
+  .invite-coupon { max-width: 900px; margin-inline: auto; border: 1px solid var(--navy); background: var(--paper-2); }
+  .invite-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 22px 26px; border-bottom: 1px solid var(--rule-dark); }
+  .invite-mark { margin: 0; font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #716451; }
+  .invite-names { margin: 16px 0 0; font-size: clamp(48px, 8vw, 92px); font-weight: 600; line-height: 0.9; letter-spacing: -0.04em; }
+  .invite-names em { color: var(--orange); font-style: normal; }
+  .invite-date { margin: 16px 0 0; font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #716451; }
+  .invite-body { display: grid; grid-template-columns: 1fr 210px; }
+  .invite-events { padding: 22px 26px; }
+  .event-line { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule-dark); }
+  .event-line:last-child { border-bottom: 0; }
+  .event-line p { margin: 0; font-size: 13px; font-weight: 500; }
+  .event-line span { font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: #716451; }
+  .invite-stub { padding: 22px 20px; border-left: 1px dashed rgba(13, 27, 42, 0.42); background: var(--paper); }
+  .invite-stub p { margin: 0; font-family: var(--mono); font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; color: #716451; }
+  .invite-stub strong { display: block; margin: 5px 0 14px; font-size: 15px; font-weight: 500; }
+  .invite-stub .button { width: 100%; margin-top: 14px; }
+  .invite-note { margin: 18px 26px 22px; padding-top: 14px; border-top: 1px solid var(--rule-dark); font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: #716451; }
+  .invite-top .status { color: var(--vermilion); border-color: var(--vermilion); }
+
+  .dashboard { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 740px; }
+  .ops-side { padding: 24px 20px; border-right: 1px solid var(--rule); }
+  .ops-brand { margin: 0 0 28px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .ops-label { margin: 20px 0 6px; color: var(--muted); font-family: var(--mono); font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .ops-nav { display: grid; gap: 2px; }
+  .ops-nav a { padding: 6px 0; color: var(--muted); font-size: 12px; text-decoration: none; }
+  .ops-nav a.active { color: var(--orange); }
+  .ops-nav a.active::before { content: "› "; }
+  .ops-main { min-width: 0; padding: clamp(28px, 4vw, 54px); }
+  .ops-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
+  .ops-head h2 { margin: 0; font-size: clamp(34px, 4vw, 50px); font-weight: 600; line-height: 1; letter-spacing: -0.035em; }
+  .ops-head p { margin: 6px 0 0; color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .status { padding: 5px 9px; border: 1px solid var(--orange); color: var(--orange); font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .ops-band { display: grid; grid-template-columns: 1.3fr 0.8fr 0.8fr; border-bottom: 1px solid var(--rule); }
+  .ops-cell { padding: 20px 0; border-right: 1px solid var(--rule); }
+  .ops-cell:not(:first-child) { padding-left: 22px; }
+  .ops-cell:last-child { border-right: 0; }
+  .ops-cell p { margin: 0; color: var(--muted); font-family: var(--mono); font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .ops-cell strong { display: block; margin-top: 7px; font-size: 34px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ops-cell small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
+  .ops-next { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 0; border-bottom: 1px solid var(--rule); }
+  .ops-next p { margin: 0; color: var(--muted); font-size: 12px; }
+  .ops-next a { color: var(--orange); font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-decoration: underline; text-underline-offset: 0.4em; text-transform: uppercase; }
+  .table-scroll { width: 100%; max-width: 100%; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 12px; }
+  th { padding: 0 8px 9px; color: var(--muted); font-family: var(--mono); font-size: 8px; font-weight: 400; letter-spacing: 0.12em; text-align: left; text-transform: uppercase; border-bottom: 1px solid var(--rule); }
+  td { padding: 12px 8px; border-bottom: 1px solid var(--rule); }
+  td:first-child { padding-left: 0; }
+  .muted { color: var(--muted); }
+  .orange { color: var(--orange); }
+  .blue { color: var(--blue); }
+  .foot { padding: 18px 0 0; color: var(--muted); font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; min-height: 0; padding: 52px 0 64px; }
+    h1 { font-size: clamp(52px, 12vw, 88px); }
+    .ticket { grid-template-columns: 1fr; }
+    .stub { border-left: 0; border-top: 1px dashed rgba(13, 27, 42, 0.42); display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
+    .stub .serial { display: none; }
+    .stub .barcode { grid-column: 1 / -1; }
+    .stub .button { grid-column: 1 / -1; }
+    .invite-body { grid-template-columns: 1fr; }
+    .invite-stub { border-left: 0; border-top: 1px dashed rgba(13, 27, 42, 0.42); }
+    .dashboard { grid-template-columns: 1fr; }
+    .ops-side { border-right: 0; border-bottom: 1px solid var(--rule); padding: 18px 20px; }
+    .ops-brand { margin-bottom: 12px; }
+    .ops-label { display: none; }
+    .ops-nav { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 2px; }
+    .ops-nav a { white-space: nowrap; }
+    .ops-band { grid-template-columns: 1fr 1fr; }
+    .ops-cell:first-child { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--rule); }
+    .ops-cell:not(:first-child) { padding-left: 0; }
+    .ops-cell:nth-child(2) { padding-right: 14px; }
+    .ops-main { padding: 24px 20px 36px; }
+    .preview-bar { font-size: 8px; }
+    .preview-bar span:last-child { display: none; }
+  }
+  @media (max-width: 600px) {
+    .nav-right a:nth-child(1), .nav-right a:nth-child(2) { display: none; }
+    .nav-right { gap: 12px; }
+  }
+  @media (max-width: 460px) {
+    .fields { grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+    .stub { grid-template-columns: 1fr; }
+    .stub .barcode { grid-column: auto; }
+    .invite-top { padding: 18px 20px; }
+    .invite-names { font-size: clamp(42px, 13vw, 60px); }
+    .invite-events { padding: 18px 20px; }
+    .invite-stub { padding: 18px 20px; }
+    .invite-note { margin: 14px 20px 18px; }
+    .ops-head h2 { font-size: 36px; }
+    table { min-width: 560px; }
+  }
+</style>
+</head>
+<body>
+<div class="preview-bar"><span>Preview arah · data ilustrasi</span><strong>Boarding Pass</strong><span>Landing / undangan / manifest</span></div>
+
+<main>
+  <section class="surface">
+    <div class="wrap">
+      <nav class="nav" aria-label="Navigasi contoh">
+        <a class="brand" href="#">Undangan<span>.</span></a>
+        <div class="nav-right"><a href="#undangan">Undangan</a><a href="#manifest">Manifest</a><a href="#">Masuk</a><a class="text-link" href="#">Buat undangan</a></div>
+      </nav>
+
+      <div class="hero">
+        <div>
+          <h1>Hari itu, <em>satu arah.</em></h1>
+          <p class="lede">Undangan personal, RSVP per acara, dan daftar tamu yang siap berangkat — tanpa akun tamu, tanpa tebak-tebakan.</p>
+          <div class="actions">
+            <a class="button" href="#undangan">Buka undangan</a>
+            <a class="text-link" href="#manifest">Lihat manifest</a>
+          </div>
+        </div>
+
+        <article class="ticket" aria-label="Contoh boarding pass undangan">
+          <div class="ticket-main">
+            <div class="ticket-kicker"><span>Boarding pass</span><span>Undangan · 001</span></div>
+            <h2 class="ticket-names">Rangga <em>&amp;</em> Ayu</h2>
+            <div class="route"><strong>SEBELUM</strong><svg viewBox="0 0 120 12" aria-hidden="true"><path d="M2 6h108M104 2l6 4-6 4" fill="none" stroke="currentColor" stroke-width="1"></path></svg><strong>HARI-H</strong></div>
+            <div class="fields">
+              <div class="field"><p>Tanggal</p><strong>12 DES 2026</strong></div>
+              <div class="field"><p>Gate</p><strong>BALAI KARTINI</strong></div>
+              <div class="field"><p>Kelas</p><strong>VIP</strong></div>
+              <div class="field"><p>Kursi</p><strong>2 ORANG</strong></div>
+            </div>
+          </div>
+          <div class="stub">
+            <div class="serial">BP-001-BUDI · 2026</div>
+            <div class="seat">Penerima<strong>Budi Santoso</strong></div>
+            <div class="seat">Kursi<strong>2</strong></div>
+            <svg class="barcode" viewBox="0 0 120 40" aria-hidden="true"><g fill="currentColor"><rect x="0" y="0" width="2" height="40"></rect><rect x="4" y="0" width="1" height="40"></rect><rect x="7" y="0" width="3" height="40"></rect><rect x="12" y="0" width="1" height="40"></rect><rect x="15" y="0" width="2" height="40"></rect><rect x="19" y="0" width="4" height="40"></rect><rect x="25" y="0" width="1" height="40"></rect><rect x="28" y="0" width="2" height="40"></rect><rect x="32" y="0" width="3" height="40"></rect><rect x="37" y="0" width="1" height="40"></rect><rect x="40" y="0" width="2" height="40"></rect><rect x="44" y="0" width="4" height="40"></rect><rect x="50" y="0" width="1" height="40"></rect><rect x="53" y="0" width="3" height="40"></rect><rect x="58" y="0" width="2" height="40"></rect><rect x="62" y="0" width="1" height="40"></rect><rect x="65" y="0" width="4" height="40"></rect><rect x="71" y="0" width="2" height="40"></rect><rect x="75" y="0" width="1" height="40"></rect><rect x="78" y="0" width="3" height="40"></rect><rect x="83" y="0" width="2" height="40"></rect><rect x="87" y="0" width="1" height="40"></rect><rect x="90" y="0" width="4" height="40"></rect><rect x="96" y="0" width="2" height="40"></rect><rect x="100" y="0" width="1" height="40"></rect><rect x="103" y="0" width="3" height="40"></rect><rect x="108" y="0" width="2" height="40"></rect><rect x="112" y="0" width="1" height="40"></rect><rect x="115" y="0" width="3" height="40"></rect></g></svg>
+            <a class="button" href="#undangan">Buka</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="surface invite" id="undangan">
+    <div class="wrap">
+      <article class="invite-coupon">
+        <div class="invite-top">
+          <div>
+            <p class="invite-mark">Undangan pernikahan · boarding pass 001</p>
+            <h2 class="invite-names">Rangga <em>&amp;</em> Ayu</h2>
+            <p class="invite-date">12 Desember 2026 · Jakarta</p>
+          </div>
+          <span class="status">Menunggu RSVP</span>
+        </div>
+        <div class="invite-body">
+          <div class="invite-events">
+            <div class="event-line"><p>Akad Nikah</p><span>09.00 · Masjid Al-Azhar</span></div>
+            <div class="event-line"><p>Resepsi</p><span>11.00 · Balai Kartini</span></div>
+            <div class="event-line"><p>Kursi untuk</p><span>2 orang</span></div>
+          </div>
+          <div class="invite-stub">
+            <p>Penumpang</p><strong>Bapak Budi Santoso</strong>
+            <p>Nomor undangan</p><strong>BP-001-BUDI</strong>
+            <a class="button" href="#manifest">Buka undangan</a>
+          </div>
+        </div>
+        <p class="invite-note">Konfirmasi kehadiran sebelum 5 Desember 2026 · Ini undangan, bukan tiket transportasi.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="surface" id="manifest">
+    <div class="dashboard">
+      <aside class="ops-side">
+        <p class="ops-brand">Undangan.</p>
+        <p class="ops-label">Penerbangan</p>
+        <nav class="ops-nav" aria-label="Navigasi manifest contoh"><a class="active" href="#">Manifest</a><a href="#">Editor</a><a href="#">Acara</a></nav>
+        <p class="ops-label">Tamu</p>
+        <nav class="ops-nav"><a href="#">Tamu</a><a href="#">RSVP &amp; ucapan</a></nav>
+        <p class="ops-label">Tampilan</p>
+        <nav class="ops-nav"><a href="#">Tema</a><a href="#">Galeri</a><a href="#">Hadiah</a></nav>
+      </aside>
+      <div class="ops-main">
+        <div class="ops-head"><div><h2>Rangga &amp; Ayu</h2><p>/rangga-ayu · manifest 12 des 2026</p></div><span class="status">Aktif</span></div>
+        <div class="ops-band">
+          <div class="ops-cell"><p>Tamu</p><strong>150</strong><small>42 sudah menjawab</small></div>
+          <div class="ops-cell"><p>RSVP</p><strong>28%</strong><small>42 dari 150</small></div>
+          <div class="ops-cell"><p>Ucapan</p><strong>6</strong><small>menunggu moderasi</small></div>
+        </div>
+        <div class="ops-next"><p>Langkah berikutnya: tinjau 6 ucapan sebelum tampil di undangan.</p><a href="#">Moderasi ucapan</a></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Nama</th><th>Kursi</th><th>Acara</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Bapak Budi Santoso</td><td>2</td><td>Akad, Resepsi</td><td class="blue">Hadir</td></tr>
+              <tr><td>Ibu Siti Aminah</td><td>2</td><td>Akad, Resepsi</td><td class="blue">Hadir</td></tr>
+              <tr><td>Keluarga Wijaya</td><td>4</td><td>Resepsi</td><td class="muted">Belum jawab</td></tr>
+              <tr><td>Rina</td><td>1</td><td>Resepsi</td><td class="orange">Tidak hadir</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="foot">Contoh tampilan · data ilustrasi · tidak ada tautan tamu nyata</p>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
