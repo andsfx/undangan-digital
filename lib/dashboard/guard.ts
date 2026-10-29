@@ -107,9 +107,12 @@ export async function getMembership(invitationId: string): Promise<Membership | 
   return { user, role, invitationId };
 }
 
+// Layout dan page sama-sama memanggil guard; tanpa cache ini setiap navigasi
+// melakukan query membership yang sama dua kali. React mencache per request.
+const getCachedMembership = cache(getMembership);
+
 async function loadMembership(invitationId: string): Promise<Membership> {
-  // Parameter non-uuid akan membuat PostgREST error; 404 lebih jujur.
-  const membership = await getMembership(invitationId);
+  const membership = await getCachedMembership(invitationId);
   if (!membership) notFound();
   return membership;
 }
