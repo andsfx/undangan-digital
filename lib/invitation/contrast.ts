@@ -84,6 +84,28 @@ export function readableAccent(colors: ThemeColors): string {
   return passes ? colors.accent : colors.text;
 }
 
+/**
+ * The surface-coloured label on a filled accent control needs 4.5:1 too.
+ * Darken/lighten legacy accents toward the body ink until the button reads.
+ */
+export function accentFillColor(colors: ThemeColors): string {
+  const passes = (candidate: string) => {
+    const ratio = contrastRatio(colors.surface, candidate);
+    return ratio !== null && ratio >= MIN_TEXT_CONTRAST;
+  };
+  if (passes(colors.accent)) return colors.accent;
+  if (!passes(colors.text)) return colors.text;
+
+  let low = 0;
+  let high = 1;
+  for (let step = 0; step < 20; step += 1) {
+    const middle = (low + high) / 2;
+    if (passes(mixHex(colors.accent, colors.text, middle))) high = middle;
+    else low = middle;
+  }
+  return mixHex(colors.accent, colors.text, high);
+}
+
 export function themeContrastIssues(colors: ThemeColors): ThemeContrastIssue[] {
   return PAIRS.flatMap((pair) => {
     const ratio = contrastRatio(colors[pair.foreground], colors[pair.background]);

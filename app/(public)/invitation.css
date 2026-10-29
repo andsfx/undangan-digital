@@ -92,9 +92,9 @@
   min-height: 44px;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--c-accent);
+  border: 1px solid var(--c-accent-fill);
   border-radius: 999px;
-  background: var(--c-accent);
+  background: var(--c-accent-fill);
   color: var(--c-surface);
   cursor: pointer;
   font-family: var(--f-body);
@@ -1048,8 +1048,8 @@
 }
 
 .inv-choice:has(input:checked) {
-  border-color: var(--c-accent);
-  background: var(--c-accent);
+  border-color: var(--c-accent-fill);
+  background: var(--c-accent-fill);
   color: var(--c-surface);
 }
 
