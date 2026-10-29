@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { removeCover, uploadCover } from "@/lib/dashboard/actions";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
+import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FormAlert } from "@/components/dashboard/form-ui";
 
 function publicCoverUrl(path: string): string | null {
@@ -82,13 +83,15 @@ export function CoverForm({
         <>
           <form action={removeAction} className="mt-3">
             <input type="hidden" name="invitationId" value={invitationId} />
-            <button
-              type="submit"
+            <ConfirmSubmit
+              title="Hapus foto sampul?"
+              message="Sampul undangan kembali ke latar kertas tanpa foto. Tindakan ini tidak bisa dibatalkan."
+              confirmLabel="Hapus sampul"
               disabled={removing}
-              className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-800 transition hover:border-neutral-500 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 transition hover:border-red-400 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {removing ? "Menghapus…" : "Hapus foto sampul"}
-            </button>
+            </ConfirmSubmit>
           </form>
           <div className="mt-3">
             <FormAlert state={removeState} />

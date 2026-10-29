@@ -32,6 +32,9 @@ const SECTION_COMPONENTS: Partial<Record<SectionKey, SectionComponent>> = {
 export function InvitationSections({ data }: { data: InvitationPageData }) {
   return (
     <>
+      <h1 className="inv-visually-hidden" tabIndex={-1}>
+        Undangan pernikahan {data.groomNickname} &amp; {data.brideNickname}
+      </h1>
       {data.settings.sectionOrder.map((key) => {
         if (key === "cover") return null;
         if (data.settings.sectionVisibility[key] === false) return null;

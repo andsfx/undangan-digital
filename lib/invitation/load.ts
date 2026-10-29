@@ -118,6 +118,14 @@ interface GuestRow {
   category: string;
   seats: number;
   guest_events: { event_id: string }[] | null;
+  rsvp:
+    | {
+        event_id: string;
+        attendance: "hadir" | "tidak_hadir" | "ragu";
+        pax_count: number;
+        message: string | null;
+      }[]
+    | null;
 }
 
 /** PostgREST mengembalikan relasi 1:1 sebagai objek, tapi array juga aman. */
@@ -346,7 +354,7 @@ export const loadGuestInvitation = cache(
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("guests")
-      .select("id, slug, name, title, category, seats, guest_events(event_id)")
+      .select("id, slug, name, title, category, seats, guest_events(event_id), rsvp(event_id, attendance, pax_count, message)")
       .eq("invitation_id", invitation.id)
       .eq("slug", guestSlug)
       .is("deleted_at", null)
@@ -367,6 +375,12 @@ export const loadGuestInvitation = cache(
       displayName: guestDisplayName(row.title, row.name),
       category: row.category,
       seats: row.seats,
+      rsvps: (row.rsvp ?? []).map((answer) => ({
+        eventId: answer.event_id,
+        attendance: answer.attendance,
+        paxCount: answer.pax_count,
+        message: answer.message,
+      })),
     };
 
     const linkedIds = new Set((row.guest_events ?? []).map((link) => link.event_id));

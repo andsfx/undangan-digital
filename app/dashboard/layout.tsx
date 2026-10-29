@@ -1,12 +1,20 @@
 import Link from "next/link";
+import { Cormorant_Garamond } from "next/font/google";
 import { signOut } from "@/lib/auth/actions";
 import { requireUser } from "@/lib/dashboard/guard";
+
+const previewDisplay = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-cormorant",
+  display: "swap",
+});
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser("/dashboard");
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900">
+    <div className={`${previewDisplay.variable} min-h-screen bg-neutral-50 text-neutral-900`}>
       <header className="border-b border-neutral-200 bg-white">
         <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 py-3">
           <nav aria-label="Navigasi dashboard" className="flex items-center gap-4">

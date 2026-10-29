@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser, type MemberRole } from "@/lib/dashboard/guard";
+import { invitationStatusLabel, memberRoleLabel } from "@/lib/dashboard/labels";
 import { createServerClient } from "@/lib/supabase/server";
 import { CreateInvitationForm } from "./create-invitation-form";
 
@@ -18,12 +19,6 @@ interface RawMembershipRow {
   // sebagai array. Runtime-nya objek; keduanya ditangani di bawah.
   invitation: InvitationSummary | InvitationSummary[] | null;
 }
-
-const STATUS_LABEL: Record<string, string> = {
-  draft: "Draf",
-  active: "Aktif",
-  archived: "Arsip",
-};
 
 export default async function DashboardPage() {
   const user = await requireUser("/dashboard");
@@ -49,24 +44,29 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="mt-1 text-sm text-neutral-600">
+        <p className="mt-1 max-w-prose text-sm text-neutral-600">
           {rows.length > 0
             ? "Pilih undangan yang ingin dikelola."
             : "Belum ada undangan yang bisa dikelola."}
         </p>
       </div>
 
-      <CreateInvitationForm />
+      {rows.length === 0 ? (
+        <CreateInvitationForm />
+      ) : (
+        <details className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+          <summary className="cursor-pointer text-sm font-medium text-neutral-800">
+            Buat undangan baru
+          </summary>
+          <div className="mt-4">
+            <CreateInvitationForm plain />
+          </div>
+        </details>
+      )}
 
       {error ? (
         <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
           Gagal memuat daftar undangan. Coba muat ulang halaman.
-        </p>
-      ) : null}
-
-      {!error && rows.length === 0 ? (
-        <p className="text-sm text-neutral-600">
-          Belum ada undangan. Buat undangan pertama Anda dengan formulir di atas.
         </p>
       ) : null}
 
@@ -86,12 +86,12 @@ export default async function DashboardPage() {
                       {invitation.groom_nickname} &amp; {invitation.bride_nickname}
                     </p>
                     <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
-                      {STATUS_LABEL[invitation.status] ?? invitation.status}
+                      {invitationStatusLabel(invitation.status)}
                     </span>
                   </div>
                   <p className="mt-1 text-sm text-neutral-500">/{invitation.slug}</p>
-                  <p className="mt-3 text-xs uppercase tracking-wide text-neutral-400">
-                    Peran: {row.role}
+                  <p className="mt-3 text-xs uppercase tracking-wide text-neutral-600">
+                    Peran: {memberRoleLabel(row.role)}
                   </p>
                 </Link>
               </li>

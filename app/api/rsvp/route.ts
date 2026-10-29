@@ -14,14 +14,23 @@ const slug = z
   .max(120)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
-const bodySchema = z.object({
-  invitation: slug,
-  guest: slug,
+const responseSchema = z.object({
   eventId: z.string().uuid(),
   attendance: z.enum(["hadir", "tidak_hadir", "ragu"]),
   paxCount: z.number().int().min(0).max(20),
-  message: z.string().trim().max(500).optional(),
 });
+
+const bodySchema = z
+  .object({
+    invitation: slug,
+    guest: slug,
+    responses: z.array(responseSchema).min(1).max(20),
+    message: z.string().trim().max(500).optional(),
+  })
+  .refine(
+    (value) => new Set(value.responses.map((response) => response.eventId)).size === value.responses.length,
+    { message: "Acara duplikat.", path: ["responses"] },
+  );
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60_000;
 
@@ -48,11 +57,7 @@ export async function POST(request: NextRequest) {
   const parsed = bodySchema.safeParse(payload);
   if (!parsed.success) return fail("invalid", 400);
 
-  const { invitation, guest, eventId, attendance, paxCount, message } = parsed.data;
-
-  // `tidak_hadir` selalu 0 orang; `hadir` minimal 1 orang.
-  if (attendance === "hadir" && paxCount < 1) return fail("invalid", 400);
-  const finalPax = attendance === "tidak_hadir" ? 0 : paxCount;
+  const { invitation, guest, responses, message } = parsed.data;
 
   try {
     const admin = createAdminClient();
@@ -78,7 +83,7 @@ export async function POST(request: NextRequest) {
 
     const { data: guestRow, error: guestError } = await admin
       .from("guests")
-      .select("id")
+      .select("id, seats")
       .eq("invitation_id", invitationRow.id)
       .eq("slug", guest)
       .is("deleted_at", null)
@@ -91,24 +96,25 @@ export async function POST(request: NextRequest) {
     if (!guestRow) return fail("not_found", 404);
 
     const guestId: string = guestRow.id;
+    const seatCap = Math.min(Math.max(guestRow.seats, 1), 20);
+    const eventIds = responses.map((response) => response.eventId);
 
-    const { data: eventRow, error: eventError } = await admin
+    const { data: eventRows, error: eventError } = await admin
       .from("events")
       .select("id")
-      .eq("id", eventId)
       .eq("invitation_id", invitationRow.id)
       .eq("is_active", true)
-      .maybeSingle();
+      .in("id", eventIds);
 
     if (eventError) {
       console.error("[rsvp] gagal memuat acara:", eventError.message);
       return fail("server", 500);
     }
-    // Acara tak dikenal / tidak aktif / milik undangan lain.
-    if (!eventRow) return fail("event", 400);
+    if ((eventRows ?? []).length !== eventIds.length) return fail("event", 400);
 
-    // Jangan percaya UI: kalau tamu punya tautan guest_events, acara harus
-    // termasuk di dalamnya. Tanpa baris guest_events, semua acara aktif boleh.
+    // Jangan percaya UI: kalau tamu punya tautan guest_events, setiap acara
+    // yang dikirim harus termasuk di dalamnya. Tanpa tautan, semua acara aktif
+    // boleh dijawab.
     const { data: links, error: linkError } = await admin
       .from("guest_events")
       .select("event_id")
@@ -120,8 +126,19 @@ export async function POST(request: NextRequest) {
     }
 
     const linkedEvents: GuestEventRow[] = links ?? [];
-    if (linkedEvents.length > 0 && !linkedEvents.some((link) => link.event_id === eventId)) {
+    const linkedIds = new Set(linkedEvents.map((link) => link.event_id));
+    if (linkedEvents.length > 0 && eventIds.some((eventId) => !linkedIds.has(eventId))) {
       return fail("event", 400);
+    }
+
+    for (const response of responses) {
+      if (response.attendance === "tidak_hadir" && response.paxCount !== 0) {
+        return fail("invalid", 400);
+      }
+      if (response.attendance === "hadir" && response.paxCount < 1) {
+        return fail("invalid", 400);
+      }
+      if (response.paxCount > seatCap) return fail("seats", 400);
     }
 
     const salt = getIpHashSalt();
@@ -137,16 +154,19 @@ export async function POST(request: NextRequest) {
       if (!limit.allowed) return fail("rate_limited", 429);
     }
 
-    // Upsert pada unique (guest_id, event_id): jawaban ulang mengubah baris
-    // yang sama, bukan menambah baris baru.
+    const trimmedMessage = message && message.length > 0 ? message : null;
+
+    // Satu upsert untuk semua acara: unique (guest_id, event_id) membuat
+    // jawaban ulang mengubah baris yang sama, bukan menambah baris baru.
     const { error: upsertError } = await admin.from("rsvp").upsert(
-      {
+      responses.map((response, index) => ({
         guest_id: guestId,
-        event_id: eventId,
-        attendance,
-        pax_count: finalPax,
-        message: message && message.length > 0 ? message : null,
-      },
+        event_id: response.eventId,
+        attendance: response.attendance,
+        pax_count: response.attendance === "tidak_hadir" ? 0 : response.paxCount,
+        // Satu pesan untuk seluruh jawaban; simpan sekali agar tidak terduplikasi.
+        message: index === 0 ? trimmedMessage : null,
+      })),
       { onConflict: "guest_id,event_id" },
     );
 

@@ -8,6 +8,7 @@ interface InvitationShellProps {
   cover: Omit<CoverGateProps, "onOpen" | "musicEnabled">;
   musicUrl: string | null;
   musicEnabled: boolean;
+  rsvpEnabled: boolean;
   track: { invitation: string; guest?: string };
 }
 
@@ -22,11 +23,13 @@ export function InvitationShell({
   cover,
   musicUrl,
   musicEnabled,
+  rsvpEnabled,
   track,
 }: InvitationShellProps) {
   const [opened, setOpened] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const trackedRef = useRef(false);
+  const mainRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (opened) return;
@@ -43,6 +46,14 @@ export function InvitationShell({
       audioRef.current = null;
     };
   }, []);
+
+  // Setelah cover dilepas, pindahkan fokus ke judul di dalam konten supaya
+  // pengguna keyboard/screen reader tidak kehilangan posisi.
+  useEffect(() => {
+    if (!opened) return;
+    const heading = mainRef.current?.querySelector<HTMLElement>("h1");
+    heading?.focus();
+  }, [opened]);
 
   const handleOpen = useCallback(() => {
     if (musicEnabled && musicUrl && !audioRef.current) {
@@ -77,9 +88,17 @@ export function InvitationShell({
       {!opened ? (
         <CoverGate {...cover} musicEnabled={musicEnabled} onOpen={handleOpen} />
       ) : null}
-      <main className="inv-main" id="undangan" inert={!opened}>
+      <main className="inv-main" id="undangan" ref={mainRef} inert={!opened}>
         {children}
       </main>
+      <p className="inv-visually-hidden" role="status" aria-live="polite">
+        {opened ? "Undangan dibuka." : ""}
+      </p>
+      {opened && rsvpEnabled ? (
+        <a className="inv-rsvp-jump" href="#rsvp">
+          RSVP
+        </a>
+      ) : null}
     </div>
   );
 }

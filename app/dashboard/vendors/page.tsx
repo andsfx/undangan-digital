@@ -250,7 +250,7 @@ export default async function VendorsPage({
               Sebelumnya
             </Link>
           ) : (
-            <span className="rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-400">
+            <span className="rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-500">
               Sebelumnya
             </span>
           )}
@@ -262,7 +262,7 @@ export default async function VendorsPage({
               Berikutnya
             </Link>
           ) : (
-            <span className="rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-400">
+            <span className="rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-500">
               Berikutnya
             </span>
           )}

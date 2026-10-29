@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteGift, upsertGift } from "@/lib/dashboard/actions";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
+import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS, TextField } from "@/components/dashboard/form-ui";
 
 export interface GiftRecord {
@@ -219,13 +220,14 @@ export function GiftsManager({
                 <form action={deleteAction}>
                   <input type="hidden" name="invitationId" value={invitationId} />
                   <input type="hidden" name="gift_id" value={gift.id} />
-                  <button
-                    type="submit"
+                  <ConfirmSubmit
+                    title="Hapus hadiah?"
+                    message="Rekening atau alamat ini dihapus dari halaman undangan. Tindakan ini tidak bisa dibatalkan."
                     disabled={deletePending}
                     className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 transition hover:border-red-400 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {deletePending ? "Menghapus…" : "Hapus"}
-                  </button>
+                  </ConfirmSubmit>
                 </form>
               </div>
             </li>

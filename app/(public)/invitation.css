@@ -42,7 +42,15 @@
   font-weight: 500;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--c-accent);
+  color: var(--c-muted);
+}
+
+.inv-section__title {
+  margin: 0 0 2rem;
+  font-family: var(--f-display);
+  font-size: clamp(1.8rem, 4.5vw, 2.4rem);
+  font-weight: 500;
+  line-height: 1.15;
 }
 
 .inv-section {
@@ -83,7 +91,7 @@
 
 .inv-button:hover {
   background: transparent;
-  color: var(--c-accent);
+  color: var(--c-text);
 }
 
 .inv-button:focus-visible,
@@ -94,7 +102,7 @@
 
 .inv-button--ghost {
   background: transparent;
-  color: var(--c-accent);
+  color: var(--c-text);
 }
 
 .inv-button--ghost:hover {
@@ -106,11 +114,12 @@
   display: inline-block;
   margin-top: 0.75rem;
   padding-block: 0.15rem;
-  color: var(--c-accent);
+  color: var(--c-text);
   font-size: 0.8rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-decoration: underline;
+  text-decoration-color: var(--c-accent);
   text-underline-offset: 0.35em;
 }
 
@@ -129,7 +138,21 @@
 
 .inv-cover__image {
   object-fit: cover;
-  opacity: 0.55;
+  opacity: 0.72;
+}
+
+.inv-cover:has(.inv-cover__image)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c-bg) 18%, transparent) 0%,
+    color-mix(in srgb, var(--c-bg) 42%, transparent) 55%,
+    color-mix(in srgb, var(--c-bg) 68%, transparent) 100%
+  );
 }
 
 .inv-cover__wash {
@@ -154,27 +177,28 @@
   width: min(100%, 520px);
   padding: clamp(2rem, 7vw, 3.5rem) clamp(1.5rem, 5vw, 2.75rem);
   border: 1px solid color-mix(in srgb, var(--c-accent) 45%, transparent);
-  background: color-mix(in srgb, var(--c-bg) 86%, transparent);
-  backdrop-filter: blur(6px);
+  background: var(--c-bg);
   text-align: center;
   animation: inv-cover-in 0.8s ease both;
 }
 
 .inv-cover__kicker {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--c-muted);
 }
 
 .inv-cover__names {
+  max-width: 100%;
   margin: 1.1rem 0 0.5rem;
   font-family: var(--f-display);
   font-size: var(--t-display);
   font-weight: 300;
   line-height: 1.05;
   letter-spacing: 0.01em;
+  text-wrap: balance;
 }
 
 .inv-cover__date {
@@ -192,7 +216,7 @@
 
 .inv-cover__guest-label {
   margin: 0 0 0.35rem;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.26em;
   text-transform: uppercase;
   color: var(--c-muted);
@@ -211,7 +235,7 @@
 
 .inv-cover__hint {
   margin: 0.9rem 0 0;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   color: var(--c-muted);
 }
 
@@ -271,8 +295,8 @@
 
 .inv-couple__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(var(--s-gap) * 2);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: calc(var(--s-gap) * 1.25);
   align-items: start;
 }
 
@@ -298,7 +322,7 @@
 
 .inv-person__role {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--c-muted);
@@ -316,7 +340,7 @@
   margin: 0;
   font-family: var(--f-display);
   font-style: italic;
-  color: var(--c-accent);
+  color: var(--c-muted);
 }
 
 .inv-person__parents {
@@ -327,7 +351,8 @@
 }
 
 .inv-couple__join {
-  margin: 2.5rem 0 0;
+  align-self: center;
+  margin: 0;
   font-family: var(--f-display);
   font-size: 2.5rem;
   font-style: italic;
@@ -370,7 +395,7 @@
 .inv-countdown__label {
   display: block;
   margin-top: 0.55rem;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--c-muted);
@@ -399,14 +424,6 @@
   background: var(--c-surface);
 }
 
-.inv-event__kind {
-  margin: 0 0 0.5rem;
-  font-size: 0.68rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--c-accent);
-}
-
 .inv-event__title {
   margin: 0 0 0.9rem;
   font-family: var(--f-display);
@@ -417,7 +434,11 @@
 
 .inv-event__date {
   margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.3rem;
+  font-style: italic;
   font-weight: 500;
+  line-height: 1.3;
 }
 
 .inv-event__time {
@@ -469,16 +490,30 @@
 
 /* ---------------------------------------------------------------- location */
 
-.inv-location__title {
+.inv-location__list {
+  display: grid;
+  gap: calc(var(--s-gap) * 2.5);
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.inv-location__event {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+}
+
+.inv-location__venue {
   margin: 0;
   font-family: var(--f-display);
   font-size: clamp(1.7rem, 4vw, 2.2rem);
   font-weight: 500;
+  line-height: 1.2;
 }
 
 .inv-location__kind {
   margin: 0.35rem 0 1rem;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--c-muted);
@@ -535,7 +570,7 @@
 }
 
 .inv-map__note {
-  font-size: 0.72rem;
+  font-size: 0.8rem;
 }
 
 .inv-location .inv-button {
@@ -600,7 +635,7 @@
   padding: 1.4rem 0.75rem 0.6rem;
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
   color: #fff;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   text-align: left;
 }
 
@@ -630,10 +665,10 @@
 
 .inv-gift__provider {
   margin: 0 0 0.75rem;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--c-accent);
+  color: var(--c-muted);
 }
 
 .inv-gift__number {
@@ -654,6 +689,28 @@
 .inv-gift__address {
   margin: 0;
   font-size: 0.92rem;
+}
+
+.inv-gift__copy {
+  min-height: 44px;
+  margin-top: 0.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-color: var(--c-accent);
+  text-underline-offset: 0.35em;
+  cursor: pointer;
+}
+
+.inv-gift__copy:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
 }
 
 /* ---------------------------------------------------------------- rsvp */
@@ -690,7 +747,7 @@
 .inv-wish__date {
   display: block;
   margin-top: 0.6rem;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   color: var(--c-muted);
 }
 
@@ -706,17 +763,17 @@
   color: var(--c-muted);
 }
 
-.inv-rsvp__forms {
+.inv-rsvp__block {
   display: grid;
-  gap: 2rem;
+  gap: 1rem;
   max-width: 720px;
   margin: 2.5rem auto 0;
   text-align: left;
 }
 
-.inv-rsvp__block {
-  display: grid;
-  gap: 1rem;
+.inv-rsvp__wishes-block {
+  padding-top: 2.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--c-accent) 22%, transparent);
 }
 
 .inv-rsvp__heading {
@@ -727,7 +784,7 @@
   text-align: center;
 }
 
-.inv-rsvp__forms .inv-rsvp__note {
+.inv-rsvp__block .inv-rsvp__note {
   margin: 0;
   text-align: center;
 }
@@ -741,17 +798,118 @@
   background: var(--c-surface);
 }
 
-.inv-rsvp-form__title {
+.inv-rsvp__events {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.inv-rsvp__event {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
   margin: 0;
+  padding: 0 0 1.25rem;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-accent) 18%, transparent);
+}
+
+.inv-rsvp__event:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.inv-rsvp__event-title {
+  width: 100%;
+  padding: 0;
   font-family: var(--f-display);
   font-size: 1.3rem;
   font-weight: 500;
+  line-height: 1.25;
 }
 
-.inv-rsvp-form__meta {
+.inv-rsvp__event-meta {
+  clear: both;
   margin: 0;
   font-size: 0.78rem;
   color: var(--c-muted);
+}
+
+.inv-rsvp__pax {
+  max-width: 15rem;
+}
+
+.inv-rsvp__saved {
+  display: grid;
+  gap: 1rem;
+  padding: 1.4rem;
+  border: 1px solid color-mix(in srgb, var(--c-accent) 22%, transparent);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.inv-rsvp__summary {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inv-rsvp__summary li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-accent) 14%, transparent);
+}
+
+.inv-rsvp__summary li:last-child {
+  border-bottom: 0;
+}
+
+.inv-rsvp__summary-event {
+  font-family: var(--f-display);
+  font-size: 1.15rem;
+}
+
+.inv-rsvp__summary-value {
+  font-size: 0.85rem;
+  color: var(--c-muted);
+}
+
+.inv-rsvp-jump {
+  position: fixed;
+  right: clamp(1rem, 4vw, 2rem);
+  bottom: clamp(1rem, 4vw, 2rem);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 1px solid var(--c-text);
+  border-radius: 999px;
+  background: var(--c-text);
+  color: var(--c-bg);
+  font-family: var(--f-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 12px 30px -12px color-mix(in srgb, var(--c-text) 55%, transparent);
+}
+
+.inv-rsvp-jump:hover {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: var(--c-surface);
+}
+
+.inv-rsvp-jump:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
 }
 
 .inv-field {
@@ -765,14 +923,14 @@
 
 .inv-field__label {
   padding: 0;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--c-muted);
 }
 
 .inv-field__hint {
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   color: var(--c-muted);
 }
 
@@ -850,7 +1008,7 @@
 
 .inv-form__counter {
   justify-self: end;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   color: var(--c-muted);
 }
@@ -957,7 +1115,8 @@
   }
 
   .inv-couple__join {
-    margin-top: 1.75rem;
+    justify-self: center;
+    margin: 0;
   }
 
   .inv-gallery__grid {

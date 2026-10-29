@@ -41,9 +41,9 @@ Batasan Fase 2:
 
 | Item | Status |
 | --- | --- |
-| `/api/rsvp` | selesai; upsert per guest+event, verifikasi double POST = 1 baris |
+| `/api/rsvp` | selesai; upsert batch per guest+event, kursi tamu (`seats`) ditegakkan, verifikasi double POST = 1 baris |
 | `/api/wishes` | selesai; `pending`, `ip_hash`, blokir URL, rate limit 5/10 menit |
-| Form RSVP + ucapan | selesai; RSVP hanya di halaman tamu, ucapan juga di halaman non-guest |
+| Form RSVP + ucapan | selesai; satu form multi-acara tanpa pilihan default, ringkasan + "Ubah jawaban"; RSVP hanya di halaman tamu, ucapan juga di halaman non-guest |
 | Verifikasi | 49/49 remote tetap, build/tsc/lint hijau, fixture `rsvp=0`, deadline 2026-12-05 |
 
 ## Status Fase 4
@@ -51,7 +51,8 @@ Batasan Fase 2:
 | Item | Status |
 | --- | --- |
 | Auth + guard | selesai: `/login`, `/register`, `/reset-password`, callback `/auth/callback`; guard `requireUser` / `requireMembership` / `requireRole` |
-| Editor + publish | selesai: `updateInvitation` (nama, orang tua, kutipan, slug, sampul), `publishInvitation` (owner) |
+| Editor + publish | selesai: `updateInvitation` (nama, orang tua, kutipan, slug, sampul), `publishInvitation` + `unpublishInvitation` (owner), guard perubahan belum disimpan |
+| Ringkasan pemilik | selesai: jumlah tamu, tamu sudah RSVP, ucapan pending, langkah berikutnya, acara aktif |
 | Acara | selesai: `upsertEvent` / `deleteEvent`; input `datetime-local` WIB dikonversi ke UTC |
 | Tamu + CSV + WA | selesai: `createGuest` / `updateGuest` / `deleteGuest` (soft delete), `importGuestsCsv` (500 baris / 256 KB, all-or-nothing), helper `wa.me` + `markSent` |
 | Tema + musik | selesai: 4 preset + warna kustom, urutan/visibilitas section, dress code, live stream, deadline RSVP, `uploadMusic` / `removeMusic` |
@@ -122,7 +123,7 @@ keputusan pemilik ke UI/action: [`docs/konfigurasi-dashboard.md`](docs/konfigura
 
 | Item | Status |
 | --- | --- |
-| Galeri dashboard (`/dashboard/{invitationId}/media`) | selesai: `uploadMedia` / `updateMedia` / `deleteMedia`, guard editor, bucket privat `invitation-media`, JPG/PNG/WebP maks 4 MB, caption ≤ 200, urutan 0–9999 |
+| Galeri dashboard (`/dashboard/{invitationId}/media`) | selesai: `uploadMedia` / `updateMedia` / `deleteMedia` / `moveMedia`, guard editor, bucket privat `invitation-media`, JPG/PNG/WebP maks 4 MB, caption ≤ 200, urutan lewat Naik/Turun |
 | Hadiah dashboard (`/dashboard/{invitationId}/gifts`) | selesai: `upsertGift` / `deleteGift`, jenis `bank` / `ewallet` / `alamat`, urutan 0–9999 |
 | Section publik `#gallery` | selesai: `next/image` + `sizes="(max-width: 640px) 50vw, 25vw"`, sumber signed URL (TTL 1 jam); section di-skip bila tidak ada baris `kind = 'gallery'` yang ber-URL |
 | Section publik `#gift` | selesai: kartu per baris `gifts`, semua jenis; section di-skip bila `gifts` kosong |

@@ -1,3 +1,4 @@
+import { CopyButton } from "@/components/invitation/copy-button";
 import type { InvitationPageData } from "@/lib/invitation/types";
 
 export function GiftSection({ data }: { data: InvitationPageData }) {
@@ -21,6 +22,11 @@ export function GiftSection({ data }: { data: InvitationPageData }) {
               <p className="inv-gift__name">a.n. {gift.accountName}</p>
             ) : null}
             {gift.address ? <p className="inv-gift__address">{gift.address}</p> : null}
+            {gift.accountNumber ? (
+              <CopyButton value={gift.accountNumber} label="Salin nomor" />
+            ) : gift.address ? (
+              <CopyButton value={gift.address} label="Salin alamat" />
+            ) : null}
           </article>
         ))}
       </div>

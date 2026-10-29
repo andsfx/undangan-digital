@@ -35,7 +35,7 @@ export function CoverGate({
       )}
 
       <div className="inv-cover__frame">
-        <p className="inv-cover__kicker">The Wedding Of</p>
+        <p className="inv-cover__kicker">Undangan pernikahan</p>
         <h1 className="inv-cover__names">{coupleLabel}</h1>
         <p className="inv-cover__date">{dateLabel}</p>
 

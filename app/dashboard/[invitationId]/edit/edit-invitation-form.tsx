@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { updateInvitation } from "@/lib/dashboard/actions";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { FormAlert, TextAreaField, TextField } from "@/components/dashboard/form-ui";
@@ -25,9 +25,32 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
   const [state, formAction, pending] = useActionState(updateInvitation, INITIAL_ACTION_STATE);
   const errors = state.fieldErrors ?? {};
   const isDraft = invitation.status === "draft";
+  const formRef = useRef<HTMLFormElement>(null);
+  const dirtyRef = useRef(false);
+
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
+
+  useEffect(() => {
+    if (state.ok) dirtyRef.current = false;
+  }, [state.ok]);
 
   return (
-    <form action={formAction} className="space-y-8">
+    <form
+      ref={formRef}
+      action={formAction}
+      className="space-y-8"
+      onChange={() => {
+        dirtyRef.current = true;
+      }}
+    >
       <input type="hidden" name="invitationId" value={invitation.id} />
       <FormAlert state={state} />
 

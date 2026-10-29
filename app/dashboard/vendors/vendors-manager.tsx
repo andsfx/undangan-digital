@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { addVendorContact, deleteVendor, upsertVendor } from "@/lib/dashboard/actions";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
 import { formatJakartaDateTime } from "@/lib/dashboard/rsvp-utils";
+import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import {
   VENDOR_CATEGORIES,
   VENDOR_CONTACT_CHANNELS,
@@ -269,7 +270,7 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
 
       {vendors.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
-          Tidak ada vendor yang cocok dengan filter ini.
+          Belum ada vendor yang bisa ditampilkan. Longgarkan filter atau tambahkan vendor baru.
         </p>
       ) : (
         <ul className="space-y-3">
@@ -319,23 +320,16 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
                     >
                       Ubah
                     </button>
-                    <form
-                      action={deleteAction}
-                      onSubmit={(submitEvent) => {
-                        const confirmed = window.confirm(
-                          "Hapus vendor ini dari daftar? Catatan kontak tetap tersimpan di database.",
-                        );
-                        if (!confirmed) submitEvent.preventDefault();
-                      }}
-                    >
+                    <form action={deleteAction}>
                       <input type="hidden" name="vendor_id" value={vendor.id} />
-                      <button
-                        type="submit"
+                      <ConfirmSubmit
+                        title="Hapus vendor?"
+                        message="Vendor dihapus dari direktori. Catatan kontak tetap tersimpan di database."
                         disabled={deletePending}
                         className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
                       >
                         Hapus
-                      </button>
+                      </ConfirmSubmit>
                     </form>
                   </div>
                 </div>

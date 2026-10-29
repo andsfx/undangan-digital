@@ -349,6 +349,46 @@ export async function publishInvitation(
   return { ok: true, message: "Undangan dipublikasikan." };
 }
 
+export async function unpublishInvitation(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const invitationId = field(formData, "invitationId");
+  const denied = await authorize(invitationId, "owner");
+  if (denied) return denied;
+
+  const supabase = await createServerClient();
+  const { data: currentData, error: readError } = await supabase
+    .from("invitations")
+    .select("slug, status, deleted_at")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  const current = currentData as
+    | { slug: string; status: string; deleted_at: string | null }
+    | null;
+
+  if (readError || !current || current.deleted_at !== null) {
+    return { ok: false, message: "Undangan tidak ditemukan." };
+  }
+  if (current.status !== "active") {
+    return { ok: false, message: "Undangan ini tidak sedang aktif." };
+  }
+
+  const { error } = await supabase
+    .from("invitations")
+    .update({ status: "draft", published_at: null })
+    .eq("id", invitationId);
+
+  if (error) return { ok: false, message: "Gagal mengembalikan undangan ke draf. Coba lagi." };
+
+  revalidateInvitation(invitationId, [current.slug]);
+  return {
+    ok: true,
+    message: "Undangan kembali ke draf. Tautan lama tidak lagi bisa dibuka sampai dipublikasikan lagi.",
+  };
+}
+
 export async function upsertEvent(
   _prevState: ActionState,
   formData: FormData,
@@ -834,6 +874,53 @@ export async function markSent(
 
   revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
   return { ok: true, message: "Tamu ditandai terkirim." };
+}
+
+export async function bulkMarkSent(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const invitationId = field(formData, "invitationId");
+  const denied = await authorize(invitationId, "editor");
+  if (denied) return denied;
+
+  const ids = Array.from(
+    new Set(
+      formData
+        .getAll("guest_ids")
+        .filter((value): value is string => typeof value === "string")
+        .filter((value) => UUID_PATTERN.test(value)),
+    ),
+  ).slice(0, 500);
+
+  if (ids.length === 0) return { ok: false, message: "Pilih minimal satu tamu." };
+
+  const supabase = await createServerClient();
+  const { data: updated, error } = await supabase
+    .from("guests")
+    .update({ delivery: "terkirim" })
+    .in("id", ids)
+    .eq("invitation_id", invitationId)
+    .is("deleted_at", null)
+    .select("id");
+
+  if (error) return { ok: false, message: "Gagal menandai tamu. Coba lagi." };
+
+  const sentAt = new Date().toISOString();
+  const { error: sentAtError } = await supabase
+    .from("guests")
+    .update({ sent_at: sentAt })
+    .in("id", ids)
+    .eq("invitation_id", invitationId)
+    .is("sent_at", null);
+
+  if (sentAtError) {
+    return { ok: false, message: "Tamu ditandai terkirim, tetapi waktu kirim gagal dicatat." };
+  }
+
+  revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
+  const count = (updated ?? []).length;
+  return { ok: true, message: `${count} tamu ditandai terkirim.` };
 }
 
 export async function importGuestsCsv(
@@ -1490,6 +1577,47 @@ export async function moderateWish(
   return { ok: true, message: "Status ucapan diperbarui." };
 }
 
+export async function bulkModerateWishes(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const invitationId = field(formData, "invitationId");
+  const denied = await authorize(invitationId, "editor");
+  if (denied) return denied;
+
+  const status = field(formData, "status");
+  if (status !== "approved" && status !== "hidden") {
+    return { ok: false, message: "Status ucapan tidak valid." };
+  }
+
+  const ids = Array.from(
+    new Set(
+      formData
+        .getAll("wish_ids")
+        .filter((value): value is string => typeof value === "string")
+        .filter((value) => UUID_PATTERN.test(value)),
+    ),
+  ).slice(0, 500);
+
+  if (ids.length === 0) return { ok: false, message: "Pilih minimal satu ucapan." };
+
+  const supabase = await createServerClient();
+  const { data: updated, error } = await supabase
+    .from("wishes")
+    .update({ status })
+    .in("id", ids)
+    .eq("invitation_id", invitationId)
+    .select("id");
+
+  if (error) return { ok: false, message: "Gagal memperbarui ucapan. Coba lagi." };
+
+  revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
+  return {
+    ok: true,
+    message: `${(updated ?? []).length} ucapan diperbarui.`,
+  };
+}
+
 // ---------------------------------------------------------------- vendor
 
 interface VendorFormValues {
@@ -1915,6 +2043,58 @@ export async function updateMedia(
 
   revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
   return { ok: true, message: "Media diperbarui." };
+}
+
+export async function moveMedia(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const invitationId = field(formData, "invitationId");
+  const denied = await authorize(invitationId, "editor");
+  if (denied) return denied;
+
+  const mediaId = field(formData, "media_id");
+  const direction = field(formData, "direction");
+  if (!UUID_PATTERN.test(mediaId) || (direction !== "up" && direction !== "down")) {
+    return { ok: false, message: "Media tidak valid." };
+  }
+
+  const supabase = await createServerClient();
+  const { data, error } = await supabase
+    .from("media")
+    .select("id, sort_order")
+    .eq("invitation_id", invitationId)
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true });
+
+  if (error) return { ok: false, message: "Gagal memuat urutan media." };
+
+  const rows = (data ?? []) as { id: string; sort_order: number }[];
+  const index = rows.findIndex((row) => row.id === mediaId);
+  const target = direction === "up" ? index - 1 : index + 1;
+  if (index < 0 || target < 0 || target >= rows.length) {
+    return { ok: false, message: "Media sudah berada di urutan paling awal atau akhir." };
+  }
+
+  const reordered = [...rows];
+  [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+
+  const { error: updateError } = await Promise.all(
+    reordered.map((row, position) =>
+      supabase
+        .from("media")
+        .update({ sort_order: position * 10 })
+        .eq("id", row.id)
+        .eq("invitation_id", invitationId),
+    ),
+  ).then((results) => ({
+    error: results.find((result) => result.error)?.error ?? null,
+  }));
+
+  if (updateError) return { ok: false, message: "Gagal menyimpan urutan media." };
+
+  revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
+  return { ok: true, message: "Urutan media disimpan." };
 }
 
 export async function deleteMedia(

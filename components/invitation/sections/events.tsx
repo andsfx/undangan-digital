@@ -1,4 +1,4 @@
-import { eventKindLabel, formatEventDay, formatTimeRange } from "@/lib/invitation/format";
+import { formatEventDay, formatTimeRange } from "@/lib/invitation/format";
 import type { InvitationPageData } from "@/lib/invitation/types";
 
 export function EventsSection({ data }: { data: InvitationPageData }) {
@@ -10,7 +10,6 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
       <div className="inv-events__list">
         {data.events.map((event) => (
           <article className="inv-event" key={event.id}>
-            <p className="inv-event__kind">{eventKindLabel(event.kind)}</p>
             <h2 className="inv-event__title">{event.title}</h2>
             <p className="inv-event__date">{formatEventDay(event.startsAt)}</p>
             <p className="inv-event__time">{formatTimeRange(event.startsAt, event.endsAt)}</p>

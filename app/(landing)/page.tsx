@@ -54,7 +54,7 @@ export default function Home() {
           <span className="text-2xl leading-none" style={displayFont}>
             Undangan
           </span>
-          <span className="text-[10px] uppercase tracking-[0.28em] text-[#7a6c5c]">
+          <span className="text-[11px] uppercase tracking-[0.28em] text-[#7a6c5c]">
             digital
           </span>
         </Link>
@@ -90,7 +90,7 @@ export default function Home() {
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/demo-undangan"
+                href="/demo-undangan/budi-santoso"
                 className={`inline-flex items-center justify-center rounded-full bg-[#241c14] px-6 py-3.5 text-sm font-medium text-[#f6f1e8] transition hover:bg-[#3a2d20] active:translate-y-px ${focusRing}`}
               >
                 Buka contoh undangan
@@ -110,20 +110,20 @@ export default function Home() {
               className="absolute inset-0 translate-x-3 translate-y-3 rounded-[22px] border border-[#d9cdbb] bg-[#ece2d2]"
             />
             <Link
-              href="/demo-undangan"
+              href="/demo-undangan/budi-santoso"
               aria-label="Buka contoh undangan Rangga dan Ayu"
               className={`group relative block rounded-[22px] border border-[#d9cdbb] bg-[#fffdf9] p-8 shadow-[0_30px_70px_-38px_rgba(36,28,20,0.55)] transition hover:-translate-y-0.5 ${focusRing}`}
             >
               <div className="flex items-center justify-between">
-                <p className="text-[10px] uppercase tracking-[0.26em] text-[#7d5428]">
+                <p className="text-[11px] uppercase tracking-[0.26em] text-[#7d5428]">
                   Undangan pernikahan
                 </p>
-                <span className="text-[10px] uppercase tracking-[0.2em] text-[#7a6c5c]">
+                <span className="text-[11px] uppercase tracking-[0.2em] text-[#7a6c5c]">
                   Contoh
                 </span>
               </div>
 
-              <p className="mt-9 text-[10px] uppercase tracking-[0.24em] text-[#7a6c5c]">
+              <p className="mt-9 text-[11px] uppercase tracking-[0.24em] text-[#7a6c5c]">
                 Dengan penuh sukacita
               </p>
               <p
@@ -139,7 +139,7 @@ export default function Home() {
               <p className="mt-1 text-sm text-[#7a6c5c]">Akad dan resepsi, Jakarta</p>
 
               <div className="mt-9 flex items-center justify-between gap-4">
-                <span className="text-[10px] uppercase tracking-[0.22em] text-[#7a6c5c]">
+                <span className="text-[11px] uppercase tracking-[0.22em] text-[#7a6c5c]">
                   Demo undangan
                 </span>
                 <span className="rounded-full bg-[#241c14] px-4 py-2 text-xs font-medium text-[#f6f1e8] transition group-hover:bg-[#9a6b3f]">
@@ -215,19 +215,27 @@ export default function Home() {
                 dibuka sekarang.
               </p>
             </div>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row lg:mt-0">
-              <Link
-                href="/login"
-                className={`inline-flex items-center justify-center rounded-full bg-[#241c14] px-6 py-3.5 text-sm font-medium text-[#f6f1e8] transition hover:bg-[#3a2d20] active:translate-y-px ${focusRing}`}
-              >
-                Masuk dashboard
-              </Link>
-              <Link
-                href="/demo-undangan"
-                className={`inline-flex items-center justify-center rounded-full border border-[#cfc0aa] px-6 py-3.5 text-sm font-medium text-[#241c14] transition hover:border-[#241c14] active:translate-y-px ${focusRing}`}
-              >
-                Lihat contoh
-              </Link>
+            <div className="mt-7 lg:mt-0">
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Link
+                  href="/register"
+                  className={`inline-flex items-center justify-center rounded-full bg-[#241c14] px-6 py-3.5 text-sm font-medium text-[#f6f1e8] transition hover:bg-[#3a2d20] active:translate-y-px ${focusRing}`}
+                >
+                  Buat undangan
+                </Link>
+                <Link
+                  href="/demo-undangan/budi-santoso"
+                  className={`inline-flex items-center justify-center rounded-full border border-[#cfc0aa] px-6 py-3.5 text-sm font-medium text-[#241c14] transition hover:border-[#241c14] active:translate-y-px ${focusRing}`}
+                >
+                  Lihat contoh
+                </Link>
+              </div>
+              <p className="mt-3 text-xs text-[#7a6c5c]">
+                Sudah punya akun?{" "}
+                <Link href="/login" className={`font-medium text-[#241c14] underline underline-offset-4 ${focusRing}`}>
+                  Masuk dashboard
+                </Link>
+              </p>
             </div>
           </div>
         </section>
@@ -241,15 +249,18 @@ export default function Home() {
             </span>{" "}
             digital
           </p>
-          <nav className="flex gap-6">
-            <Link href="/demo-undangan" className={`hover:text-[#241c14] ${focusRing}`}>
+          <nav className="flex flex-wrap gap-4 sm:gap-6">
+            <Link href="/demo-undangan/budi-santoso" className={`hover:text-[#241c14] ${focusRing}`}>
               Contoh undangan
+            </Link>
+            <Link href="/register" className={`hover:text-[#241c14] ${focusRing}`}>
+              Buat undangan
             </Link>
             <Link href="/login" className={`hover:text-[#241c14] ${focusRing}`}>
               Masuk
             </Link>
           </nav>
-          <p>2026</p>
+          <p>{new Date().getFullYear()}</p>
         </div>
       </footer>
     </div>

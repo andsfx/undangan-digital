@@ -158,6 +158,13 @@ export type SectionVisibility = z.infer<typeof sectionVisibilitySchema>;
 export { GUEST_TITLE_LABEL, guestDisplayName } from "./guest-name";
 export type { GuestTitle } from "./guest-name";
 
+export interface RsvpAnswer {
+  eventId: string;
+  attendance: "hadir" | "tidak_hadir" | "ragu";
+  paxCount: number;
+  message: string | null;
+}
+
 export interface GuestData {
   id: string;
   slug: string;
@@ -166,6 +173,7 @@ export interface GuestData {
   displayName: string;
   category: string;
   seats: number;
+  rsvps: RsvpAnswer[];
 }
 
 export interface EventData {

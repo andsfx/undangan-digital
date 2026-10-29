@@ -6,6 +6,7 @@ import { removeMusic, updateSettings, uploadMusic } from "@/lib/dashboard/action
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { GUEST_TITLES } from "@/lib/dashboard/guest-utils";
 import { THEME_PRESETS, type ThemeColors } from "@/lib/invitation/themes";
+import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS } from "@/components/dashboard/form-ui";
 
 interface SectionOption {
@@ -298,7 +299,7 @@ export function ThemeForm({
                   {section?.label ?? key}
                 </label>
                 {key === "cover" ? (
-                  <span className="text-xs text-neutral-400">selalu tampil</span>
+                  <span className="text-xs text-neutral-600">selalu tampil</span>
                 ) : (
                   <div className="flex gap-1">
                     <button
@@ -540,24 +541,17 @@ export function ThemeForm({
         <form
           action={removeAction}
           className="mt-4 space-y-2 border-t border-neutral-100 pt-4"
-          onSubmit={(submitEvent) => {
-            if (!musicTrackPath) {
-              submitEvent.preventDefault();
-              return;
-            }
-            const confirmed = window.confirm("Hapus berkas musik dari undangan ini?");
-            if (!confirmed) submitEvent.preventDefault();
-          }}
         >
           <input type="hidden" name="invitationId" value={invitationId} />
           <FormAlert state={removeState} />
-          <button
-            type="submit"
+          <ConfirmSubmit
+            title="Hapus musik?"
+            message="Berkas musik dilepas dari undangan. Unggah ulang bila ingin memakainya lagi."
             disabled={removePending || !musicTrackPath}
             className="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50"
           >
             {removePending ? "Menghapus…" : "Hapus musik"}
-          </button>
+          </ConfirmSubmit>
         </form>
       </section>
     </div>

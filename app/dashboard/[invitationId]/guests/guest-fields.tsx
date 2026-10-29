@@ -1,4 +1,3 @@
-import { eventKindLabel } from "@/lib/invitation/format";
 import { GUEST_CATEGORIES, GUEST_TITLES } from "@/lib/dashboard/guest-utils";
 import { FieldError, INPUT_CLASS } from "@/components/dashboard/form-ui";
 
@@ -149,10 +148,7 @@ export function GuestFieldset({
                   defaultChecked={selected.includes(event.id)}
                   className="h-4 w-4 rounded border-neutral-300"
                 />
-                {eventKindLabel(
-                  event.kind === "akad" || event.kind === "lainnya" ? event.kind : "resepsi",
-                )}{" "}
-                · {event.title}
+                {event.title}
               </label>
             ))}
           </div>

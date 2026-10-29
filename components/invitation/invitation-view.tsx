@@ -7,6 +7,10 @@ import type { InvitationPageData } from "@/lib/invitation/types";
 export function InvitationView({ data }: { data: InvitationPageData }) {
   const primaryDate = data.events[0]?.startsAt;
   const guestSlug = data.guest?.slug;
+  const rsvpEnabled =
+    Boolean(data.guest) &&
+    data.settings.sectionOrder.includes("rsvp") &&
+    data.settings.sectionVisibility.rsvp !== false;
 
   return (
     <InvitationTheme tokens={data.settings.designTokens}>
@@ -19,6 +23,7 @@ export function InvitationView({ data }: { data: InvitationPageData }) {
         }}
         musicEnabled={data.settings.musicEnabled}
         musicUrl={data.settings.musicUrl}
+        rsvpEnabled={rsvpEnabled}
         track={guestSlug ? { invitation: data.slug, guest: guestSlug } : { invitation: data.slug }}
       >
         <InvitationSections data={data} />

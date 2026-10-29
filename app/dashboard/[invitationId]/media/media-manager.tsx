@@ -2,8 +2,9 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { deleteMedia, updateMedia, uploadMedia } from "@/lib/dashboard/actions";
+import { deleteMedia, moveMedia, updateMedia, uploadMedia } from "@/lib/dashboard/actions";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
+import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS, TextField } from "@/components/dashboard/form-ui";
 
 export interface MediaRecord {
@@ -92,6 +93,7 @@ export function MediaManager({
     deleteMedia,
     INITIAL_ACTION_STATE,
   );
+  const [moveState, moveAction, moving] = useActionState(moveMedia, INITIAL_ACTION_STATE);
 
   useEffect(() => {
     if (!uploadState.message) return;
@@ -118,6 +120,12 @@ export function MediaManager({
     if (deleteState.ok) router.refresh();
   }, [deleteState, router]);
 
+  useEffect(() => {
+    if (!moveState.message) return;
+    setNotice(moveState);
+    if (moveState.ok) router.refresh();
+  }, [moveState, router]);
+
   const current = editing === "new" ? null : editing;
 
   return (
@@ -126,7 +134,7 @@ export function MediaManager({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Galeri</h1>
           <p className="mt-1 text-sm text-neutral-600">
-            Foto JPG, PNG, atau WebP, maksimal 4 MB per foto. Urutan kecil tampil lebih dulu.
+            Foto JPG, PNG, atau WebP, maksimal 4 MB per foto. Gunakan Naik/Turun untuk mengatur urutan.
           </p>
         </div>
         <button
@@ -329,6 +337,30 @@ export function MediaManager({
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <form action={moveAction}>
+                    <input type="hidden" name="invitationId" value={invitationId} />
+                    <input type="hidden" name="media_id" value={item.id} />
+                    <input type="hidden" name="direction" value="up" />
+                    <button
+                      type="submit"
+                      disabled={moving}
+                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 disabled:opacity-60"
+                    >
+                      Naik
+                    </button>
+                  </form>
+                  <form action={moveAction}>
+                    <input type="hidden" name="invitationId" value={invitationId} />
+                    <input type="hidden" name="media_id" value={item.id} />
+                    <input type="hidden" name="direction" value="down" />
+                    <button
+                      type="submit"
+                      disabled={moving}
+                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 disabled:opacity-60"
+                    >
+                      Turun
+                    </button>
+                  </form>
                   <button
                     type="button"
                     onClick={() => {
@@ -342,13 +374,14 @@ export function MediaManager({
                   <form action={deleteAction}>
                     <input type="hidden" name="invitationId" value={invitationId} />
                     <input type="hidden" name="media_id" value={item.id} />
-                    <button
-                      type="submit"
+                    <ConfirmSubmit
+                      title="Hapus foto?"
+                      message="Foto dihapus dari galeri undangan. Tindakan ini tidak bisa dibatalkan."
                       disabled={deleting}
                       className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 transition hover:border-red-400 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {deleting ? "Menghapus…" : "Hapus"}
-                    </button>
+                    </ConfirmSubmit>
                   </form>
                 </div>
               </div>

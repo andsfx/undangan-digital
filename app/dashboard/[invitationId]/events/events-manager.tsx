@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { deleteEvent, upsertEvent } from "@/lib/dashboard/actions";
 import { toJakartaDateTimeLocal } from "@/lib/dashboard/datetime";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
-import { eventKindLabel, formatEventDay, formatTimeRange } from "@/lib/invitation/format";
+import { formatEventDay, formatTimeRange } from "@/lib/invitation/format";
+import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS, TextAreaField, TextField } from "@/components/dashboard/form-ui";
 
 export interface EventRecord {
@@ -241,13 +242,12 @@ export function EventsManager({
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-neutral-400">
-                    {eventKindLabel(
-                      event.kind === "akad" || event.kind === "lainnya" ? event.kind : "resepsi",
-                    )}
-                    {event.is_active ? "" : " · Nonaktif"}
-                  </p>
-                  <h2 className="mt-1 font-medium">{event.title}</h2>
+                  {event.is_active ? null : (
+                    <p className="text-xs font-medium text-amber-800">Nonaktif</p>
+                  )}
+                  <h2 className={event.is_active ? "font-medium" : "mt-1 font-medium"}>
+                    {event.title}
+                  </h2>
                   <p className="mt-1 text-sm text-neutral-600">
                     {formatEventDay(event.starts_at)} ·{" "}
                     {formatTimeRange(event.starts_at, event.ends_at)}
@@ -280,24 +280,17 @@ export function EventsManager({
                   >
                     Ubah
                   </button>
-                  <form
-                    action={deleteAction}
-                    onSubmit={(submitEvent) => {
-                      const confirmed = window.confirm(
-                        "Hapus acara ini? RSVP dan jadwal tamu (guest_events) untuk acara ini ikut terhapus.",
-                      );
-                      if (!confirmed) submitEvent.preventDefault();
-                    }}
-                  >
+                  <form action={deleteAction}>
                     <input type="hidden" name="invitationId" value={invitationId} />
                     <input type="hidden" name="event_id" value={event.id} />
-                    <button
-                      type="submit"
+                    <ConfirmSubmit
+                      title="Hapus acara?"
+                      message="RSVP dan jadwal tamu untuk acara ini ikut terhapus. Tindakan ini tidak bisa dibatalkan."
                       disabled={deletePending}
                       className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
                     >
                       Hapus
-                    </button>
+                    </ConfirmSubmit>
                   </form>
                 </div>
               </div>

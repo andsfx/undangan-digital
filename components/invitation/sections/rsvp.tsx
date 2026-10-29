@@ -17,63 +17,65 @@ export function RsvpSection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-rsvp" id="rsvp">
-      <p className="inv-eyebrow">Ucapan &amp; doa</p>
+      <h2 className="inv-section__title">{guest ? "RSVP & ucapan" : "Ucapan & doa"}</h2>
 
-      {data.wishes.length === 0 ? (
-        <p className="inv-rsvp__empty">Belum ada ucapan yang ditampilkan.</p>
-      ) : (
-        <ul className="inv-wishes">
-          {data.wishes.map((wish) => (
-            <li className="inv-wish" key={wish.id}>
-              <p className="inv-wish__name">{wish.name}</p>
-              <p className="inv-wish__message">{wish.message}</p>
-              <time className="inv-wish__date" dateTime={wish.createdAt}>
-                {formatShortDate(wish.createdAt)}
-              </time>
-            </li>
-          ))}
-        </ul>
-      )}
+      {guest ? (
+        <div className="inv-rsvp__block inv-rsvp__rsvp-block">
+          <h3 className="inv-rsvp__heading">Konfirmasi kehadiran</h3>
 
-      <div className="inv-rsvp__forms">
+          {closed ? (
+            <p className="inv-rsvp__note" role="status">
+              {guest.rsvps.length > 0
+                ? "RSVP sudah ditutup. Jawaban yang sudah tersimpan tetap bisa Anda lihat."
+                : "RSVP sudah ditutup."}
+            </p>
+          ) : hasDeadline && deadline ? (
+            <p className="inv-rsvp__note">
+              Konfirmasi paling lambat {formatShortDate(deadline)}.
+            </p>
+          ) : null}
+
+          {closed && guest.rsvps.length === 0 ? null : data.events.length > 0 ? (
+            <RsvpForm
+              invitation={data.slug}
+              guest={guest.slug}
+              events={data.events}
+              seats={guest.seats}
+              initialResponses={guest.rsvps}
+              closed={closed}
+            />
+          ) : (
+            <p className="inv-rsvp__empty">Belum ada acara yang bisa dikonfirmasi.</p>
+          )}
+        </div>
+      ) : null}
+
+      <div className="inv-rsvp__block inv-rsvp__wishes-block">
+        <h3 className="inv-rsvp__heading">Ucapan &amp; doa</h3>
+
+        {data.wishes.length === 0 ? (
+          <p className="inv-rsvp__empty">Belum ada ucapan yang ditampilkan.</p>
+        ) : (
+          <ul className="inv-wishes">
+            {data.wishes.map((wish) => (
+              <li className="inv-wish" key={wish.id}>
+                <p className="inv-wish__name">{wish.name}</p>
+                <p className="inv-wish__message">{wish.message}</p>
+                <time className="inv-wish__date" dateTime={wish.createdAt}>
+                  {formatShortDate(wish.createdAt)}
+                </time>
+              </li>
+            ))}
+          </ul>
+        )}
+
         {data.settings.allowGuestMessage ? (
-          <div className="inv-rsvp__block">
-            <h3 className="inv-rsvp__heading">Kirim ucapan</h3>
+          <div className="inv-rsvp__wish-form">
             <WishesForm
               invitation={data.slug}
               guest={guest?.slug}
               guestName={guest?.displayName}
             />
-          </div>
-        ) : null}
-
-        {guest ? (
-          <div className="inv-rsvp__block">
-            <h3 className="inv-rsvp__heading">Konfirmasi kehadiran</h3>
-
-            {closed ? (
-              <p className="inv-rsvp__note" role="status">
-                RSVP ditutup.
-              </p>
-            ) : (
-              <>
-                {hasDeadline && deadline ? (
-                  <p className="inv-rsvp__note">
-                    Konfirmasi kehadiran paling lambat {formatShortDate(deadline)}.
-                  </p>
-                ) : null}
-
-                {data.events.map((event) => (
-                  <RsvpForm
-                    key={event.id}
-                    invitation={data.slug}
-                    guest={guest.slug}
-                    event={event}
-                    seats={guest.seats}
-                  />
-                ))}
-              </>
-            )}
           </div>
         ) : null}
       </div>

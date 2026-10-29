@@ -174,7 +174,7 @@ export default async function RsvpDashboardPage({
                 key={event.id}
                 className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
               >
-                <p className="text-xs uppercase tracking-wide text-neutral-400">
+                <p className="text-xs uppercase tracking-wide text-neutral-600">
                   {eventKindLabel(
                     event.kind === "akad" || event.kind === "lainnya" ? event.kind : "resepsi",
                   )}
