@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { fieldBorderColor } from "@/lib/invitation/contrast";
+import { fieldBorderColor, readableAccent } from "@/lib/invitation/contrast";
 import type { DesignTokens } from "@/lib/invitation/types";
 
 /**
@@ -61,6 +61,7 @@ export function InvitationTheme({
     "--c-text": tokens.colors.text,
     "--c-muted": tokens.colors.muted,
     "--c-accent": tokens.colors.accent,
+    "--c-accent-text": readableAccent(tokens.colors),
     "--c-field-border": fieldBorderColor(tokens.colors),
     "--f-display": resolveFont(tokens.fonts.display, DISPLAY_FONT_VARS, DISPLAY_FALLBACK),
     "--f-body": resolveFont(tokens.fonts.body, BODY_FONT_VARS, BODY_FALLBACK),

@@ -68,6 +68,22 @@ function mixHex(from: string, to: string, weight: number): string {
   return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
+/**
+ * Accent used as small text must meet 4.5:1 on both grounds. Legacy rows can
+ * still hold a failing accent; fall back to the body ink at render time so
+ * existing invitations stay readable without mutating their stored theme.
+ */
+export function readableAccent(colors: ThemeColors): string {
+  const onPage = contrastRatio(colors.accent, colors.bg);
+  const onCard = contrastRatio(colors.accent, colors.surface);
+  const passes =
+    onPage !== null &&
+    onPage >= MIN_TEXT_CONTRAST &&
+    onCard !== null &&
+    onCard >= MIN_TEXT_CONTRAST;
+  return passes ? colors.accent : colors.text;
+}
+
 export function themeContrastIssues(colors: ThemeColors): ThemeContrastIssue[] {
   return PAIRS.flatMap((pair) => {
     const ratio = contrastRatio(colors[pair.foreground], colors[pair.background]);
