@@ -418,14 +418,20 @@ export function GuestsManager({
         <input
           type="search"
           value={query}
-          onChange={(changeEvent) => setQuery(changeEvent.target.value)}
+          onChange={(changeEvent) => {
+            setQuery(changeEvent.target.value);
+            setSelected(new Set());
+          }}
           placeholder="Cari nama, telepon, atau slug"
           aria-label="Cari tamu"
           className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none transition focus:border-neutral-500 focus:ring-2 focus:ring-neutral-200 sm:w-72"
         />
         <select
           value={category}
-          onChange={(changeEvent) => setCategory(changeEvent.target.value)}
+          onChange={(changeEvent) => {
+            setCategory(changeEvent.target.value);
+            setSelected(new Set());
+          }}
           aria-label="Filter kategori tamu"
           className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900"
         >
@@ -442,6 +448,7 @@ export function GuestsManager({
             onClick={() => {
               setQuery("");
               setCategory("semua");
+              setSelected(new Set());
             }}
             className="rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 underline underline-offset-4 hover:text-neutral-900"
           >
@@ -457,16 +464,16 @@ export function GuestsManager({
         </button>
       </div>
 
-      {selected.size > 0 ? (
+      {selectedGuests.length > 0 ? (
         <form
           action={bulkAction}
           className="flex flex-wrap items-center gap-2 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
-          {Array.from(selected).map((guestId) => (
-            <input key={guestId} type="hidden" name="guest_ids" value={guestId} />
+          {selectedGuests.map((guest) => (
+            <input key={guest.id} type="hidden" name="guest_ids" value={guest.id} />
           ))}
-          <span className="text-sm font-medium">{selected.size} dipilih</span>
+          <span className="text-sm font-medium">{selectedGuests.length} dipilih</span>
           <button
             type="submit"
             disabled={bulkPending}

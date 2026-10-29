@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 /**
  * Tombol submit dengan dialog konfirmasi native <dialog> (focus trap + Esc).
@@ -25,6 +25,8 @@ export function ConfirmSubmit({
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -52,12 +54,18 @@ export function ConfirmSubmit({
       </button>
       <dialog
         ref={dialogRef}
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
         onClose={() => setOpen(false)}
         onCancel={() => setOpen(false)}
         className="m-auto w-[min(92vw,28rem)] rounded-2xl border border-neutral-200 bg-white p-5 text-neutral-900 shadow-xl backdrop:bg-black/40"
       >
-        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-        <p className="mt-2 text-sm text-neutral-600">{message}</p>
+        <h2 id={titleId} className="text-lg font-semibold tracking-tight">
+          {title}
+        </h2>
+        <p id={descriptionId} className="mt-2 text-sm text-neutral-600">
+          {message}
+        </p>
         <div className="mt-4 flex justify-end gap-3">
           <button
             type="button"

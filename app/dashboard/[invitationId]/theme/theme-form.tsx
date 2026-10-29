@@ -179,6 +179,18 @@ export function ThemeForm({
       <form key={formVersion} action={settingsAction} className="space-y-6">
         <input type="hidden" name="invitationId" value={invitationId} />
         <FormAlert state={settingsState} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-neutral-600">
+            Semua bagian disimpan bersama. Pengaturan lanjutan bisa dibuka satu per satu.
+          </p>
+          <button
+            type="submit"
+            disabled={settingsPending}
+            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {settingsPending ? "Menyimpan…" : "Simpan pengaturan"}
+          </button>
+        </div>
 
         <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold tracking-tight">Tema</h2>
@@ -270,9 +282,12 @@ export function ThemeForm({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold tracking-tight">Urutan &amp; visibilitas section</h2>
-          <p className="mt-1 text-sm text-neutral-600">
+        <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          <summary className="cursor-pointer p-6 text-lg font-semibold tracking-tight">
+            Urutan &amp; visibilitas section
+          </summary>
+          <div className="px-6 pb-6">
+          <p className="text-sm text-neutral-600">
             Sampul selalu tampil dan tidak bisa dipindah. Section lain bisa diurutkan
             dan disembunyikan.
           </p>
@@ -329,11 +344,15 @@ export function ThemeForm({
             <input key={`order-${key}`} type="hidden" name="section_order" value={key} />
           ))}
           <FieldError id="section_order" message={errors.section_order} />
-        </section>
+          </div>
+        </details>
 
-        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold tracking-tight">Dress code</h2>
-          <div className="mt-3">
+        <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          <summary className="cursor-pointer p-6 text-lg font-semibold tracking-tight">
+            Dress code
+          </summary>
+          <div className="px-6 pb-6">
+          <div>
             <Toggle
               id="dress_code_enabled"
               label="Tampilkan dress code di bagian acara"
@@ -401,11 +420,15 @@ export function ThemeForm({
             </div>
             <FieldError id="dress_code_colors" message={errors.dress_code_colors} />
           </div>
-        </section>
+          </div>
+        </details>
 
-        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold tracking-tight">Live streaming</h2>
-          <div className="mt-3">
+        <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          <summary className="cursor-pointer p-6 text-lg font-semibold tracking-tight">
+            Live streaming
+          </summary>
+          <div className="px-6 pb-6">
+          <div>
             <Toggle
               id="live_stream_enabled"
               label="Tampilkan bagian live streaming"
@@ -428,11 +451,15 @@ export function ThemeForm({
             />
             <FieldError id="live_stream_url" message={errors.live_stream_url} />
           </div>
-        </section>
+          </div>
+        </details>
 
-        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold tracking-tight">RSVP &amp; ucapan</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          <summary className="cursor-pointer p-6 text-lg font-semibold tracking-tight">
+            RSVP &amp; ucapan
+          </summary>
+          <div className="px-6 pb-6">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="rsvp_deadline" className="block text-sm font-medium text-neutral-800">
                 Batas RSVP
@@ -488,7 +515,8 @@ export function ThemeForm({
               defaultChecked={musicEnabled}
             />
           </div>
-        </section>
+          </div>
+        </details>
 
         <button
           type="submit"
