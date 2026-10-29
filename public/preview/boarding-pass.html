@@ -7,169 +7,162 @@
 <title>Boarding Pass — preview arah</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --navy: #0d1b2a;
-    --navy-2: #13273a;
-    --paper: #f4ecdd;
-    --paper-2: #fbf6ea;
-    --orange: #e4572e;
-    --vermilion: #a33a2b;
-    --blue: #9fc3dd;
-    --muted: #aebbc7;
-    --rule: rgba(244, 236, 221, 0.26);
-    --rule-dark: rgba(13, 27, 42, 0.2);
+    --deep: #0b2b2b;
+    --deep-2: #103a39;
+    --teal: #1f5f58;
+    --paper: #f8f2e7;
+    --paper-2: #efe6d6;
+    --ink: #14231f;
+    --muted: #62706a;
+    --light: rgba(248, 242, 231, 0.78);
+    --line: rgba(20, 35, 31, 0.2);
+    --line-light: rgba(248, 242, 231, 0.24);
     --mono: "IBM Plex Mono", ui-monospace, monospace;
-    --sans: "Archivo", "Public Sans", system-ui, sans-serif;
+    --sans: "Public Sans", system-ui, sans-serif;
+    --serif: "Bodoni Moda", Georgia, serif;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--navy); color: var(--paper); font-family: var(--sans); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; background: var(--deep); color: var(--paper); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
   a { color: inherit; }
-  ::selection { background: var(--orange); color: var(--paper); }
-  .preview-bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; gap: 16px; padding: 10px clamp(20px, 5vw, 64px); background: #08121c; border-bottom: 1px solid var(--rule); color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
-  .preview-bar strong { color: var(--orange); font-weight: 500; }
-  .surface { border-top: 1px solid var(--rule); }
+  ::selection { background: var(--teal); color: var(--paper); }
+  .preview-bar { position: sticky; top: 0; z-index: 30; display: flex; justify-content: space-between; gap: 16px; padding: 9px clamp(20px, 5vw, 64px); background: #071f1f; border-bottom: 1px solid var(--line-light); color: var(--light); font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .preview-bar strong { color: #b9d3c6; font-weight: 500; }
+  .surface { border-top: 1px solid var(--line-light); }
   .wrap { width: min(100% - clamp(40px, 8vw, 128px), 1240px); margin-inline: auto; }
-  .nav { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--rule); }
-  .brand { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
-  .brand span { color: var(--orange); }
-  .nav-right { display: flex; align-items: center; gap: clamp(12px, 3vw, 30px); color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+
+  .cover { position: relative; display: flex; flex-direction: column; min-height: 100vh; overflow: hidden; }
+  .cover::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 24, 24, 0.94) 0%, rgba(5, 24, 24, 0.72) 44%, rgba(5, 24, 24, 0.22) 100%), url("boarding-pass-cover.jpg") center / cover no-repeat; }
+  .cover > * { position: relative; z-index: 1; }
+  .nav { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 24px 0; border-bottom: 1px solid rgba(248, 242, 231, 0.22); }
+  .brand { font-family: var(--serif); font-size: 25px; font-weight: 400; letter-spacing: -0.01em; text-decoration: none; }
+  .brand em { color: #b9d3c6; font-style: normal; }
+  .nav-right { display: flex; align-items: center; gap: clamp(14px, 3vw, 30px); color: var(--light); font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
   .nav-right a { text-decoration: none; }
   .nav-right a:hover { color: var(--paper); }
-  .hero { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(360px, 1.05fr); gap: clamp(36px, 6vw, 84px); align-items: center; min-height: calc(100vh - 88px); padding: clamp(48px, 8vh, 104px) 0; }
-  h1 { margin: 0; font-size: clamp(54px, 7.4vw, 104px); font-weight: 600; line-height: 0.92; letter-spacing: -0.04em; text-wrap: balance; }
-  h1 em { color: var(--orange); font-style: normal; }
-  .lede { max-width: 38ch; margin: 24px 0 0; color: var(--muted); font-size: 16px; line-height: 1.65; }
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 30px; }
-  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border: 1px solid var(--orange); background: var(--orange); color: var(--navy); font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-decoration: none; text-transform: uppercase; }
-  .button:hover { background: var(--paper); color: var(--navy); border-color: var(--paper); }
-  .text-link { color: var(--paper); font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: 0.45em; text-transform: uppercase; }
+  .hero { display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(350px, 0.9fr); gap: clamp(36px, 7vw, 96px); align-items: center; flex: 1; padding: clamp(44px, 7vh, 96px) 0; }
+  h1 { max-width: 11ch; margin: 0; font-family: var(--serif); font-size: clamp(54px, 7.4vw, 104px); font-weight: 400; line-height: 0.92; letter-spacing: -0.035em; text-wrap: balance; }
+  h1 em { color: #b9d3c6; font-style: italic; font-weight: 400; }
+  .lede { max-width: 36ch; margin: 24px 0 0; color: var(--light); font-size: clamp(15px, 1.35vw, 17px); line-height: 1.7; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 28px; }
+  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border: 1px solid var(--teal); border-radius: 999px; background: var(--teal); color: var(--paper); font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-decoration: none; text-transform: uppercase; }
+  .button:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  .text-link { color: var(--paper); font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-decoration: underline; text-decoration-color: #b9d3c6; text-underline-offset: 0.45em; text-transform: uppercase; }
 
-  .ticket { display: grid; grid-template-columns: minmax(0, 1fr) 172px; border: 1px solid var(--paper); background: var(--paper); color: var(--navy); }
-  .ticket-main { min-width: 0; padding: clamp(20px, 3vw, 30px); }
-  .ticket-kicker { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--rule-dark); font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
-  .ticket-kicker span:last-child { color: #6f6455; }
-  .ticket-names { margin: 18px 0 0; font-size: clamp(32px, 4.2vw, 52px); font-weight: 600; line-height: 1; letter-spacing: -0.035em; }
-  .ticket-names em { color: var(--orange); font-style: normal; }
-  .route { display: flex; align-items: center; gap: 12px; margin-top: 22px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
-  .route strong { font-size: 14px; font-weight: 500; }
-  .route svg { width: 100%; max-width: 140px; height: 12px; flex: 1; color: var(--navy); }
-  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--rule-dark); }
-  .field p { margin: 0; color: #716451; font-family: var(--mono); font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; }
-  .field strong { display: block; margin-top: 3px; font-size: 13px; font-weight: 500; }
-  .stub { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 20px 16px; border-left: 1px dashed rgba(13, 27, 42, 0.42); background: var(--paper-2); }
-  .stub .serial { font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: #716451; }
-  .stub .seat { font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: #716451; }
-  .stub .seat strong { display: block; margin-top: 4px; color: var(--navy); font-size: 20px; font-weight: 500; }
-  .barcode { width: 100%; height: 42px; color: var(--navy); }
-  .stub .button { width: 100%; min-height: 38px; padding: 0 8px; font-size: 9px; }
+  .ticket { width: min(100%, 430px); margin-left: auto; overflow: hidden; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 32px 76px -32px rgba(0, 0, 0, 0.7); }
+  .ticket-head { display: flex; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); color: #5d6a63; font-family: var(--mono); font-size: 9px; letter-spacing: 0.13em; text-transform: uppercase; }
+  .route { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); gap: 8px; align-items: end; padding: 18px 20px 8px; }
+  .route-label { margin: 0 0 5px; color: #53615a; font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .route-name { margin: 0; font-family: var(--serif); font-size: clamp(28px, 3vw, 36px); font-weight: 400; line-height: 1; letter-spacing: -0.03em; }
+  .route-mid { position: relative; padding-bottom: 11px; text-align: center; }
+  .route-mid::before { content: ""; position: absolute; top: 8px; left: 0; right: 0; border-top: 1px dotted #8f9d94; }
+  .route-mid span { position: relative; z-index: 1; display: inline-block; padding: 0 3px; background: var(--paper); font-family: var(--serif); font-size: 17px; font-style: italic; line-height: 1; }
+  .passenger { margin: 0 20px; padding: 12px 0 10px; border-top: 1px solid var(--line); }
+  .passenger p { margin: 0; color: #53615a; font-family: var(--mono); font-size: 9px; letter-spacing: 0.13em; text-transform: uppercase; }
+  .passenger strong { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 18px; margin: 0 20px; padding: 13px 0 18px; border-top: 1px solid var(--line); }
+  .field p { margin: 0; color: #53615a; font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .field strong { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; line-height: 1.35; }
+  .stub { position: relative; padding: 15px 20px 18px; border-top: 1px dashed #87948c; background: var(--paper-2); }
+  .stub::before, .stub::after { content: ""; position: absolute; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: var(--deep); }
+  .stub::before { left: -8px; }
+  .stub::after { right: -8px; }
+  .stub-title { margin: 0 0 9px; color: #53615a; font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-align: center; text-transform: uppercase; }
+  .barcode { display: block; width: min(100%, 220px); height: 40px; margin: 0 auto; }
+  .code { margin: 7px 0 13px; color: #53615a; font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-align: center; text-transform: uppercase; }
+  .ticket .button { width: 100%; min-height: 42px; }
+  .ticket-note { margin: 10px 0 0; color: #53615a; font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-align: center; text-transform: uppercase; }
 
-  .invite { background: var(--paper); color: var(--navy); padding: clamp(56px, 9vh, 104px) 0; }
-  .invite-coupon { max-width: 900px; margin-inline: auto; border: 1px solid var(--navy); background: var(--paper-2); }
-  .invite-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 22px 26px; border-bottom: 1px solid var(--rule-dark); }
-  .invite-mark { margin: 0; font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #716451; }
-  .invite-names { margin: 16px 0 0; font-size: clamp(48px, 8vw, 92px); font-weight: 600; line-height: 0.9; letter-spacing: -0.04em; }
-  .invite-names em { color: var(--orange); font-style: normal; }
-  .invite-date { margin: 16px 0 0; font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #716451; }
-  .invite-body { display: grid; grid-template-columns: 1fr 210px; }
-  .invite-events { padding: 22px 26px; }
-  .event-line { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule-dark); }
-  .event-line:last-child { border-bottom: 0; }
-  .event-line p { margin: 0; font-size: 13px; font-weight: 500; }
-  .event-line span { font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: #716451; }
-  .invite-stub { padding: 22px 20px; border-left: 1px dashed rgba(13, 27, 42, 0.42); background: var(--paper); }
-  .invite-stub p { margin: 0; font-family: var(--mono); font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; color: #716451; }
-  .invite-stub strong { display: block; margin: 5px 0 14px; font-size: 15px; font-weight: 500; }
-  .invite-stub .button { width: 100%; margin-top: 14px; }
-  .invite-note { margin: 18px 26px 22px; padding-top: 14px; border-top: 1px solid var(--rule-dark); font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: #716451; }
-  .invite-top .status { color: var(--vermilion); border-color: var(--vermilion); }
+  .invite { position: relative; display: grid; place-items: center; min-height: 100vh; padding: clamp(48px, 8vh, 88px) 20px; overflow: hidden; }
+  .invite::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 24, 24, 0.34), rgba(5, 24, 24, 0.68)), url("boarding-pass-cover.jpg") center / cover no-repeat; }
+  .invite > * { position: relative; z-index: 1; }
+  .invite .ticket { margin: 0; width: min(100%, 450px); }
+  .invite-caption { position: absolute; bottom: 22px; left: 0; right: 0; color: rgba(248, 242, 231, 0.72); font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-align: center; text-transform: uppercase; }
 
-  .dashboard { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 740px; }
-  .ops-side { padding: 24px 20px; border-right: 1px solid var(--rule); }
-  .ops-brand { margin: 0 0 28px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-  .ops-label { margin: 20px 0 6px; color: var(--muted); font-family: var(--mono); font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase; }
-  .ops-nav { display: grid; gap: 2px; }
-  .ops-nav a { padding: 6px 0; color: var(--muted); font-size: 12px; text-decoration: none; }
-  .ops-nav a.active { color: var(--orange); }
-  .ops-nav a.active::before { content: "› "; }
-  .ops-main { min-width: 0; padding: clamp(28px, 4vw, 54px); }
-  .ops-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
-  .ops-head h2 { margin: 0; font-size: clamp(34px, 4vw, 50px); font-weight: 600; line-height: 1; letter-spacing: -0.035em; }
-  .ops-head p { margin: 6px 0 0; color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
-  .status { padding: 5px 9px; border: 1px solid var(--orange); color: var(--orange); font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
-  .ops-band { display: grid; grid-template-columns: 1.3fr 0.8fr 0.8fr; border-bottom: 1px solid var(--rule); }
-  .ops-cell { padding: 20px 0; border-right: 1px solid var(--rule); }
-  .ops-cell:not(:first-child) { padding-left: 22px; }
-  .ops-cell:last-child { border-right: 0; }
-  .ops-cell p { margin: 0; color: var(--muted); font-family: var(--mono); font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; }
-  .ops-cell strong { display: block; margin-top: 7px; font-size: 34px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
-  .ops-cell small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
-  .ops-next { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 0; border-bottom: 1px solid var(--rule); }
-  .ops-next p { margin: 0; color: var(--muted); font-size: 12px; }
-  .ops-next a { color: var(--orange); font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-decoration: underline; text-underline-offset: 0.4em; text-transform: uppercase; }
+  .dashboard { background: var(--deep); padding: clamp(52px, 8vh, 88px) 0; }
+  .manifest { display: grid; grid-template-columns: 205px minmax(0, 1fr); width: min(100% - clamp(40px, 8vw, 128px), 1120px); margin-inline: auto; overflow: hidden; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 70px -36px rgba(0, 0, 0, 0.72); }
+  .manifest-side { padding: 24px 19px; border-right: 1px solid var(--line); background: var(--paper-2); }
+  .manifest-brand { margin: 0 0 26px; font-family: var(--serif); font-size: 23px; font-weight: 400; }
+  .manifest-label { margin: 18px 0 5px; color: #53615a; font-family: var(--mono); font-size: 9px; letter-spacing: 0.13em; text-transform: uppercase; }
+  .manifest-nav { display: grid; gap: 1px; }
+  .manifest-nav a { padding: 5px 0; color: #53615a; font-size: 12px; text-decoration: none; }
+  .manifest-nav a.active { color: var(--teal); font-weight: 600; }
+  .manifest-nav a.active::before { content: "— "; }
+  .manifest-main { min-width: 0; padding: clamp(24px, 4vw, 44px); }
+  .manifest-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .manifest-head h2 { margin: 0; font-family: var(--serif); font-size: clamp(32px, 3.8vw, 48px); font-weight: 400; line-height: 1; letter-spacing: -0.03em; }
+  .manifest-head p { margin: 6px 0 0; color: #53615a; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .status { padding: 5px 10px; border: 1px solid var(--teal); border-radius: 999px; color: var(--teal); font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .manifest-band { display: grid; grid-template-columns: 1.3fr 0.8fr 0.8fr; border-bottom: 1px solid var(--line); }
+  .manifest-cell { padding: 18px 0; border-right: 1px solid var(--line); }
+  .manifest-cell:not(:first-child) { padding-left: 20px; }
+  .manifest-cell:last-child { border-right: 0; }
+  .manifest-cell p { margin: 0; color: #53615a; font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .manifest-cell strong { display: block; margin-top: 6px; font-family: var(--serif); font-size: 32px; font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
+  .manifest-cell small { display: block; margin-top: 4px; color: #53615a; font-size: 10px; }
+  .manifest-next { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .manifest-next p { margin: 0; color: #53615a; font-size: 12px; }
+  .manifest-next a { color: var(--teal); font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-decoration: underline; text-underline-offset: 0.4em; text-transform: uppercase; }
   .table-scroll { width: 100%; max-width: 100%; overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 12px; }
-  th { padding: 0 8px 9px; color: var(--muted); font-family: var(--mono); font-size: 8px; font-weight: 400; letter-spacing: 0.12em; text-align: left; text-transform: uppercase; border-bottom: 1px solid var(--rule); }
-  td { padding: 12px 8px; border-bottom: 1px solid var(--rule); }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12px; }
+  th { padding: 0 8px 8px; color: #53615a; font-family: var(--mono); font-size: 9px; font-weight: 400; letter-spacing: 0.12em; text-align: left; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+  td { padding: 11px 8px; border-bottom: 1px solid rgba(20, 35, 31, 0.1); }
   td:first-child { padding-left: 0; }
-  .muted { color: var(--muted); }
-  .orange { color: var(--orange); }
-  .blue { color: var(--blue); }
-  .foot { padding: 18px 0 0; color: var(--muted); font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .muted { color: #53615a; }
+  .teal { color: var(--teal); font-weight: 600; }
+  .foot { padding: 16px 0 0; color: #53615a; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
 
   @media (max-width: 900px) {
-    .hero { grid-template-columns: 1fr; min-height: 0; padding: 52px 0 64px; }
-    h1 { font-size: clamp(52px, 12vw, 88px); }
-    .ticket { grid-template-columns: 1fr; }
-    .stub { border-left: 0; border-top: 1px dashed rgba(13, 27, 42, 0.42); display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
-    .stub .serial { display: none; }
-    .stub .barcode { grid-column: 1 / -1; }
-    .stub .button { grid-column: 1 / -1; }
-    .invite-body { grid-template-columns: 1fr; }
-    .invite-stub { border-left: 0; border-top: 1px dashed rgba(13, 27, 42, 0.42); }
-    .dashboard { grid-template-columns: 1fr; }
-    .ops-side { border-right: 0; border-bottom: 1px solid var(--rule); padding: 18px 20px; }
-    .ops-brand { margin-bottom: 12px; }
-    .ops-label { display: none; }
-    .ops-nav { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 2px; }
-    .ops-nav a { white-space: nowrap; }
-    .ops-band { grid-template-columns: 1fr 1fr; }
-    .ops-cell:first-child { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--rule); }
-    .ops-cell:not(:first-child) { padding-left: 0; }
-    .ops-cell:nth-child(2) { padding-right: 14px; }
-    .ops-main { padding: 24px 20px 36px; }
-    .preview-bar { font-size: 8px; }
+    .hero { grid-template-columns: 1fr; align-items: start; gap: 34px; padding: 38px 0 52px; }
+    h1 { max-width: 9ch; font-size: clamp(52px, 12vw, 82px); }
+    .ticket { margin-left: 0; width: min(100%, 430px); }
+    .manifest { grid-template-columns: 1fr; }
+    .manifest-side { border-right: 0; border-bottom: 1px solid var(--line); padding: 18px 20px; }
+    .manifest-brand { margin-bottom: 12px; }
+    .manifest-label { display: none; }
+    .manifest-nav { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 2px; }
+    .manifest-nav a { white-space: nowrap; }
+    .manifest-main { padding: 22px 20px 30px; }
+    .manifest-band { grid-template-columns: 1fr 1fr; }
+    .manifest-cell:first-child { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--line); }
+    .manifest-cell:not(:first-child) { padding-left: 0; }
+    .manifest-cell:nth-child(2) { padding-right: 14px; }
+    .preview-bar { font-size: 9px; }
     .preview-bar span:last-child { display: none; }
   }
   @media (max-width: 600px) {
     .nav-right a:nth-child(1), .nav-right a:nth-child(2) { display: none; }
     .nav-right { gap: 12px; }
+    .cover::before { background: linear-gradient(180deg, rgba(5, 24, 24, 0.8) 0%, rgba(5, 24, 24, 0.42) 48%, rgba(5, 24, 24, 0.74) 100%), url("boarding-pass-cover.jpg") 58% center / cover no-repeat; }
   }
   @media (max-width: 460px) {
-    .fields { grid-template-columns: 1fr 1fr; gap: 10px 12px; }
-    .stub { grid-template-columns: 1fr; }
-    .stub .barcode { grid-column: auto; }
-    .invite-top { padding: 18px 20px; }
-    .invite-names { font-size: clamp(42px, 13vw, 60px); }
-    .invite-events { padding: 18px 20px; }
-    .invite-stub { padding: 18px 20px; }
-    .invite-note { margin: 14px 20px 18px; }
-    .ops-head h2 { font-size: 36px; }
+    .ticket-head { padding: 14px 17px 10px; }
+    .route { padding: 15px 17px 6px; }
+    .route-name { font-size: 29px; }
+    .passenger { margin: 0 17px; }
+    .fields { margin: 0 17px; padding-bottom: 15px; gap: 9px 14px; }
+    .stub { padding: 14px 17px 16px; }
+    .ticket .button { min-height: 44px; }
+    .manifest-head h2 { font-size: 35px; }
     table { min-width: 560px; }
+    .invite { padding: 32px 16px 44px; }
+    .invite .ticket { width: 100%; }
+    .invite-caption { bottom: 12px; }
   }
 </style>
 </head>
 <body>
-<div class="preview-bar"><span>Preview arah · data ilustrasi</span><strong>Boarding Pass</strong><span>Landing / undangan / manifest</span></div>
+<div class="preview-bar"><span>Preview arah · data ilustrasi</span><strong>Boarding Pass</strong><span>Foto contoh: Unsplash</span></div>
 
 <main>
-  <section class="surface">
+  <section class="surface cover">
     <div class="wrap">
       <nav class="nav" aria-label="Navigasi contoh">
-        <a class="brand" href="#">Undangan<span>.</span></a>
-        <div class="nav-right"><a href="#undangan">Undangan</a><a href="#manifest">Manifest</a><a href="#">Masuk</a><a class="text-link" href="#">Buat undangan</a></div>
+        <a class="brand" href="#">Undangan<em>.</em></a>
+        <div class="nav-right"><a href="#undangan">Undangan</a><a href="#manifest">Manifest</a><a href="#">Masuk</a><a href="#">Buat undangan</a></div>
       </nav>
 
       <div class="hero">
@@ -183,23 +176,25 @@
         </div>
 
         <article class="ticket" aria-label="Contoh boarding pass undangan">
-          <div class="ticket-main">
-            <div class="ticket-kicker"><span>Boarding pass</span><span>Undangan · 001</span></div>
-            <h2 class="ticket-names">Rangga <em>&amp;</em> Ayu</h2>
-            <div class="route"><strong>SEBELUM</strong><svg viewBox="0 0 120 12" aria-hidden="true"><path d="M2 6h108M104 2l6 4-6 4" fill="none" stroke="currentColor" stroke-width="1"></path></svg><strong>HARI-H</strong></div>
-            <div class="fields">
-              <div class="field"><p>Tanggal</p><strong>12 DES 2026</strong></div>
-              <div class="field"><p>Gate</p><strong>BALAI KARTINI</strong></div>
-              <div class="field"><p>Kelas</p><strong>VIP</strong></div>
-              <div class="field"><p>Kursi</p><strong>2 ORANG</strong></div>
-            </div>
+          <div class="ticket-head"><span>Boarding pass</span><span>Kelas VIP</span></div>
+          <div class="route">
+            <div><p class="route-label">Dari</p><p class="route-name">Rangga</p></div>
+            <div class="route-mid" aria-hidden="true"><span>&amp;</span></div>
+            <div><p class="route-label">Tujuan</p><p class="route-name">Ayu</p></div>
+          </div>
+          <div class="passenger"><p>Penumpang</p><strong>Bapak Budi Santoso</strong></div>
+          <div class="fields">
+            <div class="field"><p>Tanggal</p><strong>12 Desember 2026</strong></div>
+            <div class="field"><p>Gerbang</p><strong>Balai Kartini</strong></div>
+            <div class="field"><p>Acara</p><strong>Akad &amp; Resepsi</strong></div>
+            <div class="field"><p>Boarding</p><strong>11.00 WIB</strong></div>
           </div>
           <div class="stub">
-            <div class="serial">BP-001-BUDI · 2026</div>
-            <div class="seat">Penerima<strong>Budi Santoso</strong></div>
-            <div class="seat">Kursi<strong>2</strong></div>
-            <svg class="barcode" viewBox="0 0 120 40" aria-hidden="true"><g fill="currentColor"><rect x="0" y="0" width="2" height="40"></rect><rect x="4" y="0" width="1" height="40"></rect><rect x="7" y="0" width="3" height="40"></rect><rect x="12" y="0" width="1" height="40"></rect><rect x="15" y="0" width="2" height="40"></rect><rect x="19" y="0" width="4" height="40"></rect><rect x="25" y="0" width="1" height="40"></rect><rect x="28" y="0" width="2" height="40"></rect><rect x="32" y="0" width="3" height="40"></rect><rect x="37" y="0" width="1" height="40"></rect><rect x="40" y="0" width="2" height="40"></rect><rect x="44" y="0" width="4" height="40"></rect><rect x="50" y="0" width="1" height="40"></rect><rect x="53" y="0" width="3" height="40"></rect><rect x="58" y="0" width="2" height="40"></rect><rect x="62" y="0" width="1" height="40"></rect><rect x="65" y="0" width="4" height="40"></rect><rect x="71" y="0" width="2" height="40"></rect><rect x="75" y="0" width="1" height="40"></rect><rect x="78" y="0" width="3" height="40"></rect><rect x="83" y="0" width="2" height="40"></rect><rect x="87" y="0" width="1" height="40"></rect><rect x="90" y="0" width="4" height="40"></rect><rect x="96" y="0" width="2" height="40"></rect><rect x="100" y="0" width="1" height="40"></rect><rect x="103" y="0" width="3" height="40"></rect><rect x="108" y="0" width="2" height="40"></rect><rect x="112" y="0" width="1" height="40"></rect><rect x="115" y="0" width="3" height="40"></rect></g></svg>
-            <a class="button" href="#undangan">Buka</a>
+            <p class="stub-title">Undangan pernikahan</p>
+            <svg class="barcode" viewBox="0 0 220 40" aria-hidden="true"><g fill="currentColor"><rect x="0" y="0" width="2" height="40"></rect><rect x="4" y="0" width="1" height="40"></rect><rect x="7" y="0" width="3" height="40"></rect><rect x="12" y="0" width="1" height="40"></rect><rect x="15" y="0" width="2" height="40"></rect><rect x="19" y="0" width="4" height="40"></rect><rect x="25" y="0" width="1" height="40"></rect><rect x="28" y="0" width="2" height="40"></rect><rect x="32" y="0" width="3" height="40"></rect><rect x="37" y="0" width="1" height="40"></rect><rect x="40" y="0" width="2" height="40"></rect><rect x="44" y="0" width="4" height="40"></rect><rect x="50" y="0" width="1" height="40"></rect><rect x="53" y="0" width="3" height="40"></rect><rect x="58" y="0" width="2" height="40"></rect><rect x="62" y="0" width="1" height="40"></rect><rect x="65" y="0" width="4" height="40"></rect><rect x="71" y="0" width="2" height="40"></rect><rect x="75" y="0" width="1" height="40"></rect><rect x="78" y="0" width="3" height="40"></rect><rect x="83" y="0" width="2" height="40"></rect><rect x="87" y="0" width="1" height="40"></rect><rect x="90" y="0" width="4" height="40"></rect><rect x="96" y="0" width="2" height="40"></rect><rect x="100" y="0" width="1" height="40"></rect><rect x="103" y="0" width="3" height="40"></rect><rect x="108" y="0" width="2" height="40"></rect><rect x="112" y="0" width="1" height="40"></rect><rect x="115" y="0" width="3" height="40"></rect><rect x="120" y="0" width="2" height="40"></rect><rect x="124" y="0" width="1" height="40"></rect><rect x="127" y="0" width="3" height="40"></rect><rect x="132" y="0" width="2" height="40"></rect><rect x="136" y="0" width="1" height="40"></rect><rect x="139" y="0" width="4" height="40"></rect><rect x="145" y="0" width="2" height="40"></rect><rect x="149" y="0" width="1" height="40"></rect><rect x="152" y="0" width="3" height="40"></rect><rect x="157" y="0" width="2" height="40"></rect><rect x="161" y="0" width="1" height="40"></rect><rect x="164" y="0" width="4" height="40"></rect><rect x="170" y="0" width="2" height="40"></rect><rect x="174" y="0" width="1" height="40"></rect><rect x="177" y="0" width="3" height="40"></rect><rect x="182" y="0" width="2" height="40"></rect><rect x="186" y="0" width="1" height="40"></rect><rect x="189" y="0" width="4" height="40"></rect><rect x="195" y="0" width="2" height="40"></rect><rect x="199" y="0" width="1" height="40"></rect><rect x="202" y="0" width="3" height="40"></rect><rect x="207" y="0" width="2" height="40"></rect><rect x="211" y="0" width="1" height="40"></rect><rect x="214" y="0" width="4" height="40"></rect></g></svg>
+            <p class="code">BP-001-BUDI · KURSI 2</p>
+            <a class="button" href="#undangan">Buka undangan</a>
+            <p class="ticket-note">Simpan tautan ini sampai hari-H</p>
           </div>
         </article>
       </div>
@@ -207,60 +202,58 @@
   </section>
 
   <section class="surface invite" id="undangan">
-    <div class="wrap">
-      <article class="invite-coupon">
-        <div class="invite-top">
-          <div>
-            <p class="invite-mark">Undangan pernikahan · boarding pass 001</p>
-            <h2 class="invite-names">Rangga <em>&amp;</em> Ayu</h2>
-            <p class="invite-date">12 Desember 2026 · Jakarta</p>
-          </div>
-          <span class="status">Menunggu RSVP</span>
-        </div>
-        <div class="invite-body">
-          <div class="invite-events">
-            <div class="event-line"><p>Akad Nikah</p><span>09.00 · Masjid Al-Azhar</span></div>
-            <div class="event-line"><p>Resepsi</p><span>11.00 · Balai Kartini</span></div>
-            <div class="event-line"><p>Kursi untuk</p><span>2 orang</span></div>
-          </div>
-          <div class="invite-stub">
-            <p>Penumpang</p><strong>Bapak Budi Santoso</strong>
-            <p>Nomor undangan</p><strong>BP-001-BUDI</strong>
-            <a class="button" href="#manifest">Buka undangan</a>
-          </div>
-        </div>
-        <p class="invite-note">Konfirmasi kehadiran sebelum 5 Desember 2026 · Ini undangan, bukan tiket transportasi.</p>
-      </article>
-    </div>
+    <article class="ticket" aria-label="Contoh undangan boarding pass tamu">
+      <div class="ticket-head"><span>Boarding pass</span><span>Kelas VIP</span></div>
+      <div class="route">
+        <div><p class="route-label">Dari</p><p class="route-name">Rangga</p></div>
+        <div class="route-mid" aria-hidden="true"><span>&amp;</span></div>
+        <div><p class="route-label">Tujuan</p><p class="route-name">Ayu</p></div>
+      </div>
+      <div class="passenger"><p>Penumpang</p><strong>Bapak Budi Santoso</strong></div>
+      <div class="fields">
+        <div class="field"><p>Tanggal</p><strong>12 Desember 2026</strong></div>
+        <div class="field"><p>Gerbang</p><strong>Balai Kartini</strong></div>
+        <div class="field"><p>Acara</p><strong>Akad &amp; Resepsi</strong></div>
+        <div class="field"><p>Boarding</p><strong>11.00 WIB</strong></div>
+      </div>
+      <div class="stub">
+        <p class="stub-title">Undangan pernikahan</p>
+        <svg class="barcode" viewBox="0 0 220 40" aria-hidden="true"><g fill="currentColor"><rect x="0" y="0" width="2" height="40"></rect><rect x="4" y="0" width="1" height="40"></rect><rect x="7" y="0" width="3" height="40"></rect><rect x="12" y="0" width="1" height="40"></rect><rect x="15" y="0" width="2" height="40"></rect><rect x="19" y="0" width="4" height="40"></rect><rect x="25" y="0" width="1" height="40"></rect><rect x="28" y="0" width="2" height="40"></rect><rect x="32" y="0" width="3" height="40"></rect><rect x="37" y="0" width="1" height="40"></rect><rect x="40" y="0" width="2" height="40"></rect><rect x="44" y="0" width="4" height="40"></rect><rect x="50" y="0" width="1" height="40"></rect><rect x="53" y="0" width="3" height="40"></rect><rect x="58" y="0" width="2" height="40"></rect><rect x="62" y="0" width="1" height="40"></rect><rect x="65" y="0" width="4" height="40"></rect><rect x="71" y="0" width="2" height="40"></rect><rect x="75" y="0" width="1" height="40"></rect><rect x="78" y="0" width="3" height="40"></rect><rect x="83" y="0" width="2" height="40"></rect><rect x="87" y="0" width="1" height="40"></rect><rect x="90" y="0" width="4" height="40"></rect><rect x="96" y="0" width="2" height="40"></rect><rect x="100" y="0" width="1" height="40"></rect><rect x="103" y="0" width="3" height="40"></rect><rect x="108" y="0" width="2" height="40"></rect><rect x="112" y="0" width="1" height="40"></rect><rect x="115" y="0" width="3" height="40"></rect><rect x="120" y="0" width="2" height="40"></rect><rect x="124" y="0" width="1" height="40"></rect><rect x="127" y="0" width="3" height="40"></rect><rect x="132" y="0" width="2" height="40"></rect><rect x="136" y="0" width="1" height="40"></rect><rect x="139" y="0" width="4" height="40"></rect><rect x="145" y="0" width="2" height="40"></rect><rect x="149" y="0" width="1" height="40"></rect><rect x="152" y="0" width="3" height="40"></rect><rect x="157" y="0" width="2" height="40"></rect><rect x="161" y="0" width="1" height="40"></rect><rect x="164" y="0" width="4" height="40"></rect><rect x="170" y="0" width="2" height="40"></rect><rect x="174" y="0" width="1" height="40"></rect><rect x="177" y="0" width="3" height="40"></rect><rect x="182" y="0" width="2" height="40"></rect><rect x="186" y="0" width="1" height="40"></rect><rect x="189" y="0" width="4" height="40"></rect><rect x="195" y="0" width="2" height="40"></rect><rect x="199" y="0" width="1" height="40"></rect><rect x="202" y="0" width="3" height="40"></rect><rect x="207" y="0" width="2" height="40"></rect><rect x="211" y="0" width="1" height="40"></rect><rect x="214" y="0" width="4" height="40"></rect></g></svg>
+        <p class="code">BP-001-BUDI · KURSI 2</p>
+        <a class="button" href="#manifest">Buka undangan</a>
+        <p class="ticket-note">RSVP sebelum 5 Desember 2026</p>
+      </div>
+    </article>
+    <p class="invite-caption">Foto contoh: Unsplash · data ilustrasi</p>
   </section>
 
-  <section class="surface" id="manifest">
-    <div class="dashboard">
-      <aside class="ops-side">
-        <p class="ops-brand">Undangan.</p>
-        <p class="ops-label">Penerbangan</p>
-        <nav class="ops-nav" aria-label="Navigasi manifest contoh"><a class="active" href="#">Manifest</a><a href="#">Editor</a><a href="#">Acara</a></nav>
-        <p class="ops-label">Tamu</p>
-        <nav class="ops-nav"><a href="#">Tamu</a><a href="#">RSVP &amp; ucapan</a></nav>
-        <p class="ops-label">Tampilan</p>
-        <nav class="ops-nav"><a href="#">Tema</a><a href="#">Galeri</a><a href="#">Hadiah</a></nav>
+  <section class="surface dashboard" id="manifest">
+    <div class="manifest">
+      <aside class="manifest-side">
+        <p class="manifest-brand">Undangan.</p>
+        <p class="manifest-label">Penerbangan</p>
+        <nav class="manifest-nav" aria-label="Navigasi manifest contoh"><a class="active" href="#">Manifest</a><a href="#">Editor</a><a href="#">Acara</a></nav>
+        <p class="manifest-label">Tamu</p>
+        <nav class="manifest-nav"><a href="#">Tamu</a><a href="#">RSVP &amp; ucapan</a></nav>
+        <p class="manifest-label">Tampilan</p>
+        <nav class="manifest-nav"><a href="#">Tema</a><a href="#">Galeri</a><a href="#">Hadiah</a></nav>
       </aside>
-      <div class="ops-main">
-        <div class="ops-head"><div><h2>Rangga &amp; Ayu</h2><p>/rangga-ayu · manifest 12 des 2026</p></div><span class="status">Aktif</span></div>
-        <div class="ops-band">
-          <div class="ops-cell"><p>Tamu</p><strong>150</strong><small>42 sudah menjawab</small></div>
-          <div class="ops-cell"><p>RSVP</p><strong>28%</strong><small>42 dari 150</small></div>
-          <div class="ops-cell"><p>Ucapan</p><strong>6</strong><small>menunggu moderasi</small></div>
+      <div class="manifest-main">
+        <div class="manifest-head"><div><h2>Rangga &amp; Ayu</h2><p>/rangga-ayu · manifest 12 des 2026</p></div><span class="status">Aktif</span></div>
+        <div class="manifest-band">
+          <div class="manifest-cell"><p>Tamu</p><strong>150</strong><small>42 sudah menjawab</small></div>
+          <div class="manifest-cell"><p>RSVP</p><strong>28%</strong><small>42 dari 150</small></div>
+          <div class="manifest-cell"><p>Ucapan</p><strong>6</strong><small>menunggu moderasi</small></div>
         </div>
-        <div class="ops-next"><p>Langkah berikutnya: tinjau 6 ucapan sebelum tampil di undangan.</p><a href="#">Moderasi ucapan</a></div>
+        <div class="manifest-next"><p>Langkah berikutnya: tinjau 6 ucapan sebelum tampil di undangan.</p><a href="#">Moderasi ucapan</a></div>
         <div class="table-scroll">
           <table>
             <thead><tr><th>Nama</th><th>Kursi</th><th>Acara</th><th>Status</th></tr></thead>
             <tbody>
-              <tr><td>Bapak Budi Santoso</td><td>2</td><td>Akad, Resepsi</td><td class="blue">Hadir</td></tr>
-              <tr><td>Ibu Siti Aminah</td><td>2</td><td>Akad, Resepsi</td><td class="blue">Hadir</td></tr>
+              <tr><td>Bapak Budi Santoso</td><td>2</td><td>Akad, Resepsi</td><td class="teal">Hadir</td></tr>
+              <tr><td>Ibu Siti Aminah</td><td>2</td><td>Akad, Resepsi</td><td class="teal">Hadir</td></tr>
               <tr><td>Keluarga Wijaya</td><td>4</td><td>Resepsi</td><td class="muted">Belum jawab</td></tr>
-              <tr><td>Rina</td><td>1</td><td>Resepsi</td><td class="orange">Tidak hadir</td></tr>
+              <tr><td>Rina</td><td>1</td><td>Resepsi</td><td class="muted">Tidak hadir</td></tr>
             </tbody>
           </table>
         </div>
