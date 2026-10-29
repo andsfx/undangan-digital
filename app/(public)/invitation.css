@@ -255,15 +255,7 @@
   font-size: 1.25rem;
   font-style: italic;
   text-align: center;
-}
-
-.inv-cover__route-mid::before {
-  position: absolute;
-  top: 0.4rem;
-  right: 0;
-  left: 0;
-  border-top: 1px dotted #87948c;
-  content: "";
+  transform: translateY(0.3em);
 }
 
 .inv-cover__route-mid span {

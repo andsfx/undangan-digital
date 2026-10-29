@@ -229,15 +229,7 @@
   font-size: 1.15rem;
   font-style: italic;
   text-align: center;
-}
-
-.lp-route-mid::before {
-  position: absolute;
-  top: 0.45rem;
-  right: 0;
-  left: 0;
-  border-top: 1px dotted #87948c;
-  content: "";
+  transform: translateY(0.3em);
 }
 
 .lp-route-mid span {

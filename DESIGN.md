@@ -90,7 +90,7 @@ components:
 
 **Creative North Star: "The Personal Boarding Pass"**
 
-Undangan Digital treats a wedding invitation as a travel document for one guest, not a decorated greeting card. The couple issues a ticket; the guest recognises their own name, the date, and the way in; the owner reads the same data as a manifest. The interface borrows the physical grammar of a boarding pass — a paper field, a perforated stub, punched notches, a dotted route, and mono data labels — without borrowing airline branding, flight numbers, QR check-in, or invented seat classes.
+Undangan Digital treats a wedding invitation as a travel document for one guest, not a decorated greeting card. The couple issues a ticket; the guest recognises their own name, the date, and the way in; the owner reads the same data as a manifest. The interface borrows the physical grammar of a boarding pass — a paper field, a perforated stub, punched notches, two names joined by an italic ampersand, and mono data labels — without borrowing airline branding, flight numbers, QR check-in, or invented seat classes.
 
 The system is calm and exact. Deep teal is the room; warm paper is the object; the only saturated mark is the action. Owner surfaces are working documents: they use the same paper, rules, and mono labels as the guest ticket, but they never become a marketing page. Bodoni Moda gives the couple's names and section titles a engraved, intimate voice; Public Sans keeps controls and reading text plain; IBM Plex Mono is reserved for data, codes, and labels.
 
@@ -170,7 +170,7 @@ Depth is physical, not ambient. The ticket is the only lifted object: a single o
 
 ## Shapes
 
-Tickets have 16px corners on desktop and 14px on small screens. Inputs and small surfaces use 8px. Actions, status pills, and filter chips are full pills (999px). The perforation is a 1px dashed rule with two punched circles cut into the edge of the stub. The route line is a 1px dotted rule with an italic ampersand sitting on a paper-coloured gap.
+Tickets have 16px corners on desktop and 14px on small screens. Inputs and small surfaces use 8px. Actions, status pills, and filter chips are full pills (999px). The perforation is a 1px dashed rule with two punched circles cut into the edge of the stub. The two names are joined by a small italic ampersand; there is no rule between them.
 
 Borders are 1px rules, never a border plus a shadow on the same surface. Radii stay in the 8–16px range except for pill controls. There are no geometric masks or decorative clip paths.
 
@@ -188,7 +188,7 @@ Borders are 1px rules, never a border plus a shadow on the same surface. Radii s
 - **Use:** RSVP presence choices, owner filter chips, and status marks. Chips never carry an icon plus a label in a decorative tile.
 
 ### Tickets
-- **Cover ticket:** 430px paper card on the deep field: mono header, two-name route with a dotted connector, guest block, two data fields, and a stub with the sole "Buka Undangan" action. A very large, low-opacity date sits at the bottom edge of the desktop field; it is hidden on mobile.
+- **Cover ticket:** 430px paper card on the deep field: mono header, two names joined by an italic ampersand, guest block, four data fields (date, venue, event, seats; "Umum" when there is no personal guest), and a stub with the sole "Buka Undangan" action. A very large, low-opacity date sits at the bottom edge of the desktop field; it is hidden on mobile.
 - **Opened document:** the same paper logic becomes a 760px sheet with a mono document head and section bands separated by hairlines.
 - **Notches:** two 16px circles punched into the dashed stub edge; the field colour shows through.
 

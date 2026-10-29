@@ -6,6 +6,10 @@ export interface CoverGateProps {
   coupleLabel: string;
   dateLabel: string;
   guestLabel: string;
+  eventLabel: string;
+  venueLabel: string | null;
+  seats: number | null;
+  personal: boolean;
   coverUrl: string | null;
   musicEnabled: boolean;
   onOpen: () => void;
@@ -15,6 +19,10 @@ export function CoverGate({
   coupleLabel,
   dateLabel,
   guestLabel,
+  eventLabel,
+  venueLabel,
+  seats,
+  personal,
   coverUrl,
   musicEnabled,
   onOpen,
@@ -50,7 +58,7 @@ export function CoverGate({
       <article className="inv-cover__ticket">
         <div className="inv-ticket-head">
           <span>Boarding pass</span>
-          <span>Undangan pribadi</span>
+          <span>{personal ? "Undangan pribadi" : "Undangan umum"}</span>
         </div>
 
         <div className="inv-cover__route">
@@ -78,8 +86,16 @@ export function CoverGate({
             <strong>{dateLabel}</strong>
           </div>
           <div>
-            <span className="inv-label">Undangan</span>
-            <strong>Pribadi</strong>
+            <span className="inv-label">Gerbang</span>
+            <strong>{venueLabel || "Lokasi menyusul"}</strong>
+          </div>
+          <div>
+            <span className="inv-label">Acara</span>
+            <strong>{eventLabel}</strong>
+          </div>
+          <div>
+            <span className="inv-label">{seats ? "Kursi" : "Undangan"}</span>
+            <strong>{seats ? `${seats} orang` : "Umum"}</strong>
           </div>
         </div>
 

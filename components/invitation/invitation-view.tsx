@@ -5,7 +5,8 @@ import { formatCoverDate } from "@/lib/invitation/format";
 import type { InvitationPageData } from "@/lib/invitation/types";
 
 export function InvitationView({ data }: { data: InvitationPageData }) {
-  const primaryDate = data.events[0]?.startsAt;
+  const primaryEvent = data.events[0];
+  const primaryDate = primaryEvent?.startsAt;
   const guestSlug = data.guest?.slug;
   const rsvpEnabled =
     Boolean(data.guest) &&
@@ -19,6 +20,10 @@ export function InvitationView({ data }: { data: InvitationPageData }) {
           coupleLabel: `${data.groomNickname} & ${data.brideNickname}`,
           dateLabel: primaryDate ? formatCoverDate(primaryDate) : "Undangan Pernikahan",
           guestLabel: data.guest?.displayName ?? "Bapak / Ibu / Saudara",
+          eventLabel: primaryEvent?.title ?? "Undangan pernikahan",
+          venueLabel: primaryEvent?.venueName ?? null,
+          seats: data.guest?.seats ?? null,
+          personal: Boolean(data.guest),
           coverUrl: data.coverUrl,
         }}
         musicEnabled={data.settings.musicEnabled}
