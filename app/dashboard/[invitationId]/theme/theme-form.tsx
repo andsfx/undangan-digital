@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { removeMusic, updateSettings, uploadMusic } from "@/lib/dashboard/actions";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { GUEST_TITLES } from "@/lib/dashboard/guest-utils";
+import { themeContrastIssues } from "@/lib/invitation/contrast";
 import { THEME_PRESETS, themePreset, type ThemeColors } from "@/lib/invitation/themes";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS } from "@/components/dashboard/form-ui";
@@ -137,6 +138,7 @@ export function ThemeForm({
   const presetMatches = (Object.keys(selectedPreset.colors) as (keyof ThemeColors)[]).every(
     (key) => colors[key].toLowerCase() === selectedPreset.colors[key].toLowerCase(),
   );
+  const contrastIssues = themeContrastIssues(colors);
 
   function moveSection(key: string, direction: -1 | 1) {
     setOrder((previous) => {
@@ -271,7 +273,11 @@ export function ThemeForm({
                         [colorField.token]: changeEvent.target.value,
                       }))
                     }
-                    className="h-9 w-12 cursor-pointer rounded border border-neutral-300"
+                    aria-invalid={errors[colorField.name] ? true : undefined}
+                    aria-describedby={
+                      errors[colorField.name] ? `${colorField.name}-error` : undefined
+                    }
+                    className="h-11 w-12 cursor-pointer rounded border border-neutral-300"
                   />
                   <code className="text-xs text-neutral-600">{colors[colorField.token]}</code>
                 </div>
@@ -279,6 +285,22 @@ export function ThemeForm({
               </div>
             ))}
           </div>
+
+          {contrastIssues.length > 0 ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+            >
+              <p className="font-medium">Kontras warna belum aman dibaca.</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
+                {contrastIssues.map((issue) => (
+                  <li key={`${issue.field}-${issue.message}`}>{issue.message}</li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs">Pilih preset atau perbaiki warna sebelum menyimpan.</p>
+            </div>
+          ) : null}
 
           <div
             className="mt-6 rounded-xl border border-neutral-200 p-5"
@@ -421,7 +443,7 @@ export function ThemeForm({
                 aria-label="Warna dress code baru"
                 value={dressColorDraft}
                 onChange={(changeEvent) => setDressColorDraft(changeEvent.target.value)}
-                className="h-9 w-12 cursor-pointer rounded border border-neutral-300"
+                className="h-11 w-12 cursor-pointer rounded border border-neutral-300"
               />
               <button
                 type="button"

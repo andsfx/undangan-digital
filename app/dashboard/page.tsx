@@ -48,19 +48,29 @@ export default async function DashboardPage() {
             Undangan saya
           </h1>
           <p className="mt-2 max-w-prose text-sm text-[var(--bp-muted)]">
-            {rows.length > 0
-              ? "Pilih undangan yang ingin dikelola."
-              : "Belum ada undangan yang bisa dikelola."}
+            {error
+              ? "Daftar undangan gagal dimuat."
+              : rows.length > 0
+                ? "Pilih undangan yang ingin kamu kelola."
+                : "Belum ada undangan yang bisa dikelola."}
           </p>
         </div>
-        {rows.length > 0 ? (
+        {!error && rows.length > 0 ? (
           <p className="bp-label">
             {rows.length} undangan
           </p>
         ) : null}
       </div>
 
-      {rows.length === 0 ? (
+      {error ? (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          Gagal memuat daftar undangan.{" "}
+          <Link href="/dashboard" className="font-medium underline underline-offset-4">
+            Muat ulang
+          </Link>
+          .
+        </p>
+      ) : rows.length === 0 ? (
         <CreateInvitationForm />
       ) : (
         <details className="border-y border-[var(--bp-line)] py-3">
@@ -73,13 +83,7 @@ export default async function DashboardPage() {
         </details>
       )}
 
-      {error ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          Gagal memuat daftar undangan. Coba muat ulang halaman.
-        </p>
-      ) : null}
-
-      {rows.length > 0 ? (
+      {!error && rows.length > 0 ? (
         <ul className="border-t border-[var(--bp-line)]">
           {rows.map((row) => {
             const invitation = row.invitation;

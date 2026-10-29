@@ -12,7 +12,7 @@ colors:
   ink: "#14231f"
   muted: "#53615a"
   rule: "#d7ccba"
-  rule-strong: "#b7aa95"
+  rule-strong: "#91826d"
   sage: "#b9d3c6"
   error: "#b3261e"
 typography:
@@ -121,7 +121,7 @@ The palette is a physical scene: a dark travel hall, a warm paper document, and 
 - **Ink** (#14231f): primary text on paper and the deep-button ground.
 - **Muted** (#53615a): labels, secondary copy, and field hints on paper.
 - **Rule** (#d7ccba): hairlines and dividers on paper.
-- **Rule Strong** (#b7aa95): input strokes and ghost-button borders.
+- **Rule Strong** (#91826d): input strokes and ghost-button borders; 3.35:1 on paper and 3.68:1 on paper-bright.
 - **Paper Bright** (#fffdf8): the lightest document surface, used for owner panels and inputs.
 - **Error** (#b3261e): form error borders and the tinted error field; error copy stays in Ink so it reads on every theme.
 
@@ -129,6 +129,8 @@ The palette is a physical scene: a dark travel hall, a warm paper document, and 
 **The One Stamp Rule.** Teal is an action and status colour, not a decorative wash. It covers the primary button, the active tab, and the status pill; it does not tint whole cards.
 
 **The Paper Rule.** Every surface that carries reading content is paper or paper-bright. Deep teal belongs to the field around the document, not behind long text.
+
+**The Field Boundary Rule.** Owner fields use Rule Strong. Invitation fields resolve `--c-field-border` from the theme's text and background until the stroke clears 3:1 against the page, card, and field fill.
 
 ## Typography
 

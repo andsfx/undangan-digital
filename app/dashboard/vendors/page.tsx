@@ -245,24 +245,24 @@ export default async function VendorsPage({
           {page > 1 ? (
             <Link
               href={vendorHref({ ...filters, page: page - 1 })}
-              className="rounded-lg border border-neutral-300 px-3 py-1.5 font-medium text-neutral-700 transition hover:bg-neutral-100"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 font-medium text-neutral-700 transition hover:bg-neutral-100"
             >
               Sebelumnya
             </Link>
           ) : (
-            <span className="rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-500">
+            <span className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-200 px-3 text-neutral-500">
               Sebelumnya
             </span>
           )}
           {page < totalPages ? (
             <Link
               href={vendorHref({ ...filters, page: page + 1 })}
-              className="rounded-lg border border-neutral-300 px-3 py-1.5 font-medium text-neutral-700 transition hover:bg-neutral-100"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 font-medium text-neutral-700 transition hover:bg-neutral-100"
             >
               Berikutnya
             </Link>
           ) : (
-            <span className="rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-500">
+            <span className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-200 px-3 text-neutral-500">
               Berikutnya
             </span>
           )}

@@ -1032,7 +1032,7 @@
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  border: 1px solid color-mix(in srgb, var(--c-text) 26%, transparent);
+  border: 1px solid var(--c-field-border);
   border-radius: 999px;
   color: var(--c-text);
   cursor: pointer;
@@ -1062,7 +1062,7 @@
 .inv-textarea {
   width: 100%;
   min-height: 44px;
-  border: 1px solid color-mix(in srgb, var(--c-text) 28%, transparent);
+  border: 1px solid var(--c-field-border);
   border-radius: 8px;
   background: color-mix(in srgb, var(--c-surface), var(--c-bg) 36%);
   color: var(--c-text);

@@ -24,7 +24,8 @@ import {
   VENDOR_CHANNEL_VALUES,
   VENDOR_STATUS_VALUES,
 } from "@/lib/dashboard/vendor-utils";
-import { isThemeKey } from "@/lib/invitation/themes";
+import { themeContrastIssues } from "@/lib/invitation/contrast";
+import { isThemeKey, type ThemeColors } from "@/lib/invitation/themes";
 import { designTokensSchema, KNOWN_SECTION_KEYS } from "@/lib/invitation/types";
 import { createServerClient, type ServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -1187,11 +1188,24 @@ export async function updateSettings(
     muted: "color_muted",
     accent: "color_accent",
   };
-  const colors: Record<string, string> = {};
+  const colors = {} as ThemeColors;
+  let colorsValid = true;
   for (const [token, inputName] of Object.entries(colorInputs)) {
     const value = field(formData, inputName).trim();
-    if (!HEX_COLOR.test(value)) fieldErrors[inputName] = "Format warna harus #rrggbb.";
-    else colors[token] = value.toLowerCase();
+    if (!HEX_COLOR.test(value)) {
+      fieldErrors[inputName] = "Format warna harus #rrggbb.";
+      colorsValid = false;
+    } else {
+      colors[token as keyof ThemeColors] = value.toLowerCase();
+    }
+  }
+
+  if (colorsValid) {
+    for (const issue of themeContrastIssues(colors)) {
+      const inputName = colorInputs[issue.field];
+      const existing = fieldErrors[inputName];
+      fieldErrors[inputName] = existing ? `${existing} ${issue.message}` : issue.message;
+    }
   }
 
   const sectionOrder = formData

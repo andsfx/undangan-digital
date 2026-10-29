@@ -701,7 +701,7 @@ export function GuestsManager({
                                 href={whatsappHref}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="block rounded-lg border border-emerald-300 px-2 py-1 text-center text-xs font-medium text-emerald-800 transition hover:bg-emerald-50"
+                                className="flex min-h-11 items-center justify-center rounded-lg border border-emerald-300 px-2 text-center text-xs font-medium text-emerald-800 transition hover:bg-emerald-50"
                               >
                                 WhatsApp
                               </a>

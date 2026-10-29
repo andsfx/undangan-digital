@@ -136,13 +136,13 @@ export default async function RsvpDashboardPage({
         <div className="flex flex-wrap gap-2 text-sm">
           <Link
             href={`/dashboard/${invitationId}/wishes`}
-            className="rounded-lg border border-neutral-300 px-3 py-1.5 font-medium text-neutral-700 transition hover:bg-neutral-100"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 font-medium text-neutral-700 transition hover:bg-neutral-100"
           >
             Moderasi ucapan
           </Link>
           <a
             href={`/dashboard/${invitationId}/rsvp/export`}
-            className="rounded-lg border border-neutral-300 px-3 py-1.5 font-medium text-neutral-700 transition hover:bg-neutral-100"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 font-medium text-neutral-700 transition hover:bg-neutral-100"
           >
             Export CSV
           </a>

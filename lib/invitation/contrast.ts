@@ -1,0 +1,116 @@
+import type { ThemeColors } from "./themes";
+
+export const MIN_TEXT_CONTRAST = 4.5;
+const MIN_FIELD_BORDER_CONTRAST = 3;
+
+type ColorKey = keyof ThemeColors;
+
+interface ContrastPair {
+  foreground: ColorKey;
+  background: ColorKey;
+  field: ColorKey;
+  label: string;
+}
+
+export interface ThemeContrastIssue {
+  field: ColorKey;
+  message: string;
+  ratio: number;
+}
+
+const PAIRS: ContrastPair[] = [
+  { foreground: "text", background: "bg", field: "text", label: "Teks pada latar" },
+  { foreground: "text", background: "surface", field: "text", label: "Teks pada kartu" },
+  { foreground: "muted", background: "bg", field: "muted", label: "Teks sekunder pada latar" },
+  { foreground: "muted", background: "surface", field: "muted", label: "Teks sekunder pada kartu" },
+  { foreground: "accent", background: "bg", field: "accent", label: "Aksen pada latar" },
+  { foreground: "accent", background: "surface", field: "accent", label: "Aksen pada kartu" },
+  { foreground: "surface", background: "accent", field: "accent", label: "Teks tombol pada aksen" },
+];
+
+const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
+
+function parseHex(value: string): [number, number, number] | null {
+  if (!HEX_PATTERN.test(value)) return null;
+  const number = Number.parseInt(value.slice(1), 16);
+  return [(number >> 16) & 255, (number >> 8) & 255, number & 255];
+}
+
+function relativeLuminance([red, green, blue]: [number, number, number]): number {
+  const channel = (value: number) => {
+    const normalized = value / 255;
+    return normalized <= 0.04045
+      ? normalized / 12.92
+      : ((normalized + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue);
+}
+
+export function contrastRatio(foreground: string, background: string): number | null {
+  const foregroundRgb = parseHex(foreground);
+  const backgroundRgb = parseHex(background);
+  if (!foregroundRgb || !backgroundRgb) return null;
+  const foregroundLuminance = relativeLuminance(foregroundRgb);
+  const backgroundLuminance = relativeLuminance(backgroundRgb);
+  const lighter = Math.max(foregroundLuminance, backgroundLuminance);
+  const darker = Math.min(foregroundLuminance, backgroundLuminance);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function mixHex(from: string, to: string, weight: number): string {
+  const fromRgb = parseHex(from);
+  const toRgb = parseHex(to);
+  if (!fromRgb || !toRgb) return from;
+  const amount = Math.min(1, Math.max(0, weight));
+  const channels = fromRgb.map((channel, index) =>
+    Math.round(channel * (1 - amount) + toRgb[index] * amount),
+  );
+  return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
+export function themeContrastIssues(colors: ThemeColors): ThemeContrastIssue[] {
+  return PAIRS.flatMap((pair) => {
+    const ratio = contrastRatio(colors[pair.foreground], colors[pair.background]);
+    if (ratio === null || ratio >= MIN_TEXT_CONTRAST) return [];
+    return [
+      {
+        field: pair.field,
+        message: `${pair.label} ${ratio.toFixed(2)}:1; minimal ${MIN_TEXT_CONTRAST}:1.`,
+        ratio,
+      },
+    ];
+  });
+}
+
+/**
+ * Smallest text/background mix that keeps the field boundary at 3:1 against
+ * both the field fill and the page. Keeps the default themes subtle and makes
+ * custom palettes discoverable without a hardcoded border token.
+ */
+export function fieldBorderColor(colors: ThemeColors): string {
+  const fieldGround = mixHex(colors.surface, colors.bg, 0.36);
+  const passes = (candidate: string) => {
+    const onField = contrastRatio(candidate, fieldGround);
+    const onPage = contrastRatio(candidate, colors.bg);
+    const onCard = contrastRatio(candidate, colors.surface);
+    return (
+      onField !== null &&
+      onField >= MIN_FIELD_BORDER_CONTRAST &&
+      onPage !== null &&
+      onPage >= MIN_FIELD_BORDER_CONTRAST &&
+      onCard !== null &&
+      onCard >= MIN_FIELD_BORDER_CONTRAST
+    );
+  };
+
+  if (!passes(colors.text)) return colors.text;
+
+  let low = 0;
+  let high = 1;
+  for (let step = 0; step < 20; step += 1) {
+    const middle = (low + high) / 2;
+    if (passes(mixHex(colors.bg, colors.text, middle))) high = middle;
+    else low = middle;
+  }
+  return mixHex(colors.bg, colors.text, high);
+}

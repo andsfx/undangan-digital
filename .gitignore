@@ -20,6 +20,9 @@
 # production
 /build
 
+# local design references
+/.clone-ui/
+
 # misc
 .DS_Store
 *.pem

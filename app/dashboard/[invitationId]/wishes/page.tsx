@@ -66,7 +66,7 @@ export default async function WishesDashboardPage({
         </div>
         <Link
           href={`/dashboard/${invitationId}/rsvp`}
-          className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
         >
           Kembali ke RSVP
         </Link>
