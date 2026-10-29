@@ -6,11 +6,11 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-events" id="events">
-      <p className="inv-eyebrow">Rangkaian acara</p>
+      <h2 className="inv-section__title">Rangkaian acara</h2>
       <div className="inv-events__list">
         {data.events.map((event) => (
           <article className="inv-event" key={event.id}>
-            <h2 className="inv-event__title">{event.title}</h2>
+            <h3 className="inv-event__title">{event.title}</h3>
             <p className="inv-event__date">{formatEventDay(event.startsAt)}</p>
             <p className="inv-event__time">{formatTimeRange(event.startsAt, event.endsAt)}</p>
             {event.venueName ? <p className="inv-event__venue">{event.venueName}</p> : null}
@@ -31,7 +31,7 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
 
       {data.settings.dressCodeEnabled ? (
         <div className="inv-dresscode">
-          <p className="inv-eyebrow">Dress code</p>
+          <h3 className="inv-label inv-dresscode__title">Dress code</h3>
           {data.settings.dressCodeText ? (
             <p className="inv-dresscode__text">{data.settings.dressCodeText}</p>
           ) : null}

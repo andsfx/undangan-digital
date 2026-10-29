@@ -10,7 +10,7 @@ export function CountdownSection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-section--tight inv-countdown-section" id="countdown">
-      <p className="inv-eyebrow">Menuju hari bahagia</p>
+      <h2 className="inv-section__title">Menuju hari bahagia</h2>
       <p className="inv-countdown-section__date">{formatEventDay(target.startsAt)}</p>
       <Countdown targetIso={target.startsAt} />
     </section>

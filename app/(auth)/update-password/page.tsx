@@ -13,10 +13,10 @@ export default async function UpdatePasswordPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Password baru</h1>
-        <p className="mt-1 text-sm text-neutral-600">
+        <h1 className="auth-title">Password baru</h1>
+        <p className="auth-lede">
           Masukkan password baru untuk akun {user.email ?? "Anda"}.
         </p>
       </div>

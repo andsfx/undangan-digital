@@ -7,7 +7,7 @@ export function GallerySection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-gallery" id="gallery">
-      <p className="inv-eyebrow">Galeri</p>
+      <h2 className="inv-section__title">Galeri</h2>
       <div className="inv-gallery__grid">
         {items.map((item) => (
           <figure className="inv-gallery__item" key={item.id}>

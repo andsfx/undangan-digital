@@ -25,7 +25,7 @@ export function UpdatePasswordForm() {
         type="password"
         autoComplete="new-password"
       />
-      <p className="text-xs text-neutral-500">Minimal 8 karakter, maksimal 72.</p>
+      <p className="text-xs text-[var(--bp-muted)]">Minimal 8 karakter, maksimal 72.</p>
       <SubmitButton pending={pending}>Simpan password baru</SubmitButton>
     </form>
   );

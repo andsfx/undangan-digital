@@ -2,29 +2,41 @@ import type { CSSProperties, ReactNode } from "react";
 import type { DesignTokens } from "@/lib/invitation/types";
 
 /**
- * Daftar font terbatas: hanya dua keluarga yang benar-benar diunduh lewat
- * `next/font` (Cormorant Garamond + Inter). Nama lain yang tersimpan di token
- * dipetakan ke salah satu dari keduanya supaya halaman tidak pernah meminta
+ * Font undangan memakai dua keluarga yang dibundel di root layout:
+ * Bodoni Moda untuk display dan Public Sans untuk body. Nama font yang
+ * tersimpan di token lama dipetakan ke keduanya supaya tidak ada request
  * font yang tidak ada di bundle.
  */
 const DISPLAY_FONT_VARS: Record<string, string> = {
-  "Cormorant Garamond": "var(--font-cormorant)",
-  "EB Garamond": "var(--font-cormorant)",
-  "Playfair Display": "var(--font-cormorant)",
-  "DM Serif Display": "var(--font-cormorant)",
-  Marcellus: "var(--font-cormorant)",
-  Lora: "var(--font-cormorant)",
+  "Cormorant Garamond": "var(--font-display)",
+  "EB Garamond": "var(--font-display)",
+  "Playfair Display": "var(--font-display)",
+  "DM Serif Display": "var(--font-display)",
+  Marcellus: "var(--font-display)",
+  Lora: "var(--font-display)",
+  "Bodoni Moda": "var(--font-display)",
 };
 
 const BODY_FONT_VARS: Record<string, string> = {
-  Inter: "var(--font-inter)",
-  Manrope: "var(--font-inter)",
-  "Source Sans 3": "var(--font-inter)",
-  "Work Sans": "var(--font-inter)",
+  Inter: "var(--font-ui)",
+  Manrope: "var(--font-ui)",
+  "Source Sans 3": "var(--font-ui)",
+  "Work Sans": "var(--font-ui)",
+  "Public Sans": "var(--font-ui)",
 };
 
 const DISPLAY_FALLBACK = 'Georgia, "Times New Roman", serif';
-const BODY_FALLBACK = "system-ui, -apple-system, \"Segoe UI\", sans-serif";
+const BODY_FALLBACK = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+
+function isDarkHex(value: string): boolean {
+  const match = /^#([0-9a-f]{6})$/i.exec(value);
+  if (!match) return false;
+  const number = Number.parseInt(match[1], 16);
+  const red = (number >> 16) & 255;
+  const green = (number >> 8) & 255;
+  const blue = number & 255;
+  return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255 < 0.45;
+}
 
 function resolveFont(name: string, registry: Record<string, string>, fallback: string): string {
   const variable = registry[name];
@@ -58,7 +70,7 @@ export function InvitationTheme({
     "--t-small": tokens.scale.small,
     "--t-body": tokens.scale.body,
     "--t-display": tokens.scale.display,
-    colorScheme: "light",
+    colorScheme: isDarkHex(tokens.colors.bg) ? "dark" : "light",
   } as CSSProperties;
 
   return (

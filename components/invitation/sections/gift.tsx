@@ -6,7 +6,7 @@ export function GiftSection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-gift" id="gift">
-      <p className="inv-eyebrow">Tanda kasih</p>
+      <h2 className="inv-section__title">Tanda kasih</h2>
       <p className="inv-gift__intro">
         Doa dan kehadiran Anda sudah berarti bagi kami. Bila ingin memberi tanda kasih, berikut
         caranya.

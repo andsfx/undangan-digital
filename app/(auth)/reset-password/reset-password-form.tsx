@@ -17,8 +17,8 @@ export function ResetPasswordForm() {
       {state.message ? <FormMessage tone="success">{state.message}</FormMessage> : null}
       <Field id="email" label="Email" type="email" autoComplete="email" />
       <SubmitButton pending={pending}>Kirim tautan reset</SubmitButton>
-      <p className="text-sm text-neutral-600">
-        <Link href="/login" className="underline underline-offset-4 hover:text-neutral-900">
+      <p className="text-sm text-[var(--bp-muted)]">
+        <Link href="/login" className="auth-link">
           Kembali ke halaman masuk
         </Link>
       </p>

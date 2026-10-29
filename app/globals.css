@@ -1,17 +1,295 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bp-deep: #0b2b2b;
+  --bp-deep-2: #103a39;
+  --bp-teal: #1f5f58;
+  --bp-teal-strong: #174a45;
+  --bp-paper: #f8f2e7;
+  --bp-paper-bright: #fffdf8;
+  --bp-stub: #efe6d6;
+  --bp-ink: #14231f;
+  --bp-muted: #53615a;
+  --bp-line: #d7ccba;
+  --bp-line-strong: #b7aa95;
+  --bp-sage: #b9d3c6;
+  --bp-light: rgba(248, 242, 231, 0.78);
+  --bp-line-light: rgba(248, 242, 231, 0.22);
+  --bp-shadow: 0 30px 70px -36px rgba(4, 18, 18, 0.68);
+  --font-display: var(--font-bodoni), Georgia, "Times New Roman", serif;
+  --font-ui: var(--font-public), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: var(--font-plex), ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --background: var(--bp-paper);
+  --foreground: var(--bp-ink);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--bp-paper);
+  --color-foreground: var(--bp-ink);
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-code);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bp-deep);
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  margin: 0;
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--bp-teal);
+  color: var(--bp-paper);
+}
+
+:where(a, button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--bp-teal);
+  outline-offset: 3px;
+}
+
+.bp-label {
+  color: var(--bp-muted);
+  font-family: var(--font-code);
+  font-size: 0.6875rem;
+  letter-spacing: 0.13em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.bp-label--light {
+  color: var(--bp-sage);
+}
+
+.bp-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 0.96;
+  text-wrap: balance;
+}
+
+.bp-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--bp-teal);
+  border-radius: 999px;
+  background: var(--bp-teal);
+  color: var(--bp-paper);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0 1.15rem;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.bp-button:hover {
+  border-color: var(--bp-ink);
+  background: var(--bp-ink);
+}
+
+.bp-button--ghost {
+  border-color: var(--bp-line-strong);
+  background: transparent;
+  color: var(--bp-ink);
+}
+
+.bp-button--ghost:hover {
+  border-color: var(--bp-ink);
+  background: transparent;
+}
+
+.bp-button--light {
+  border-color: var(--bp-paper);
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+}
+
+.bp-button--light:hover {
+  border-color: var(--bp-sage);
+  background: var(--bp-sage);
+}
+
+.bp-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.bp-field {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--bp-line-strong);
+  border-radius: 8px;
+  background: var(--bp-paper-bright);
+  color: var(--bp-ink);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  padding: 0.625rem 0.75rem;
+}
+
+.bp-field::placeholder {
+  color: var(--bp-muted);
+  opacity: 1;
+}
+
+.bp-field:focus-visible {
+  border-color: var(--bp-teal);
+  outline: 2px solid var(--bp-teal);
+  outline-offset: 1px;
+}
+
+.bp-field:read-only,
+.owner-surface input[readonly],
+.owner-surface textarea[readonly] {
+  background: var(--bp-stub);
+  color: var(--bp-muted);
+}
+
+.bp-panel {
+  border: 1px solid var(--bp-line);
+  border-radius: 14px;
+  background: var(--bp-paper-bright);
+}
+
+.bp-rule {
+  border: 0;
+  border-top: 1px solid var(--bp-line);
+}
+
+.bp-scope {
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  font-family: var(--font-ui);
+}
+
+.bp-scope :focus-visible {
+  outline: 2px solid var(--bp-teal);
+  outline-offset: 3px;
+}
+
+/* Dashboard and auth inherit the ticket language without becoming a poster. */
+.owner-surface {
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  font-family: var(--font-ui);
+}
+
+.owner-surface .bg-white,
+.owner-surface .bg-neutral-50 {
+  background-color: var(--bp-paper-bright);
+}
+
+.owner-surface .bg-neutral-100,
+.owner-surface .bg-neutral-200 {
+  background-color: var(--bp-stub);
+}
+
+.owner-surface .text-neutral-900,
+.owner-surface .text-neutral-800,
+.owner-surface .text-neutral-700 {
+  color: var(--bp-ink);
+}
+
+.owner-surface .text-neutral-600,
+.owner-surface .text-neutral-500,
+.owner-surface .text-neutral-400 {
+  color: var(--bp-muted);
+}
+
+.owner-surface .border-neutral-200,
+.owner-surface .border-neutral-300 {
+  border-color: var(--bp-line);
+}
+
+.owner-surface .bg-neutral-900 {
+  background-color: var(--bp-teal);
+}
+
+.owner-surface .bg-neutral-900:hover,
+.owner-surface .hover\:bg-neutral-700:hover,
+.owner-surface .hover\:bg-neutral-800:hover {
+  background-color: var(--bp-ink);
+}
+
+.owner-surface .hover\:bg-neutral-100:hover,
+.owner-surface .hover\:bg-neutral-50:hover {
+  background-color: var(--bp-stub);
+}
+
+.owner-surface .text-white {
+  color: var(--bp-paper);
+}
+
+.owner-surface .rounded-2xl,
+.owner-surface .rounded-xl {
+  border-radius: 14px;
+}
+
+.owner-surface .shadow-sm,
+.owner-surface .shadow {
+  box-shadow: none;
+}
+
+.owner-surface button,
+.owner-surface summary,
+.owner-surface select,
+.owner-surface input:not([type="checkbox"]):not([type="radio"]),
+.owner-surface textarea {
+  min-height: 44px;
+}
+
+.owner-surface label:has(> input[type="checkbox"]),
+.owner-surface label:has(> input[type="radio"]) {
+  min-height: 44px;
+}
+
+.owner-surface input,
+.owner-surface textarea,
+.owner-surface select {
+  border-color: var(--bp-line-strong);
+  background-color: var(--bp-paper-bright);
+  color: var(--bp-ink);
+}
+
+.owner-surface input::placeholder,
+.owner-surface textarea::placeholder {
+  color: var(--bp-muted);
+}
+
+.owner-surface h1,
+.owner-surface h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.owner-surface table {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

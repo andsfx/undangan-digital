@@ -18,9 +18,9 @@ export default async function LoginPage({
   const error = params.error ? ERRORS[params.error] : undefined;
 
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-      <h1 className="text-2xl font-semibold tracking-tight">Masuk</h1>
-      <p className="mt-1 mb-6 text-sm text-neutral-600">
+    <div>
+      <h1 className="auth-title">Masuk</h1>
+      <p className="auth-lede">
         Kelola undangan pernikahan Anda.
       </p>
       {error ? (

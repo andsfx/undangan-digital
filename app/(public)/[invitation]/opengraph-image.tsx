@@ -25,16 +25,13 @@ export default async function OpengraphImage({
         style={{
           position: "relative",
           display: "flex",
-          flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
           width: "100%",
           height: "100%",
-          padding: "72px",
-          background:
-            "linear-gradient(135deg, #f6f1e8 0%, #efe4d1 48%, #d9c3a4 100%)",
-          color: "#241c14",
-          textAlign: "center",
+          padding: "56px",
+          background: "linear-gradient(135deg, #1f5f58 0%, #0b2b2b 62%)",
+          color: "#f8f2e7",
         }}
       >
         {data?.coverUrl ? (
@@ -50,64 +47,85 @@ export default async function OpengraphImage({
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              opacity: 0.35,
+              opacity: 0.16,
             }}
           />
         ) : null}
 
         <div
           style={{
-            position: "absolute",
-            inset: 32,
-            border: "1px solid rgba(154, 107, 63, 0.45)",
             display: "flex",
-          }}
-        />
-
-        <div
-          style={{
-            display: "flex",
-            fontSize: 22,
-            letterSpacing: 10,
-            textTransform: "uppercase",
-            color: "#7a6c5c",
+            flexDirection: "column",
+            width: "820px",
+            overflow: "hidden",
+            borderRadius: "16px",
+            background: "#f8f2e7",
+            color: "#14231f",
+            boxShadow: "0 36px 90px rgba(0, 0, 0, 0.42)",
           }}
         >
-          The Wedding Of
-        </div>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              padding: "22px 32px",
+              borderBottom: "1px solid #d7ccba",
+              color: "#53615a",
+              fontFamily: "monospace",
+              fontSize: "17px",
+              letterSpacing: "3px",
+              textTransform: "uppercase",
+            }}
+          >
+            <span>Boarding pass</span>
+            <span>Undangan pribadi</span>
+          </div>
 
-        <div
-          style={{
-            display: "flex",
-            marginTop: 24,
-            fontSize: couple.length > 22 ? 72 : 92,
-            lineHeight: 1.1,
-            fontWeight: 400,
-          }}
-        >
-          {couple}
-        </div>
+          <div style={{ display: "flex", flexDirection: "column", padding: "34px 32px 26px" }}>
+            <div
+              style={{
+                display: "flex",
+                fontFamily: "Georgia, serif",
+                fontSize: couple.length > 22 ? "64px" : "82px",
+                lineHeight: 1,
+                letterSpacing: "-0.03em",
+              }}
+            >
+              {couple}
+            </div>
 
-        <div
-          style={{
-            display: "flex",
-            marginTop: 36,
-            width: 120,
-            height: 1,
-            background: "#9a6b3f",
-          }}
-        />
+            <div
+              style={{
+                display: "flex",
+                marginTop: "18px",
+                color: "#53615a",
+                fontFamily: "monospace",
+                fontSize: "18px",
+                letterSpacing: "2px",
+                textTransform: "uppercase",
+              }}
+            >
+              {date}
+            </div>
+          </div>
 
-        <div
-          style={{
-            display: "flex",
-            marginTop: 36,
-            fontSize: 28,
-            letterSpacing: 4,
-            color: "#5c4a38",
-          }}
-        >
-          {date}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              margin: "0 32px",
+              padding: "20px 0 26px",
+              borderTop: "1px dashed #87948c",
+              color: "#53615a",
+              fontFamily: "monospace",
+              fontSize: "16px",
+              letterSpacing: "2px",
+              textTransform: "uppercase",
+            }}
+          >
+            <span>Undangan pernikahan</span>
+            <span>Satu tiket · satu tamu</span>
+          </div>
         </div>
       </div>
     ),

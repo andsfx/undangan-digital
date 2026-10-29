@@ -19,8 +19,17 @@ export function CoverGate({
   musicEnabled,
   onOpen,
 }: CoverGateProps) {
+  const [first, second = ""] = coupleLabel.split(/\s*&\s*/);
+
   return (
-    <section className="inv-cover" aria-label="Sampul undangan">
+    <section
+      className="inv-cover"
+      aria-label={`Undangan pernikahan ${coupleLabel} untuk ${guestLabel}`}
+    >
+      <h1 className="inv-visually-hidden">
+        Undangan pernikahan {coupleLabel} untuk {guestLabel}
+      </h1>
+
       {coverUrl ? (
         <Image
           className="inv-cover__image"
@@ -34,23 +43,58 @@ export function CoverGate({
         <div className="inv-cover__wash" aria-hidden="true" />
       )}
 
-      <div className="inv-cover__frame">
-        <p className="inv-cover__kicker">Undangan pernikahan</p>
-        <h1 className="inv-cover__names">{coupleLabel}</h1>
-        <p className="inv-cover__date">{dateLabel}</p>
+      <p className="inv-cover__watermark" aria-hidden="true">
+        {dateLabel}
+      </p>
+
+      <article className="inv-cover__ticket">
+        <div className="inv-ticket-head">
+          <span>Boarding pass</span>
+          <span>Undangan pribadi</span>
+        </div>
+
+        <div className="inv-cover__route">
+          <div>
+            <span className="inv-label">Mempelai</span>
+            <p className="inv-cover__names">{first}</p>
+          </div>
+          <div className="inv-cover__route-mid" aria-hidden="true">
+            <span>&amp;</span>
+          </div>
+          <div>
+            <span className="inv-label">Mempelai</span>
+            <p className="inv-cover__names">{second}</p>
+          </div>
+        </div>
 
         <div className="inv-cover__guest">
-          <p className="inv-cover__guest-label">Kepada</p>
+          <span className="inv-label">Kepada</span>
           <p className="inv-cover__guest-name">{guestLabel}</p>
         </div>
 
-        <button type="button" className="inv-button inv-cover__button" onClick={onOpen}>
-          Buka Undangan
-        </button>
-        {musicEnabled ? (
-          <p className="inv-cover__hint">Musik akan diputar setelah undangan dibuka.</p>
-        ) : null}
-      </div>
+        <div className="inv-cover__fields">
+          <div>
+            <span className="inv-label">Tanggal</span>
+            <strong>{dateLabel}</strong>
+          </div>
+          <div>
+            <span className="inv-label">Undangan</span>
+            <strong>Pribadi</strong>
+          </div>
+        </div>
+
+        <div className="inv-cover__stub">
+          <span className="inv-label">Undangan pernikahan</span>
+          <button type="button" className="inv-button inv-cover__button" onClick={onOpen}>
+            Buka Undangan
+          </button>
+          {musicEnabled ? (
+            <p className="inv-cover__hint">Musik diputar setelah undangan dibuka.</p>
+          ) : (
+            <p className="inv-cover__hint">Simpan tautan ini sampai hari-H.</p>
+          )}
+        </div>
+      </article>
     </section>
   );
 }

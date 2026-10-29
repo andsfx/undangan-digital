@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-29T07:58:12Z",
+  "title": "Design System: Undangan Digital",
+  "extensions": {
+    "colorMeta": {
+      "deep-field": {
+        "role": "primary",
+        "displayName": "Deep Field",
+        "canonical": "#0b2b2b",
+        "tonalRamp": ["#071f1f", "#0b2b2b", "#103a39", "#174a45", "#1f5f58"]
+      },
+      "stamp-teal": {
+        "role": "secondary",
+        "displayName": "Stamp Teal",
+        "canonical": "#1f5f58",
+        "tonalRamp": ["#174a45", "#1f5f58", "#2b766d", "#5c9a91", "#b9d3c6"]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "#f8f2e7",
+        "tonalRamp": ["#fffdf8", "#f8f2e7", "#efe6d6", "#d7ccba", "#b7aa95"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ticket Ink",
+        "canonical": "#14231f",
+        "tonalRamp": ["#14231f", "#2a3a34", "#53615a", "#87948c", "#b7aa95"]
+      },
+      "sage": {
+        "role": "tertiary",
+        "displayName": "Focus Sage",
+        "canonical": "#b9d3c6",
+        "tonalRamp": ["#8fb9a7", "#b9d3c6", "#d3e4da", "#e7f0ea"]
+      },
+      "error": {
+        "role": "tertiary",
+        "displayName": "Error Red",
+        "canonical": "#b3261e",
+        "tonalRamp": ["#b3261e", "#d64b3f", "#f0b4aa", "#f9e3df"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Bodoni Moda",
+        "purpose": "Couple names, landing headline, section titles, and countdown numerals."
+      },
+      "body": {
+        "displayName": "Public Sans",
+        "purpose": "Reading copy, forms, owner controls, and action labels."
+      },
+      "label": {
+        "displayName": "IBM Plex Mono",
+        "purpose": "Ticket fields, codes, counts, table headers, and mono navigation."
+      }
+    },
+    "shadows": [
+      {
+        "name": "ticket-lift",
+        "value": "0 30px 70px -36px rgba(4, 18, 18, 0.68)",
+        "purpose": "The cover ticket, landing ticket, private-invitation card, and social ticket."
+      }
+    ],
+    "motion": [
+      {
+        "name": "cover-enter",
+        "value": "0.65s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The ticket rises and settles once when the invitation loads."
+      },
+      {
+        "name": "content-enter",
+        "value": "0.55s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The opened invitation sheet fades up after the cover is dismissed."
+      },
+      {
+        "name": "state",
+        "value": "160ms ease",
+        "purpose": "Button and chip background, border, and colour changes."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "620px" },
+      { "name": "md", "value": "720px" },
+      { "name": "lg", "value": "900px" }
+    ],
+    "components": [
+      {
+        "name": "Primary Button",
+        "kind": "button",
+        "refersTo": "button-primary",
+        "description": "The one action on a ticket or manifest band.",
+        "html": "<button class=\"bp-button\">Buka undangan</button>",
+        "css": ".bp-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--bp-teal); border-radius: 999px; background: var(--bp-teal); color: var(--bp-paper); font: 600 13px/1 var(--font-ui); letter-spacing: 0.04em; text-decoration: none; cursor: pointer; } .bp-button:hover { background: var(--bp-ink); border-color: var(--bp-ink); } .bp-button:focus-visible { outline: 2px solid var(--bp-teal); outline-offset: 3px; }"
+      },
+      {
+        "name": "Invitation Ticket",
+        "kind": "custom",
+        "refersTo": "ticket",
+        "description": "The cover document: paper field, route names, guest block, data fields, and perforated stub.",
+        "html": "<article class=\"inv-cover__ticket\"><div class=\"inv-ticket-head\"><span>Boarding pass</span><span>Undangan pribadi</span></div><div class=\"inv-cover__route\"><div><span class=\"inv-label\">Mempelai</span><p class=\"inv-cover__names\">Rangga</p></div><div class=\"inv-cover__route-mid\">&amp;</div><div><span class=\"inv-label\">Mempelai</span><p class=\"inv-cover__names\">Ayu</p></div></div><div class=\"inv-cover__guest\"><span class=\"inv-label\">Kepada</span><p class=\"inv-cover__guest-name\">Bapak Budi Santoso</p></div><div class=\"inv-cover__stub\"><button class=\"inv-button\">Buka Undangan</button></div></article>",
+        "css": ".inv-cover__ticket { width: min(100%, 27rem); overflow: hidden; border-radius: 16px; background: var(--bp-paper); box-shadow: 0 30px 70px -36px rgba(4,18,18,0.68); color: var(--bp-ink); } .inv-ticket-head { display: flex; justify-content: space-between; padding: 16px 20px 13px; border-bottom: 1px solid var(--bp-line); color: var(--bp-muted); font-family: var(--font-code); font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase; } .inv-cover__stub { position: relative; padding: 16px 20px 18px; border-top: 1px dashed #87948c; background: var(--bp-stub); text-align: center; } .inv-cover__stub::before, .inv-cover__stub::after { content: ''; position: absolute; top: -0.55rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--bp-deep); } .inv-cover__stub::before { left: -0.55rem; } .inv-cover__stub::after { right: -0.55rem; }"
+      },
+      {
+        "name": "Ticket Field",
+        "kind": "input",
+        "refersTo": "field",
+        "description": "Owner form input and guest RSVP field; 44px, 8px corner, paper-bright ground.",
+        "html": "<label class=\"inv-field\"><span class=\"inv-field__label\">Jumlah orang</span><input class=\"inv-input\" type=\"number\" value=\"2\" /></label>",
+        "css": ".inv-input { width: 100%; min-height: 44px; border: 1px solid color-mix(in srgb, var(--c-text) 28%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--c-surface), var(--c-bg) 36%); color: var(--c-text); font: 400 14px/1.6 var(--font-ui); padding: 10px 12px; } .inv-input:focus-visible { border-color: var(--c-accent); outline: 2px solid var(--c-accent); outline-offset: 1px; }"
+      },
+      {
+        "name": "Manifest",
+        "kind": "card",
+        "refersTo": "manifest",
+        "description": "The owner's single working document: header, summary band, next action, events, and footer.",
+        "html": "<section class=\"bp-panel\"><header>Manifest undangan</header><dl><div><dt>Tamu</dt><dd>3</dd></div><div><dt>Sudah RSVP</dt><dd>0</dd></div><div><dt>Ucapan menunggu</dt><dd>1</dd></div></dl><a class=\"bp-button\">Tambahkan tamu</a></section>",
+        "css": ".bp-panel { border: 1px solid var(--bp-line); border-radius: 14px; background: var(--bp-paper-bright); } .bp-panel > header { padding: 32px; border-bottom: 1px solid var(--bp-line); } .bp-panel dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--bp-line); } .bp-panel dl > div { padding: 20px 24px; } .bp-panel dl > div + div { border-left: 1px solid var(--bp-line); }"
+      }
+    ]
+  },
+  "narrative": {
+    "northStar": "The Personal Boarding Pass",
+    "overview": "A wedding invitation as one personal travel document per guest. Deep teal is the travel hall; warm paper is the ticket; teal is the single action. The couple issues the ticket, the guest recognises their name and the way in, and the owner reads the same data as a manifest. Airline branding, QR check-in, and invented classes are explicitly out of scope.",
+    "keyCharacteristics": [
+      "Paper ticket on a deep teal field, with a perforated stub and notches.",
+      "Bodoni Moda names, Public Sans reading, IBM Plex Mono data.",
+      "One action per ticket, stated on the stub.",
+      "Owner surfaces as one manifest made of rules and bands, not card grids.",
+      "Illustrative demo data is labelled, never presented as proof."
+    ],
+    "rules": [
+      {
+        "name": "The One Stamp Rule",
+        "body": "Teal is for actions, active states, and status marks; it does not tint whole cards.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Lift Rule",
+        "body": "Only the ticket carries a shadow; every other surface uses a rule or tonal shift.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Data-Only Mono Rule",
+        "body": "IBM Plex Mono is reserved for dates, codes, counts, labels, and table headers.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep 44px targets for buttons, inputs, tabs, and chips.",
+      "Do set names and section titles in Bodoni Moda.",
+      "Do label illustrative data and preserve the demo ticket's provenance.",
+      "Do keep owner surfaces operational and one-next-action."
+    ],
+    "donts": [
+      "Don't add airline logos, flight numbers, QR check-in, seat numbers, or fake classes.",
+      "Don't put a kicker or eyebrow above a display heading.",
+      "Don't use gradient text, glass, nested cards, or a hero metric panel.",
+      "Don't use a border and a wide shadow on the same surface.",
+      "Don't invent testimonials, prices, attendance numbers, or vendor proof."
+    ]
+  }
+}

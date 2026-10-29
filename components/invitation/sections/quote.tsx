@@ -5,7 +5,7 @@ export function QuoteSection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-section--narrow inv-quote" id="quote">
-      <p className="inv-eyebrow">Firman &amp; Doa</p>
+      <h2 className="inv-section__title">Firman &amp; Doa</h2>
       <blockquote className="inv-quote__text">“{data.quoteText}”</blockquote>
       {data.quoteSource ? <cite className="inv-quote__source">— {data.quoteSource}</cite> : null}
     </section>

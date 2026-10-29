@@ -5,7 +5,7 @@ export function LiveStreamSection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-section--narrow inv-live" id="live_stream">
-      <p className="inv-eyebrow">Live streaming</p>
+      <h2 className="inv-section__title">Live streaming</h2>
       <p className="inv-live__text">
         Bagi keluarga dan sahabat yang tidak dapat hadir, acara dapat disaksikan secara langsung.
       </p>

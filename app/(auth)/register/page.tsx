@@ -13,9 +13,9 @@ export default async function RegisterPage({
   const next = safeNextPath(params.next);
 
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-      <h1 className="text-2xl font-semibold tracking-tight">Daftar</h1>
-      <p className="mt-1 mb-6 text-sm text-neutral-600">
+    <div>
+      <h1 className="auth-title">Daftar</h1>
+      <p className="auth-lede">
         Buat akun untuk mengelola undangan Anda.
       </p>
       <RegisterForm next={next} />

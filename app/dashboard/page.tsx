@@ -41,24 +41,33 @@ export default async function DashboardPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="mt-1 max-w-prose text-sm text-neutral-600">
-          {rows.length > 0
-            ? "Pilih undangan yang ingin dikelola."
-            : "Belum ada undangan yang bisa dikelola."}
-        </p>
+    <div className="space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-[family-name:var(--font-display)] text-4xl leading-none tracking-[-0.035em] sm:text-5xl">
+            Undangan saya
+          </h1>
+          <p className="mt-2 max-w-prose text-sm text-[var(--bp-muted)]">
+            {rows.length > 0
+              ? "Pilih undangan yang ingin dikelola."
+              : "Belum ada undangan yang bisa dikelola."}
+          </p>
+        </div>
+        {rows.length > 0 ? (
+          <p className="bp-label">
+            {rows.length} undangan
+          </p>
+        ) : null}
       </div>
 
       {rows.length === 0 ? (
         <CreateInvitationForm />
       ) : (
-        <details className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-          <summary className="cursor-pointer text-sm font-medium text-neutral-800">
+        <details className="border-y border-[var(--bp-line)] py-3">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-[var(--bp-ink)]">
             Buat undangan baru
           </summary>
-          <div className="mt-4">
+          <div className="pt-4">
             <CreateInvitationForm plain />
           </div>
         </details>
@@ -71,7 +80,7 @@ export default async function DashboardPage() {
       ) : null}
 
       {rows.length > 0 ? (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="border-t border-[var(--bp-line)]">
           {rows.map((row) => {
             const invitation = row.invitation;
             if (!invitation) return null;
@@ -79,20 +88,20 @@ export default async function DashboardPage() {
               <li key={invitation.id}>
                 <Link
                   href={`/dashboard/${invitation.id}`}
-                  className="block h-full rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-neutral-400"
+                  className="grid gap-3 border-b border-[var(--bp-line)] py-5 transition hover:bg-[var(--bp-stub)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="font-medium">
+                  <div className="min-w-0">
+                    <p className="bp-label">Undangan</p>
+                    <p className="mt-1 font-[family-name:var(--font-display)] text-2xl leading-tight tracking-[-0.02em]">
                       {invitation.groom_nickname} &amp; {invitation.bride_nickname}
                     </p>
-                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
-                      {invitationStatusLabel(invitation.status)}
-                    </span>
+                    <p className="mt-1 text-sm text-[var(--bp-muted)]">
+                      /{invitation.slug} · Peran {memberRoleLabel(row.role)}
+                    </p>
                   </div>
-                  <p className="mt-1 text-sm text-neutral-500">/{invitation.slug}</p>
-                  <p className="mt-3 text-xs uppercase tracking-wide text-neutral-600">
-                    Peran: {memberRoleLabel(row.role)}
-                  </p>
+                  <span className="w-fit rounded-full border border-[var(--bp-teal)] px-3 py-1 font-[family-name:var(--font-code)] text-[0.6875rem] uppercase tracking-[0.08em] text-[var(--bp-teal)]">
+                    {invitationStatusLabel(invitation.status)}
+                  </span>
                 </Link>
               </li>
             );

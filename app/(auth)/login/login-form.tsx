@@ -18,11 +18,11 @@ export function LoginForm({ next }: { next: string }) {
       <Field id="email" label="Email" type="email" autoComplete="email" />
       <Field id="password" label="Password" type="password" autoComplete="current-password" />
       <SubmitButton pending={pending}>Masuk</SubmitButton>
-      <p className="flex justify-between text-sm text-neutral-600">
-        <Link href="/reset-password" className="underline underline-offset-4 hover:text-neutral-900">
+      <p className="flex justify-between text-sm text-[var(--bp-muted)]">
+        <Link href="/reset-password" className="auth-link">
           Lupa password?
         </Link>
-        <Link href="/register" className="underline underline-offset-4 hover:text-neutral-900">
+        <Link href="/register" className="auth-link">
           Buat akun
         </Link>
       </p>

@@ -67,11 +67,7 @@ export function CreateInvitationForm({ plain = false }: { plain?: boolean }) {
         </div>
       </div>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className="bp-button">
         {pending ? "Membuat…" : "Buat undangan"}
       </button>
     </form>
@@ -80,13 +76,15 @@ export function CreateInvitationForm({ plain = false }: { plain?: boolean }) {
   if (plain) return form;
 
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-      <h2 className="text-lg font-semibold tracking-tight">Buat undangan</h2>
-      <p className="mt-1 text-sm text-neutral-600">
+    <section className="border-t border-[var(--bp-line)] pt-6">
+      <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+        Buat undangan
+      </h2>
+      <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
         Undangan baru dibuat sebagai draf. Anda bisa mengubah nama, acara, dan
         tampilannya sebelum publikasi.
       </p>
-      <div className="mt-4">{form}</div>
+      <div className="mt-5">{form}</div>
     </section>
   );
 }

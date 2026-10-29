@@ -59,7 +59,17 @@ export function LazyMap({ event }: { event: EventData }) {
         />
       ) : (
         <div className="inv-map__placeholder" aria-hidden={src ? undefined : true}>
-          <span className="inv-map__pin">⌖</span>
+          <svg
+            className="inv-map__pin"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden="true"
+          >
+            <path d="M12 21s7-5.1 7-11a7 7 0 1 0-14 0c0 5.9 7 11 7 11Z" />
+            <circle cx="12" cy="10" r="2.4" />
+          </svg>
           <p>{event.venueName ?? "Lokasi acara"}</p>
           <span className="inv-map__note">
             {src ? "Peta dimuat saat bagian ini terlihat." : "Peta belum tersedia."}

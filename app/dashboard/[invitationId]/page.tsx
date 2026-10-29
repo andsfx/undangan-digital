@@ -136,96 +136,101 @@ export default async function InvitationOverviewPage({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <p className="text-xs uppercase tracking-wide text-neutral-600">Ringkasan undangan</p>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
+    <div className="bp-panel overflow-hidden">
+      <header className="border-b border-[var(--bp-line)] p-6 sm:p-8">
+        <span className="bp-label">Manifest undangan</span>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="font-[family-name:var(--font-display)] text-4xl leading-none tracking-[-0.035em] sm:text-5xl">
               {invitation.groom_nickname} &amp; {invitation.bride_nickname}
             </h1>
-            <p className="mt-1 max-w-prose text-sm text-neutral-600">
-              Slug publik:{" "}
+            <p className="mt-3 text-sm text-[var(--bp-muted)]">
               <Link
                 href={`/${invitation.slug}`}
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium underline underline-offset-4"
+                className="font-medium underline decoration-[var(--bp-sage)] underline-offset-4 hover:text-[var(--bp-ink)]"
               >
                 /{invitation.slug}
               </Link>
             </p>
           </div>
-          <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-700">
+          <span className="rounded-full border border-[var(--bp-teal)] px-3 py-1 font-[family-name:var(--font-code)] text-[0.6875rem] uppercase tracking-[0.08em] text-[var(--bp-teal)]">
             {invitationStatusLabel(invitation.status)}
           </span>
         </div>
+      </header>
 
-        <dl className="mt-5 grid gap-4 border-t border-neutral-200 pt-4 sm:grid-cols-3">
-          <div>
-            <dt className="text-xs text-neutral-600">Tamu</dt>
-            <dd className="mt-0.5 text-lg font-semibold tabular-nums">{guestCount}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-neutral-600">Sudah RSVP</dt>
-            <dd className="mt-0.5 text-lg font-semibold tabular-nums">
-              {rsvpGuests}
-              <span className="text-sm font-normal text-neutral-500"> / {guestCount}</span>
-            </dd>
-            <p className="mt-0.5 text-xs text-neutral-500">{attendingGuests} menyatakan hadir</p>
-          </div>
-          <div>
-            <dt className="text-xs text-neutral-600">Ucapan menunggu</dt>
-            <dd className="mt-0.5 text-lg font-semibold tabular-nums">{pendingWishes}</dd>
-          </div>
-        </dl>
+      <dl className="grid border-b border-[var(--bp-line)] sm:grid-cols-3">
+        <div className="border-b border-[var(--bp-line)] p-5 sm:border-r sm:border-b-0 sm:px-6">
+          <dt className="bp-label">Tamu</dt>
+          <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl leading-none tabular-nums">
+            {guestCount}
+          </dd>
+        </div>
+        <div className="border-b border-[var(--bp-line)] p-5 sm:border-r sm:border-b-0 sm:px-6">
+          <dt className="bp-label">Sudah RSVP</dt>
+          <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl leading-none tabular-nums">
+            {rsvpGuests}
+            <span className="ml-1 font-[family-name:var(--font-ui)] text-sm text-[var(--bp-muted)]">
+              / {guestCount}
+            </span>
+          </dd>
+          <p className="mt-1 text-xs text-[var(--bp-muted)]">
+            {attendingGuests} menyatakan hadir
+          </p>
+        </div>
+        <div className="p-5 sm:px-6">
+          <dt className="bp-label">Ucapan menunggu</dt>
+          <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl leading-none tabular-nums">
+            {pendingWishes}
+          </dd>
+        </div>
+      </dl>
 
-        <p className="mt-4 text-xs text-neutral-500">
-          Peran Anda: {memberRoleLabel(role)}
-          {invitation.published_at
-            ? ` · Dipublikasikan ${formatShortDate(invitation.published_at)}`
-            : ""}
-        </p>
-      </div>
-
-      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <p className="text-xs uppercase tracking-wide text-neutral-600">Langkah berikutnya</p>
-        <p className="mt-1 max-w-prose text-sm text-neutral-700">{nextAction.detail}</p>
-        <Link
-          href={nextAction.href}
-          className="mt-4 inline-flex rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700"
-        >
+      <section className="border-b border-[var(--bp-line)] p-6 sm:p-8">
+        <span className="bp-label">Langkah berikutnya</span>
+        <p className="mt-2 max-w-prose text-sm text-[var(--bp-ink)]">{nextAction.detail}</p>
+        <Link href={nextAction.href} className="bp-button mt-4">
           {nextAction.label}
         </Link>
       </section>
 
-      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold">Acara</h2>
+      <section className="border-b border-[var(--bp-line)] p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+            Acara
+          </h2>
           <Link
             href={`/dashboard/${invitationId}/events`}
-            className="text-sm font-medium text-neutral-700 underline underline-offset-4 hover:text-neutral-900"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-teal)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
           >
             Kelola acara
           </Link>
         </div>
         {activeEvents.length === 0 ? (
-          <p className="mt-2 text-sm text-neutral-600">Belum ada acara aktif.</p>
+          <p className="mt-3 text-sm text-[var(--bp-muted)]">Belum ada acara aktif.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-neutral-100">
+          <ul className="mt-3">
             {activeEvents.map((event) => (
-              <li key={event.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+              <li
+                key={event.id}
+                className="flex flex-wrap justify-between gap-2 border-t border-[var(--bp-line)] py-3 text-sm"
+              >
                 <span className="font-medium">{event.title}</span>
-                <span className="text-neutral-600">{formatShortDate(event.starts_at)}</span>
+                <span className="text-[var(--bp-muted)]">{formatShortDate(event.starts_at)}</span>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <p className="text-sm text-neutral-600">
-        Kelola undangan lewat tab di atas: Editor, Acara, Tamu, Tema, Galeri, Hadiah,
-        dan RSVP &amp; Ucapan.
+      <p className="p-6 text-xs leading-relaxed text-[var(--bp-muted)] sm:px-8">
+        Peran Anda: {memberRoleLabel(role)}
+        {invitation.published_at
+          ? ` · Dipublikasikan ${formatShortDate(invitation.published_at)}`
+          : ""}
+        . Kelola undangan lewat tab di atas.
       </p>
     </div>
   );

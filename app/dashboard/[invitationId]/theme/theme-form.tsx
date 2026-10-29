@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { removeMusic, updateSettings, uploadMusic } from "@/lib/dashboard/actions";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { GUEST_TITLES } from "@/lib/dashboard/guest-utils";
-import { THEME_PRESETS, type ThemeColors } from "@/lib/invitation/themes";
+import { THEME_PRESETS, themePreset, type ThemeColors } from "@/lib/invitation/themes";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS } from "@/components/dashboard/form-ui";
 
@@ -133,6 +133,10 @@ export function ThemeForm({
 
   const errors = settingsState.fieldErrors ?? {};
   const sectionsByKey = new Map(sections.map((section) => [section.key, section]));
+  const selectedPreset = themePreset(themeKey);
+  const presetMatches = (Object.keys(selectedPreset.colors) as (keyof ThemeColors)[]).every(
+    (key) => colors[key].toLowerCase() === selectedPreset.colors[key].toLowerCase(),
+  );
 
   function moveSection(key: string, direction: -1 | 1) {
     setOrder((previous) => {
@@ -206,8 +210,8 @@ export function ThemeForm({
                   key={preset.key}
                   className={
                     active
-                      ? "cursor-pointer rounded-xl border-2 border-neutral-900 p-3"
-                      : "cursor-pointer rounded-xl border border-neutral-200 p-3 hover:border-neutral-400"
+                      ? "cursor-pointer rounded-xl border-2 border-[var(--bp-teal)] p-3"
+                      : "cursor-pointer rounded-xl border border-[var(--bp-line)] p-3 hover:border-[var(--bp-line-strong)]"
                   }
                 >
                   <span className="flex items-center gap-2">
@@ -217,6 +221,10 @@ export function ThemeForm({
                       value={preset.key}
                       checked={active}
                       onChange={() => {
+                        setThemeKey(preset.key);
+                        setColors({ ...preset.colors });
+                      }}
+                      onClick={() => {
                         setThemeKey(preset.key);
                         setColors({ ...preset.colors });
                       }}
@@ -238,6 +246,12 @@ export function ThemeForm({
             })}
           </div>
           <FieldError id="theme_key" message={errors.theme_key} />
+          {presetMatches ? null : (
+            <p className="mt-2 text-xs text-[var(--bp-muted)]">
+              Warna tersimpan berbeda dari preset {selectedPreset.label}. Pilih preset itu untuk
+              menerapkan palet barunya.
+            </p>
+          )}
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {COLOR_FIELDS.map((colorField) => (
@@ -270,11 +284,11 @@ export function ThemeForm({
             className="mt-6 rounded-xl border border-neutral-200 p-5"
             style={{ backgroundColor: colors.bg, color: colors.text }}
           >
-            <p className="text-xs uppercase tracking-[0.25em]" style={{ color: colors.accent }}>
-              Pratinjau
-            </p>
-            <p className="mt-2 text-xl" style={{ fontFamily: "var(--font-cormorant, serif)" }}>
+            <p className="text-xl" style={{ fontFamily: "var(--font-display, serif)" }}>
               {couple}
+            </p>
+            <p className="mt-1 text-xs uppercase tracking-[0.2em]" style={{ color: colors.text }}>
+              Pratinjau tema
             </p>
             <div className="mt-3 rounded-lg p-3 text-sm" style={{ backgroundColor: colors.surface, color: colors.muted }}>
               Kartu undangan memakai warna permukaan dan teks sekunder.

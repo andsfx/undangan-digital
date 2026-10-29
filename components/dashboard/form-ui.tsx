@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { ActionState } from "@/lib/dashboard/form-state";
 
 export const INPUT_CLASS =
-  "mt-1 block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 shadow-sm outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 read-only:bg-neutral-100 read-only:text-neutral-500";
+  "bp-field mt-1 read-only:bg-[var(--bp-stub)] read-only:text-[var(--bp-muted)]";
 
 export function FormAlert({ state }: { state: ActionState }) {
   if (!state.message) return null;
@@ -54,7 +54,7 @@ export function TextField({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-neutral-800">
+      <label htmlFor={id} className="block text-sm font-medium text-[var(--bp-ink)]">
         {label}
       </label>
       <input
@@ -70,7 +70,7 @@ export function TextField({
         aria-describedby={error ? `${id}-error` : undefined}
         className={INPUT_CLASS}
       />
-      {hint ? <p className="mt-1 text-xs text-neutral-500">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-[var(--bp-muted)]">{hint}</p> : null}
       <FieldError id={id} message={error} />
     </div>
   );
@@ -93,7 +93,7 @@ export function TextAreaField({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-neutral-800">
+      <label htmlFor={id} className="block text-sm font-medium text-[var(--bp-ink)]">
         {label}
       </label>
       <textarea
@@ -105,7 +105,7 @@ export function TextAreaField({
         aria-describedby={error ? `${id}-error` : undefined}
         className={INPUT_CLASS}
       />
-      {hint ? <p className="mt-1 text-xs text-neutral-500">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-[var(--bp-muted)]">{hint}</p> : null}
       <FieldError id={id} message={error} />
     </div>
   );

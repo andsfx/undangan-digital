@@ -1,0 +1,106 @@
+.auth-surface {
+  min-height: 100dvh;
+  background:
+    radial-gradient(900px 560px at 78% 0%, rgba(31, 95, 88, 0.62), transparent 64%),
+    var(--bp-deep);
+  color: var(--bp-paper);
+  font-family: var(--font-ui);
+}
+
+.auth-wrap {
+  display: flex;
+  width: min(100% - 2.5rem, 28rem);
+  min-height: 100dvh;
+  margin-inline: auto;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: 2.5rem;
+}
+
+.auth-brand {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.15rem;
+  color: var(--bp-paper);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.auth-brand span {
+  color: var(--bp-sage);
+}
+
+.auth-brand:focus-visible,
+.auth-footer a:focus-visible {
+  outline-color: var(--bp-sage);
+}
+
+.auth-panel {
+  margin-top: 1.5rem;
+  border-radius: 16px;
+  background: var(--bp-paper);
+  box-shadow: var(--bp-shadow);
+  color: var(--bp-ink);
+  padding: clamp(1.4rem, 5vw, 2rem);
+}
+
+.auth-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 7vw, 2.6rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.auth-lede {
+  margin: 0.7rem 0 1.4rem;
+  color: var(--bp-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.auth-footer {
+  margin-top: 1.2rem;
+  color: var(--bp-light);
+  font-family: var(--font-code);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.auth-footer a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--bp-sage);
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+
+.auth-link {
+  color: var(--bp-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--bp-line-strong);
+  text-underline-offset: 0.3em;
+}
+
+.auth-link:hover {
+  color: var(--bp-ink);
+}
+
+@media (max-width: 420px) {
+  .auth-wrap {
+    width: min(100% - 1.5rem, 28rem);
+    padding-block: 1.25rem;
+  }
+
+  .auth-panel {
+    border-radius: 14px;
+  }
+}

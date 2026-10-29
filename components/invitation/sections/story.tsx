@@ -7,7 +7,7 @@ export function StorySection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-story" id="story">
-      <p className="inv-eyebrow">Kisah kami</p>
+      <h2 className="inv-section__title">Kisah kami</h2>
       <div className="inv-story__list">
         {items.map((item) => (
           <figure className="inv-story__item" key={item.id}>

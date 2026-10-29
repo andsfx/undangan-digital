@@ -1,21 +1,23 @@
 import Link from "next/link";
 
-const displayFont = { fontFamily: "var(--font-landing-display)" };
-
 const features = [
   {
+    code: "RSVP",
     title: "RSVP per acara",
     body: "Tamu memilih hadir di akad, resepsi, atau keduanya. Jumlah orang ikut tercatat, bukan sekadar tebakan.",
   },
   {
+    code: "UCAPAN",
     title: "Ucapan yang dimoderasi",
     body: "Setiap ucapan masuk sebagai pending. Anda memilih mana yang tampil di halaman undangan.",
   },
   {
+    code: "TAUTAN",
     title: "Tamu dan WhatsApp",
     body: "Satu tautan pribadi per tamu. Kirim lewat WhatsApp, lalu tandai sudah terkirim tanpa blast otomatis.",
   },
   {
+    code: "TEMA",
     title: "Tema, galeri, dan musik",
     body: "Empat preset warna, foto galeri, dan musik yang baru berbunyi setelah tamu menekan Buka Undangan.",
   },
@@ -36,203 +38,168 @@ const steps = [
   },
 ];
 
-const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9a6b3f]";
-
 export default function Home() {
   return (
-    <div className="min-h-[100dvh]">
-      <a
-        href="#utama"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#241c14] focus:px-5 focus:py-2 focus:text-sm focus:text-[#f6f1e8]"
-      >
+    <div className="lp-page">
+      <a href="#utama" className="lp-skip">
         Lewati ke konten
       </a>
 
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <Link href="/" className={`flex items-baseline gap-2 ${focusRing}`}>
-          <span className="text-2xl leading-none" style={displayFont}>
-            Undangan
-          </span>
-          <span className="text-[11px] uppercase tracking-[0.28em] text-[#7a6c5c]">
-            digital
-          </span>
+      <header className="lp-header lp-wrap">
+        <Link href="/" className="lp-brand" aria-label="Undangan Digital, beranda">
+          Undangan<span>.</span>
         </Link>
 
-        <nav className="flex items-center gap-6 text-sm">
-          <Link href="#fitur" className={`hidden text-[#5f5144] hover:text-[#241c14] sm:inline ${focusRing}`}>
-            Fitur
-          </Link>
-          <Link href="#cara-kerja" className={`hidden text-[#5f5144] hover:text-[#241c14] sm:inline ${focusRing}`}>
-            Cara kerja
-          </Link>
-          <Link href="/login" className={`rounded-full border border-[#cfc0aa] px-4 py-2 text-[#241c14] transition hover:border-[#241c14] ${focusRing}`}>
-            Masuk
+        <nav className="lp-nav" aria-label="Navigasi utama">
+          <Link href="#fitur">Fitur</Link>
+          <Link href="#cara-kerja">Cara kerja</Link>
+          <Link href="/login">Masuk</Link>
+          <Link href="/register" className="lp-nav-cta">
+            Buat undangan
           </Link>
         </nav>
       </header>
 
       <main id="utama">
-        <section className="mx-auto grid max-w-6xl gap-14 px-6 pb-20 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16 lg:pb-28 lg:pt-14">
+        <section className="lp-hero lp-wrap" aria-labelledby="hero-title">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.3em] text-[#7d5428]">
-              Undangan pernikahan
-            </p>
-            <h1
-              className="mt-6 text-[clamp(2.75rem,5.2vw,4.4rem)] leading-[1.02] tracking-[-0.025em]"
-              style={displayFont}
-            >
-              Undangan yang terasa seperti <em>kertas.</em>
+            <h1 id="hero-title" className="lp-title">
+              Satu tiket <em>untuk satu tamu.</em>
             </h1>
-            <p className="mt-7 max-w-[46ch] text-base leading-relaxed text-[#5f5144]">
-              RSVP, ucapan, dan daftar tamu dalam satu halaman. Tamu membuka
-              satu tautan, Anda melihat jawabannya.
+            <p className="lp-lede">
+              Undangan personal, RSVP per acara, dan manifest tamu yang siap
+              berangkat. Tamu membuka tautannya, Anda melihat jawabannya.
             </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/demo-undangan/budi-santoso"
-                className={`inline-flex items-center justify-center rounded-full bg-[#241c14] px-6 py-3.5 text-sm font-medium text-[#f6f1e8] transition hover:bg-[#3a2d20] active:translate-y-px ${focusRing}`}
-              >
+            <div className="lp-actions">
+              <Link href="/demo-undangan/budi-santoso" className="bp-button bp-button--light">
                 Buka contoh undangan
               </Link>
-              <Link
-                href="/login"
-                className={`inline-flex items-center justify-center rounded-full border border-[#cfc0aa] px-6 py-3.5 text-sm font-medium text-[#241c14] transition hover:border-[#241c14] active:translate-y-px ${focusRing}`}
-              >
+              <Link href="/login" className="lp-link">
                 Masuk dashboard
               </Link>
             </div>
-          </div>
 
-          <div className="relative mx-auto w-full max-w-[430px]">
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 translate-x-3 translate-y-3 rounded-[22px] border border-[#d9cdbb] bg-[#ece2d2]"
-            />
-            <Link
-              href="/demo-undangan/budi-santoso"
-              aria-label="Buka contoh undangan Rangga dan Ayu"
-              className={`group relative block rounded-[22px] border border-[#d9cdbb] bg-[#fffdf9] p-8 shadow-[0_30px_70px_-38px_rgba(36,28,20,0.55)] transition hover:-translate-y-0.5 ${focusRing}`}
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] uppercase tracking-[0.26em] text-[#7d5428]">
-                  Undangan pernikahan
-                </p>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-[#7a6c5c]">
-                  Contoh
-                </span>
+            <div className="lp-facts" aria-label="Ringkasan produk">
+              <div>
+                <span className="bp-label bp-label--light">Tautan</span>
+                <strong>Satu per tamu</strong>
               </div>
-
-              <p className="mt-9 text-[11px] uppercase tracking-[0.24em] text-[#7a6c5c]">
-                Dengan penuh sukacita
-              </p>
-              <p
-                className="mt-2 text-[2.9rem] leading-[1.02] tracking-[-0.02em]"
-                style={displayFont}
-              >
-                Rangga <span className="italic">&amp;</span> Ayu
-              </p>
-
-              <div className="my-7 h-px bg-[#ddd2c1]" />
-
-              <p className="text-sm text-[#3f342a]">Sabtu, 12 Desember 2026</p>
-              <p className="mt-1 text-sm text-[#7a6c5c]">Akad dan resepsi, Jakarta</p>
-
-              <div className="mt-9 flex items-center justify-between gap-4">
-                <span className="text-[11px] uppercase tracking-[0.22em] text-[#7a6c5c]">
-                  Demo undangan
-                </span>
-                <span className="rounded-full bg-[#241c14] px-4 py-2 text-xs font-medium text-[#f6f1e8] transition group-hover:bg-[#9a6b3f]">
-                  Buka undangan
-                </span>
+              <div>
+                <span className="bp-label bp-label--light">RSVP</span>
+                <strong>Akad dan resepsi</strong>
               </div>
-            </Link>
-          </div>
-        </section>
-
-        <section id="fitur" className="border-y border-[#ded3c2] bg-[#f1e9dc]">
-          <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-            <h2 className="max-w-[18ch] text-4xl leading-[1.05] tracking-[-0.02em] lg:text-5xl" style={displayFont}>
-              Semua yang dibutuhkan, tanpa menu yang membingungkan.
-            </h2>
-
-            <div className="mt-12 grid border-t border-[#d7c9b6] sm:grid-cols-2">
-              {features.map((feature, index) => (
-                <article
-                  key={feature.title}
-                  className={[
-                    "border-[#d7c9b6] py-8 sm:px-8",
-                    index % 2 === 1 ? "sm:border-l" : "",
-                    index > 1 ? "border-t" : "",
-                    index === 0 ? "sm:pl-0" : "",
-                    index === 2 ? "sm:pl-0" : "",
-                  ].join(" ")}
-                >
-                  <h3 className="text-2xl tracking-[-0.01em]" style={displayFont}>
-                    {feature.title}
-                  </h3>
-                  <p className="mt-3 max-w-[36ch] text-sm leading-relaxed text-[#5f5144]">
-                    {feature.body}
-                  </p>
-                </article>
-              ))}
+              <div>
+                <span className="bp-label bp-label--light">Ucapan</span>
+                <strong>Termoderasi</strong>
+              </div>
             </div>
           </div>
+
+          <article className="lp-ticket" aria-label="Contoh tiket undangan Rangga dan Ayu">
+            <div className="lp-ticket-head">
+              <span>Boarding pass</span>
+              <span>Undangan pribadi</span>
+            </div>
+
+            <div className="lp-route">
+              <div>
+                <span className="bp-label">Mempelai</span>
+                <p>Rangga</p>
+              </div>
+              <div className="lp-route-mid" aria-hidden="true">
+                <span>&amp;</span>
+              </div>
+              <div>
+                <span className="bp-label">Mempelai</span>
+                <p>Ayu</p>
+              </div>
+            </div>
+
+            <div className="lp-passenger">
+              <span className="bp-label">Penumpang</span>
+              <strong>Bapak Budi Santoso</strong>
+            </div>
+
+            <div className="lp-fields">
+              <div>
+                <span className="bp-label">Tanggal</span>
+                <strong>12 Desember 2026</strong>
+              </div>
+              <div>
+                <span className="bp-label">Gerbang</span>
+                <strong>Balai Kartini</strong>
+              </div>
+              <div>
+                <span className="bp-label">Acara</span>
+                <strong>Akad &amp; Resepsi</strong>
+              </div>
+              <div>
+                <span className="bp-label">Kursi</span>
+                <strong>2 orang</strong>
+              </div>
+            </div>
+
+            <div className="lp-stub">
+              <span className="bp-label">Undangan pernikahan</span>
+              <Link href="/demo-undangan/budi-santoso" className="bp-button">
+                Buka undangan
+              </Link>
+              <p className="lp-stub-note">Data ilustrasi · demo Rangga &amp; Ayu</p>
+            </div>
+          </article>
         </section>
 
-        <section id="cara-kerja" className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
-          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-            <h2 className="text-4xl leading-[1.05] tracking-[-0.02em] lg:text-5xl" style={displayFont}>
-              Dari draf ke tamu.
-            </h2>
+        <section id="fitur" className="lp-section lp-wrap">
+          <h2>Semua yang dibutuhkan, tanpa menu yang membingungkan.</h2>
 
-            <ol className="grid gap-8 sm:grid-cols-3">
-              {steps.map((step, index) => (
-                <li key={step.title} className="border-t border-[#cfc0aa] pt-5">
-                  <span className="text-[11px] uppercase tracking-[0.26em] text-[#7d5428]">
-                    Langkah {index + 1}
-                  </span>
-                  <h3 className="mt-3 text-xl" style={displayFont}>
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#5f5144]">
-                    {step.body}
-                  </p>
-                </li>
-              ))}
-            </ol>
+          <div className="lp-features">
+            {features.map((feature) => (
+              <article className="lp-feature" key={feature.code}>
+                <span className="bp-label">{feature.code}</span>
+                <div>
+                  <h3>{feature.title}</h3>
+                  <p>{feature.body}</p>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-6 pb-20 lg:pb-28">
-          <div className="rounded-[24px] border border-[#d9cdbb] bg-[#fffdf9] p-8 lg:flex lg:items-end lg:justify-between lg:gap-12 lg:p-12">
+        <section id="cara-kerja" className="lp-section lp-wrap">
+          <h2>Dari draf ke tamu.</h2>
+
+          <ol className="lp-steps">
+            {steps.map((step, index) => (
+              <li className="lp-step" key={step.title}>
+                <span className="bp-label bp-label--light">Langkah {index + 1}</span>
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="lp-close lp-wrap">
+          <div className="lp-close-card">
             <div>
-              <h2 className="max-w-[16ch] text-4xl leading-[1.05] tracking-[-0.02em] lg:text-5xl" style={displayFont}>
-                Mulai dari satu undangan.
-              </h2>
-              <p className="mt-4 max-w-[48ch] text-sm leading-relaxed text-[#5f5144]">
+              <h2>Mulai dari satu undangan.</h2>
+              <p>
                 Buat draf, atur tamu, lalu bagikan. Halaman contoh sudah bisa
                 dibuka sekarang.
               </p>
             </div>
-            <div className="mt-7 lg:mt-0">
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/register"
-                  className={`inline-flex items-center justify-center rounded-full bg-[#241c14] px-6 py-3.5 text-sm font-medium text-[#f6f1e8] transition hover:bg-[#3a2d20] active:translate-y-px ${focusRing}`}
-                >
+            <div>
+              <div className="lp-close-actions">
+                <Link href="/register" className="bp-button bp-button--light">
                   Buat undangan
                 </Link>
-                <Link
-                  href="/demo-undangan/budi-santoso"
-                  className={`inline-flex items-center justify-center rounded-full border border-[#cfc0aa] px-6 py-3.5 text-sm font-medium text-[#241c14] transition hover:border-[#241c14] active:translate-y-px ${focusRing}`}
-                >
+                <Link href="/demo-undangan/budi-santoso" className="bp-button">
                   Lihat contoh
                 </Link>
               </div>
-              <p className="mt-3 text-xs text-[#7a6c5c]">
+              <p className="lp-close-note">
                 Sudah punya akun?{" "}
-                <Link href="/login" className={`font-medium text-[#241c14] underline underline-offset-4 ${focusRing}`}>
+                <Link href="/login" style={{ textDecoration: "underline" }}>
                   Masuk dashboard
                 </Link>
               </p>
@@ -241,26 +208,14 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-[#ded3c2]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-8 text-sm text-[#7a6c5c] sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            <span className="text-lg text-[#241c14]" style={displayFont}>
-              Undangan
-            </span>{" "}
-            digital
-          </p>
-          <nav className="flex flex-wrap gap-4 sm:gap-6">
-            <Link href="/demo-undangan/budi-santoso" className={`hover:text-[#241c14] ${focusRing}`}>
-              Contoh undangan
-            </Link>
-            <Link href="/register" className={`hover:text-[#241c14] ${focusRing}`}>
-              Buat undangan
-            </Link>
-            <Link href="/login" className={`hover:text-[#241c14] ${focusRing}`}>
-              Masuk
-            </Link>
+      <footer className="lp-footer">
+        <div className="lp-footer-inner lp-wrap">
+          <p>Undangan Digital · 2026</p>
+          <nav aria-label="Navigasi footer">
+            <Link href="/demo-undangan/budi-santoso">Contoh undangan</Link>
+            <Link href="/register">Buat undangan</Link>
+            <Link href="/login">Masuk</Link>
           </nav>
-          <p>{new Date().getFullYear()}</p>
         </div>
       </footer>
     </div>

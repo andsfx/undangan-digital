@@ -1,9 +1,19 @@
+import Link from "next/link";
+import "./auth.css";
+
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900">
-      <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-5 py-12">
-        {children}
-      </main>
+    <div className="auth-surface">
+      <div className="auth-wrap">
+        <Link href="/" className="auth-brand" aria-label="Undangan Digital, beranda">
+          Undangan<span>.</span>
+        </Link>
+        <main className="auth-panel">{children}</main>
+        <p className="auth-footer">
+          Undangan pribadi, RSVP per acara.{" "}
+          <Link href="/demo-undangan/budi-santoso">Lihat contoh</Link>
+        </p>
+      </div>
     </div>
   );
 }

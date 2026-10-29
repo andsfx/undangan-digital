@@ -1,41 +1,42 @@
 import Link from "next/link";
-import { Cormorant_Garamond } from "next/font/google";
 import { signOut } from "@/lib/auth/actions";
 import { requireUser } from "@/lib/dashboard/guard";
-
-const previewDisplay = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-cormorant",
-  display: "swap",
-});
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser("/dashboard");
 
   return (
-    <div className={`${previewDisplay.variable} min-h-screen bg-neutral-50 text-neutral-900`}>
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 py-3">
-          <nav aria-label="Navigasi dashboard" className="flex items-center gap-4">
-            <Link href="/dashboard" className="font-semibold tracking-tight">
-              Undangan Saya
+    <div className="owner-surface min-h-screen">
+      <header className="border-b border-[var(--bp-line)] bg-[var(--bp-paper-bright)]">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-3">
+          <nav aria-label="Navigasi dashboard" className="flex min-w-0 items-center gap-5">
+            <Link
+              href="/dashboard"
+              className="inline-flex min-h-11 shrink-0 items-center font-[family-name:var(--font-display)] text-2xl leading-none tracking-[-0.02em]"
+            >
+              Undangan<span className="text-[var(--bp-teal)]">.</span>
+            </Link>
+            <Link
+              href="/dashboard"
+              className="hidden min-h-11 items-center text-sm font-medium text-[var(--bp-muted)] underline-offset-4 hover:text-[var(--bp-ink)] hover:underline sm:inline-flex"
+            >
+              Undangan saya
             </Link>
             <Link
               href="/dashboard/vendors"
-              className="py-1 text-sm font-medium text-neutral-600 underline underline-offset-4 hover:text-neutral-900"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-muted)] underline-offset-4 hover:text-[var(--bp-ink)] hover:underline"
             >
               Vendor
             </Link>
           </nav>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="hidden max-w-[16rem] truncate text-neutral-500 sm:inline">
+          <div className="flex min-w-0 items-center gap-3 text-sm">
+            <span className="hidden max-w-[16rem] truncate text-[var(--bp-muted)] sm:inline">
               {user.email}
             </span>
             <form action={signOut}>
               <button
                 type="submit"
-                className="rounded-lg border border-neutral-300 px-3 py-1.5 font-medium text-neutral-700 transition hover:bg-neutral-100"
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--bp-line-strong)] px-4 font-medium text-[var(--bp-ink)] transition hover:border-[var(--bp-ink)] hover:bg-[var(--bp-stub)]"
               >
                 Keluar
               </button>
@@ -43,7 +44,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-4xl px-5 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-5xl px-5 py-8">{children}</main>
     </div>
   );
 }

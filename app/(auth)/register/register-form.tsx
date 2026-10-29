@@ -24,11 +24,11 @@ export function RegisterForm({ next }: { next: string }) {
         autoComplete="new-password"
         minLength={8}
       />
-      <p className="text-xs text-neutral-500">Password minimal 8 karakter.</p>
+      <p className="text-xs text-[var(--bp-muted)]">Password minimal 8 karakter.</p>
       <SubmitButton pending={pending}>Daftar</SubmitButton>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-[var(--bp-muted)]">
         Sudah punya akun?{" "}
-        <Link href="/login" className="underline underline-offset-4 hover:text-neutral-900">
+        <Link href="/login" className="auth-link">
           Masuk
         </Link>
       </p>

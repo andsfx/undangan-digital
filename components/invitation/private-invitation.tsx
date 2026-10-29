@@ -10,7 +10,6 @@ export function PrivateInvitation({ slug }: { slug: string }) {
     <InvitationTheme tokens={designTokensSchema.parse({})}>
       <main className="inv-private">
         <div className="inv-private__card">
-          <p className="inv-eyebrow">Undangan privat</p>
           <h1 className="inv-private__title">Undangan ini bersifat privat</h1>
           <p className="inv-private__text">
             Tautan yang Anda buka tidak dikenali. Mohon gunakan tautan yang dikirim langsung oleh

@@ -45,12 +45,12 @@ export function formatCoverDate(iso: string): string {
   const parts = new Intl.DateTimeFormat("id-ID", {
     timeZone: JAKARTA,
     day: "2-digit",
-    month: "2-digit",
+    month: "long",
     year: "numeric",
   }).formatToParts(date);
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("day")} · ${get("month")} · ${get("year")}`;
+  return `${get("day")} ${get("month")} ${get("year")}`;
 }
 
 export function eventKindLabel(kind: "akad" | "resepsi" | "lainnya"): string {

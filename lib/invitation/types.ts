@@ -8,15 +8,15 @@ import type { GuestTitle } from "./guest-name";
  */
 export const defaultDesignTokens = {
   colors: {
-    bg: "#f6f1e8",
-    surface: "#fffdf9",
-    text: "#241c14",
-    muted: "#7a6c5c",
-    accent: "#9a6b3f",
+    bg: "#f8f2e7",
+    surface: "#fffdf8",
+    text: "#14231f",
+    muted: "#53615a",
+    accent: "#1f5f58",
   },
   fonts: {
-    display: "Cormorant Garamond",
-    body: "Inter",
+    display: "Bodoni Moda",
+    body: "Public Sans",
   },
   scale: {
     small: "0.875rem",

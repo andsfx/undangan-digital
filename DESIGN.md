@@ -1,0 +1,227 @@
+---
+name: Undangan Digital
+description: A wedding invitation that arrives as one personal boarding pass per guest.
+colors:
+  deep-field: "#0b2b2b"
+  deep-panel: "#103a39"
+  stamp-teal: "#1f5f58"
+  stamp-teal-deep: "#174a45"
+  paper: "#f8f2e7"
+  paper-bright: "#fffdf8"
+  stub: "#efe6d6"
+  ink: "#14231f"
+  muted: "#53615a"
+  rule: "#d7ccba"
+  rule-strong: "#b7aa95"
+  sage: "#b9d3c6"
+  error: "#b3261e"
+typography:
+  display:
+    fontFamily: "Bodoni Moda, Georgia, serif"
+    fontSize: "clamp(3.5rem, 7vw, 6rem)"
+    fontWeight: 400
+    lineHeight: 0.92
+    letterSpacing: "-0.04em"
+  body:
+    fontFamily: "Public Sans, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.6
+    letterSpacing: "normal"
+  label:
+    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
+    fontSize: "0.6875rem"
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: "0.13em"
+rounded:
+  sm: "8px"
+  md: "14px"
+  lg: "16px"
+  pill: "999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "32px"
+  touch: "44px"
+components:
+  button-primary:
+    backgroundColor: "{colors.stamp-teal}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.pill}"
+    padding: "0 18px"
+    height: "44px"
+  button-primary-hover:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+  button-ghost:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 18px"
+    height: "44px"
+  field:
+    backgroundColor: "{colors.paper-bright}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "10px 12px"
+    height: "44px"
+  ticket:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "16px 20px"
+    width: "430px"
+  ticket-stub:
+    backgroundColor: "{colors.stub}"
+    textColor: "{colors.ink}"
+    padding: "16px 20px"
+  manifest:
+    backgroundColor: "{colors.paper-bright}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "32px"
+---
+
+# Design System: Undangan Digital
+
+## Overview
+
+**Creative North Star: "The Personal Boarding Pass"**
+
+Undangan Digital treats a wedding invitation as a travel document for one guest, not a decorated greeting card. The couple issues a ticket; the guest recognises their own name, the date, and the way in; the owner reads the same data as a manifest. The interface borrows the physical grammar of a boarding pass — a paper field, a perforated stub, punched notches, a dotted route, and mono data labels — without borrowing airline branding, flight numbers, QR check-in, or invented seat classes.
+
+The system is calm and exact. Deep teal is the room; warm paper is the object; the only saturated mark is the action. Owner surfaces are working documents: they use the same paper, rules, and mono labels as the guest ticket, but they never become a marketing page. Bodoni Moda gives the couple's names and section titles a engraved, intimate voice; Public Sans keeps controls and reading text plain; IBM Plex Mono is reserved for data, codes, and labels.
+
+**Key Characteristics:**
+- A paper ticket on a deep teal field, with a perforated stub and notch punches.
+- One action per ticket, stated on the stub.
+- Data is labelled in mono; names and section titles are set in Bodoni.
+- Owner surfaces read as one manifest, built from rules and bands rather than card grids.
+- Synthetic demo data is labelled as illustrative; no fake proof, prices, or testimonials.
+
+## Colors
+
+The palette is a physical scene: a dark travel hall, a warm paper document, and one teal stamp.
+
+### Primary
+- **Deep Field** (#0b2b2b): the landing and invitation field; the ground the ticket sits on.
+- **Deep Panel** (#103a39): the second teal plane used for the landing close card.
+
+### Secondary
+- **Stamp Teal** (#1f5f58): primary buttons, active states, status marks, and the single action on a ticket. Its deep variant (#174a45) is available for pressed states.
+
+### Tertiary
+- **Sage** (#b9d3c6): focus rings and quiet contrast text on deep teal; italic emphasis inside the display line.
+- **Paper** (#f8f2e7): the ticket body and the invitation sheet.
+- **Stub** (#efe6d6): the tear-off stub and tinted disclosure surfaces.
+
+### Neutral
+- **Ink** (#14231f): primary text on paper and the deep-button ground.
+- **Muted** (#53615a): labels, secondary copy, and field hints on paper.
+- **Rule** (#d7ccba): hairlines and dividers on paper.
+- **Rule Strong** (#b7aa95): input strokes and ghost-button borders.
+- **Paper Bright** (#fffdf8): the lightest document surface, used for owner panels and inputs.
+- **Error** (#b3261e): form error borders and the tinted error field; error copy stays in Ink so it reads on every theme.
+
+### Named Rules
+**The One Stamp Rule.** Teal is an action and status colour, not a decorative wash. It covers the primary button, the active tab, and the status pill; it does not tint whole cards.
+
+**The Paper Rule.** Every surface that carries reading content is paper or paper-bright. Deep teal belongs to the field around the document, not behind long text.
+
+## Typography
+
+**Display Font:** Bodoni Moda (with Georgia, Times New Roman, serif)
+**Body Font:** Public Sans (with system-ui, -apple-system, Segoe UI, sans-serif)
+**Label/Mono Font:** IBM Plex Mono (with ui-monospace, SFMono-Regular, Consolas, monospace)
+
+**Character:** Bodoni's high contrast makes the couple's names feel engraved on a ticket; Public Sans keeps the practical copy quiet; Plex Mono turns dates, codes, section labels, and counts into data a reader can scan.
+
+### Hierarchy
+- **Display** (400, clamp(3.5rem, 7vw, 6rem), 0.92, -0.04em): the landing headline only.
+- **Headline** (400, clamp(2.4rem, 4.6vw, 4rem), 0.98, -0.035em): landing section titles.
+- **Title** (400, clamp(1.85rem, 4.4vw, 2.6rem), 1, -0.03em): invitation section titles and owner manifest titles.
+- **Body** (400, 1rem, 1.6): invitation reading copy, owner descriptions, and form help. Keep prose measures around 42–60ch.
+- **Label** (400, 0.6875rem, 1.5, 0.13em, uppercase): ticket fields, section metadata, codes, status badges, and table headers.
+
+### Named Rules
+**The Data-Only Mono Rule.** IBM Plex Mono appears only where the content is data or a label. Never set a paragraph or a button label in mono for atmosphere.
+
+**The No-Kicker Rule.** Section labels are inline metadata inside a ticket or a band. Do not place a small uppercase kicker above a display heading.
+
+## Layout
+
+The landing uses a 76rem wrapper, a 0.9fr / 0.72fr hero split, and a 27rem ticket that sits at the right on desktop and stacks beneath the copy below 900px. The invitation gives the opened document a 760px sheet with 24px top and 32px bottom margins on deep teal; below 720px it becomes a full-bleed sheet. Owner surfaces use a 64rem wrapper with a 16–32px inset; the manifest is one bordered document with internal bands.
+
+Spacing follows an 8px rhythm with 16px and 32px steps. Touch controls are 44px high. The landing and invitation use generous vertical space — sections at roughly 2.4–3.6rem vertical padding — while owner tables stay dense.
+
+On mobile, the landing header keeps only the wordmark and "Buat undangan"; the hero facts become a vertical list; the ticket remains full width. The owner tab strip becomes horizontally scrollable and auto-centres the active tab. The guest invitation ticket keeps its 358px paper width inside a deep field.
+
+## Elevation & Depth
+
+Depth is physical, not ambient. The ticket is the only lifted object: a single offset shadow (`0 30px 70px -36px rgba(4,18,18,0.68)`) makes it sit above the field. The landing close card is tonal, not lifted. Owner panels and form surfaces use a 1px rule and no shadow; the manifest is a sheet, not a stack of cards.
+
+### Shadow Vocabulary
+- **ticket-lift** (`0 30px 70px -36px rgba(4, 18, 18, 0.68)`): the cover ticket, landing ticket, private-invitation card, and social ticket.
+- **none**: owner panels, invitation sections, inputs, and tab strips.
+
+**The One Lift Rule.** If a surface is not the ticket itself, it does not get a drop shadow. Use a rule, a band, or a tonal shift instead.
+
+## Shapes
+
+Tickets have 16px corners on desktop and 14px on small screens. Inputs and small surfaces use 8px. Actions, status pills, and filter chips are full pills (999px). The perforation is a 1px dashed rule with two punched circles cut into the edge of the stub. The route line is a 1px dotted rule with an italic ampersand sitting on a paper-coloured gap.
+
+Borders are 1px rules, never a border plus a shadow on the same surface. Radii stay in the 8–16px range except for pill controls. There are no geometric masks or decorative clip paths.
+
+## Components
+
+### Buttons
+- **Shape:** full pill (999px), 44px minimum height.
+- **Primary:** Stamp Teal ground with Paper text; 18px horizontal padding; 13px Public Sans semibold.
+- **Hover / Focus:** primary darkens to Ink; focus is a 2px teal outline with 3px offset on paper, sage on deep teal.
+- **Ghost:** transparent ground, Rule Strong stroke, Ink text; hover keeps the transparent ground and strengthens the stroke.
+- **Disabled:** 55% opacity, not-allowed cursor.
+
+### Chips
+- **Style:** 44px pill with a 1px rule stroke and Ink text; selected state uses the invitation's accent as ground with the surface colour as text.
+- **Use:** RSVP presence choices, owner filter chips, and status marks. Chips never carry an icon plus a label in a decorative tile.
+
+### Tickets
+- **Cover ticket:** 430px paper card on the deep field: mono header, two-name route with a dotted connector, guest block, two data fields, and a stub with the sole "Buka Undangan" action. A very large, low-opacity date sits at the bottom edge of the desktop field; it is hidden on mobile.
+- **Opened document:** the same paper logic becomes a 760px sheet with a mono document head and section bands separated by hairlines.
+- **Notches:** two 16px circles punched into the dashed stub edge; the field colour shows through.
+
+### Cards / Containers
+- **Manifest:** a single paper-bright panel with a header, a three-cell summary band, a next-action band, and an events band. Internal rules replace nested cards.
+- **Invitation sections:** flat bands separated by a 1px rule; no card, no shadow, no decorative border-left.
+- **Owner manager lists:** rows separated by 1px rules; status is a pill; actions sit at the row edge.
+
+### Inputs / Fields
+- **Style:** Paper Bright ground, 1px Rule Strong stroke, 8px corners, 44px minimum height, 14px Public Sans.
+- **Focus:** 2px teal outline with a 1px offset; the border becomes teal.
+- **Error / Disabled:** inline error text in red-700 on light surfaces; read-only fields use the Stub ground and Muted text.
+
+### Navigation
+- **Landing:** mono uppercase links on deep teal; the "Buat undangan" link is a pill outline. The header collapses to the wordmark and the pill below 620px.
+- **Owner header:** wordmark in Bodoni, "Undangan saya" and "Vendor" in Public Sans, 44px hit areas; sign-out is a ghost pill.
+- **Invitation tabs:** horizontally scrollable strip with mono group labels on desktop (hidden on mobile), active tab as a teal pill; the active tab is scrolled into view.
+- **Invitation jump:** a fixed teal RSVP pill at the lower-right after the cover opens; 44px high.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep the ticket as the only lifted object and use one 16px paper card per ticket.
+- **Do** set names and section titles in Bodoni Moda; set data and labels in IBM Plex Mono.
+- **Do** use 44px targets for every button, input, tab, and chip on touch surfaces.
+- **Do** label illustrative demo data and synthetic ticket values.
+- **Do** keep owner surfaces operational: one manifest, clear status, one next action.
+- **Do** preserve keyboard focus, native dialog labels, and the guest's one-link path.
+
+### Don't:
+- **Don't** use airline logos, flight numbers, QR check-in, seat numbers, or fake classes; the ticket is a wedding document.
+- **Don't** use a kicker or eyebrow above a display heading; labels belong inside the ticket data.
+- **Don't** decorate owner surfaces with gradient text, glass, nested cards, or a hero metric panel.
+- **Don't** use IBM Plex Mono for paragraphs or button labels.
+- **Don't** use a 1px border and a wide shadow on the same surface.
+- **Don't** invent testimonials, prices, attendance numbers, or vendor proof.

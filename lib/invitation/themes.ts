@@ -1,6 +1,6 @@
 /**
  * Preset warna tema undangan (kode, bukan tabel). Font tidak diubah di sini:
- * hanya Cormorant Garamond + Inter yang dibundel `components/invitation/theme.tsx`.
+ * hanya Bodoni Moda + Public Sans yang dibundel `components/invitation/theme.tsx`.
  */
 export interface ThemeColors {
   bg: string;
@@ -19,32 +19,32 @@ export interface ThemePreset {
 export const THEME_PRESETS = [
   {
     key: "editorial-ivory",
-    label: "Editorial Ivory",
+    label: "Paper Teal",
     colors: {
-      bg: "#f6f1e8",
-      surface: "#fffdf9",
-      text: "#241c14",
-      muted: "#7a6c5c",
-      accent: "#9a6b3f",
+      bg: "#f8f2e7",
+      surface: "#fffdf8",
+      text: "#14231f",
+      muted: "#53615a",
+      accent: "#1f5f58",
     },
   },
   {
     key: "forest-sage",
-    label: "Forest Sage",
+    label: "Deep Teal",
     colors: {
-      bg: "#eef2ea",
-      surface: "#fbfdf8",
-      text: "#1f2a22",
-      muted: "#5b6b5e",
-      accent: "#3f6b4f",
+      bg: "#0b2b2b",
+      surface: "#103a39",
+      text: "#f8f2e7",
+      muted: "#b9d3c6",
+      accent: "#b9d3c6",
     },
   },
   {
     key: "terracotta-sunset",
-    label: "Terracotta Sunset",
+    label: "Stub Sand",
     colors: {
-      bg: "#fbf0e6",
-      surface: "#fffaf4",
+      bg: "#efe6d6",
+      surface: "#fffdf8",
       text: "#2e1d15",
       muted: "#6f5142",
       accent: "#a8481f",
@@ -52,7 +52,7 @@ export const THEME_PRESETS = [
   },
   {
     key: "midnight-ink",
-    label: "Midnight Ink",
+    label: "Midnight",
     colors: {
       bg: "#101418",
       surface: "#171d23",

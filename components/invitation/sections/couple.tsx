@@ -23,7 +23,7 @@ function PersonCard({ person }: { person: Person }) {
         {initials(person.fullName ?? person.nickname)}
       </div>
       <p className="inv-person__role">{person.role}</p>
-      <h2 className="inv-person__name">{person.fullName ?? person.nickname}</h2>
+      <h3 className="inv-person__name">{person.fullName ?? person.nickname}</h3>
       {person.fullName && person.fullName !== person.nickname ? (
         <p className="inv-person__nickname">“{person.nickname}”</p>
       ) : null}
@@ -48,7 +48,7 @@ export function CoupleSection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-couple" id="couple">
-      <p className="inv-eyebrow">Kami yang berbahagia</p>
+      <h2 className="inv-section__title">Kami yang berbahagia</h2>
       <div className="inv-couple__grid">
         <PersonCard person={groom} />
         <p className="inv-couple__join" aria-hidden="true">

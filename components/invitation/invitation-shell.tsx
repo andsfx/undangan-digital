@@ -89,6 +89,10 @@ export function InvitationShell({
         <CoverGate {...cover} musicEnabled={musicEnabled} onOpen={handleOpen} />
       ) : null}
       <main className="inv-main" id="undangan" ref={mainRef} inert={!opened}>
+        <div className="inv-document-head">
+          <span className="inv-label">Undangan pernikahan</span>
+          <span className="inv-label">{cover.dateLabel}</span>
+        </div>
         {children}
       </main>
       <p className="inv-visually-hidden" role="status" aria-live="polite">

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 const TAB_GROUPS = [
   {
@@ -17,6 +18,7 @@ const TAB_GROUPS = [
     tabs: [
       { segment: "/guests", label: "Tamu" },
       { segment: "/rsvp", label: "RSVP" },
+      { segment: "/wishes", label: "Ucapan" },
     ],
   },
   {
@@ -31,26 +33,35 @@ const TAB_GROUPS = [
 
 export function InvitationTabs({ invitationId }: { invitationId: string }) {
   const pathname = usePathname();
+  const navRef = useRef<HTMLDivElement | null>(null);
   const base = `/dashboard/${invitationId}`;
 
+  useEffect(() => {
+    const active = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    active?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [pathname]);
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <Link
         href="/dashboard"
-        className="inline-flex items-center gap-1 text-sm font-medium text-neutral-700 underline underline-offset-4 hover:text-neutral-900"
+        className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-muted)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
       >
-        <span aria-hidden="true">←</span> Semua undangan
+        Semua undangan
       </Link>
-      <nav aria-label="Navigasi undangan" className="-mx-1 overflow-x-auto px-1 pb-1">
-        <div className="flex min-w-max items-center gap-2 text-sm">
+      <nav aria-label="Navigasi undangan" className="-mx-1 overflow-x-auto px-1">
+        <div
+          ref={navRef}
+          className="flex min-w-max items-stretch border-y border-[var(--bp-line)] text-sm"
+        >
           {TAB_GROUPS.map((group) => (
             <div
               key={group.label}
               role="group"
               aria-label={group.label}
-              className="flex items-center gap-1"
+              className="flex items-center gap-0 border-r border-[var(--bp-line)] px-2 last:border-r-0"
             >
-              <span className="px-1 text-[11px] font-medium uppercase tracking-wide text-neutral-600">
+              <span className="hidden px-2 py-1 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.12em] text-[var(--bp-muted)] sm:inline">
                 {group.label}
               </span>
               {group.tabs.map((tab) => {
@@ -60,7 +71,7 @@ export function InvitationTabs({ invitationId }: { invitationId: string }) {
                     <span
                       key={tab.label}
                       aria-current="page"
-                      className="rounded-lg bg-neutral-900 px-2 py-1 font-medium text-white"
+                      className="inline-flex min-h-11 items-center rounded-full bg-[var(--bp-teal)] px-3 font-medium text-[var(--bp-paper)]"
                     >
                       {tab.label}
                     </span>
@@ -70,7 +81,7 @@ export function InvitationTabs({ invitationId }: { invitationId: string }) {
                   <Link
                     key={tab.label}
                     href={href}
-                    className="rounded-lg px-2 py-1 text-neutral-700 transition hover:bg-neutral-100 hover:text-neutral-900"
+                    className="inline-flex min-h-11 items-center rounded-full px-3 text-[var(--bp-muted)] transition hover:bg-[var(--bp-stub)] hover:text-[var(--bp-ink)]"
                   >
                     {tab.label}
                   </Link>

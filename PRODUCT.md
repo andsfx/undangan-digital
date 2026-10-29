@@ -53,7 +53,7 @@ Privacy and a personal link per guest are defaults, not premium features. Guests
 ## Brand Commitments
 
 - Working product name: **Undangan Digital**. Final product name and custom domain remain open.
-- Confirmed visual direction from the original brief: editorial elegance with a cinematic scroll on the invitation; design values live in tokens, not hardcoded per page.
+- Confirmed visual direction for the 2026 whole-product redesign: **Boarding Pass** — one personal ticket per guest, a deep teal field, a warm paper ticket with a perforated stub, mono data labels, and a manifest on owner surfaces. The original editorial elegance remains the invitation's manner, not the surface structure. Design values live in tokens, not hardcoded per page.
 - The 2026 whole-product redesign is explicitly allowed to be more expressive than the earlier neutral dashboard. Task clarity and operational speed still outrank decoration on owner surfaces.
 - The invitation is intimate and paper-like; the owner product is a working tool. They may share a family of type, colour, and material, but the dashboard must not become a marketing page.
 - Voice: calm, specific, honest about consequences. Copy names what happened and what to do next; no hype, invented proof, or fake urgency.
