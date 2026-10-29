@@ -138,6 +138,8 @@ The palette is a physical scene: a dark travel hall, a warm paper document, and 
 
 **Character:** Bodoni's high contrast makes the couple's names feel engraved on a ticket; Public Sans keeps the practical copy quiet; Plex Mono turns dates, codes, section labels, and counts into data a reader can scan.
 
+Bodoni Moda and IBM Plex Mono are self-hosted through `next/font` for the app. The OG image route uses two Latin subsets generated from Google Fonts under the SIL Open Font License: `public/fonts/BodoniModa-Regular.ttf` (26 KB) and `public/fonts/IBMPlexMono-Regular.ttf` (23 KB), with licenses beside them. These are the only raster-facing font assets.
+
 ### Hierarchy
 - **Display** (400, clamp(3.5rem, 7vw, 6rem), 0.92, -0.04em): the landing headline only.
 - **Headline** (400, clamp(2.4rem, 4.6vw, 4rem), 0.98, -0.035em): landing section titles.

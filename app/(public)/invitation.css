@@ -1211,6 +1211,7 @@
   .inv-main {
     width: 100%;
     margin: 0;
+    padding-bottom: 4rem;
     border-radius: 0;
     box-shadow: none;
   }

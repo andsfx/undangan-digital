@@ -199,7 +199,10 @@ export default function Home() {
               </div>
               <p className="lp-close-note">
                 Sudah punya akun?{" "}
-                <Link href="/login" style={{ textDecoration: "underline" }}>
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-11 items-center underline"
+                >
                   Masuk dashboard
                 </Link>
               </p>

@@ -1,8 +1,18 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { formatEventDay, formatCoverDate } from "@/lib/invitation/format";
 import { loadInvitation } from "@/lib/invitation/load";
 
+export const runtime = "nodejs";
 export const alt = "Undangan pernikahan";
+
+const displayFont = readFile(
+  join(process.cwd(), "public/fonts/BodoniModa-Regular.ttf"),
+);
+const monoFont = readFile(
+  join(process.cwd(), "public/fonts/IBMPlexMono-Regular.ttf"),
+);
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -71,7 +81,7 @@ export default async function OpengraphImage({
               padding: "22px 32px",
               borderBottom: "1px solid #d7ccba",
               color: "#53615a",
-              fontFamily: "monospace",
+              fontFamily: "IBM Plex Mono",
               fontSize: "17px",
               letterSpacing: "3px",
               textTransform: "uppercase",
@@ -85,7 +95,7 @@ export default async function OpengraphImage({
             <div
               style={{
                 display: "flex",
-                fontFamily: "Georgia, serif",
+                fontFamily: "Bodoni Moda",
                 fontSize: couple.length > 22 ? "64px" : "82px",
                 lineHeight: 1,
                 letterSpacing: "-0.03em",
@@ -99,7 +109,7 @@ export default async function OpengraphImage({
                 display: "flex",
                 marginTop: "18px",
                 color: "#53615a",
-                fontFamily: "monospace",
+                fontFamily: "IBM Plex Mono",
                 fontSize: "18px",
                 letterSpacing: "2px",
                 textTransform: "uppercase",
@@ -117,7 +127,7 @@ export default async function OpengraphImage({
               padding: "20px 0 26px",
               borderTop: "1px dashed #87948c",
               color: "#53615a",
-              fontFamily: "monospace",
+              fontFamily: "IBM Plex Mono",
               fontSize: "16px",
               letterSpacing: "2px",
               textTransform: "uppercase",
@@ -129,6 +139,22 @@ export default async function OpengraphImage({
         </div>
       </div>
     ),
-    size,
+    {
+      ...size,
+      fonts: [
+        {
+          name: "Bodoni Moda",
+          data: await displayFont,
+          style: "normal",
+          weight: 400,
+        },
+        {
+          name: "IBM Plex Mono",
+          data: await monoFont,
+          style: "normal",
+          weight: 400,
+        },
+      ],
+    },
   );
 }
