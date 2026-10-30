@@ -1,8 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { accentAlpha, accentGround } from "@/lib/invitation/contrast";
 import { formatEventDay, formatCoverDate } from "@/lib/invitation/format";
 import { loadInvitation } from "@/lib/invitation/load";
+import { defaultDesignTokens } from "@/lib/invitation/types";
 
 export const runtime = "nodejs";
 export const alt = "Undangan pernikahan";
@@ -24,6 +26,13 @@ export default async function OpengraphImage({
   const { invitation } = await params;
   const data = await loadInvitation(invitation);
 
+  // Kartu bagikan mengikuti palet undangan itu sendiri; undangan tak dikenal
+  // jatuh ke token bawaan (preset Paper Teal), bukan warna lama.
+  const palette = (data?.settings.designTokens ?? defaultDesignTokens).colors;
+  const fieldGround = accentGround(palette);
+  const hairline = accentAlpha(palette, 0.12);
+  const perforation = accentAlpha(palette, 0.5);
+
   const couple = data ? `${data.groomNickname} & ${data.brideNickname}` : "Undangan Pernikahan";
   const date = data?.events[0]
     ? formatEventDay(data.events[0].startsAt)
@@ -40,8 +49,8 @@ export default async function OpengraphImage({
           width: "100%",
           height: "100%",
           padding: "56px",
-          background: "linear-gradient(135deg, #1f5f58 0%, #0b2b2b 62%)",
-          color: "#f8f2e7",
+          background: `linear-gradient(135deg, ${palette.accent} 0%, ${fieldGround} 62%)`,
+          color: palette.surface,
         }}
       >
         {data?.coverUrl ? (
@@ -69,8 +78,8 @@ export default async function OpengraphImage({
             width: "820px",
             overflow: "hidden",
             borderRadius: "16px",
-            background: "#f8f2e7",
-            color: "#14231f",
+            background: palette.surface,
+            color: palette.text,
             boxShadow: "0 36px 90px rgba(0, 0, 0, 0.42)",
           }}
         >
@@ -79,8 +88,8 @@ export default async function OpengraphImage({
               display: "flex",
               justifyContent: "space-between",
               padding: "22px 32px",
-              borderBottom: "1px solid #d7ccba",
-              color: "#53615a",
+              borderBottom: `1px solid ${hairline}`,
+              color: palette.muted,
               fontFamily: "IBM Plex Mono",
               fontSize: "17px",
               letterSpacing: "3px",
@@ -108,7 +117,7 @@ export default async function OpengraphImage({
               style={{
                 display: "flex",
                 marginTop: "18px",
-                color: "#53615a",
+                color: palette.muted,
                 fontFamily: "IBM Plex Mono",
                 fontSize: "18px",
                 letterSpacing: "2px",
@@ -125,8 +134,8 @@ export default async function OpengraphImage({
               justifyContent: "space-between",
               margin: "0 32px",
               padding: "20px 0 26px",
-              borderTop: "1px dashed #87948c",
-              color: "#53615a",
+              borderTop: `1px dashed ${perforation}`,
+              color: palette.muted,
               fontFamily: "IBM Plex Mono",
               fontSize: "16px",
               letterSpacing: "2px",

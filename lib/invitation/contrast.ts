@@ -77,6 +77,27 @@ export function themeShell(themeKey: string, colors: ThemeColors): string {
 }
 
 /**
+ * Seberapa jauh accent-fill digelapkan untuk bidang gelap (papan keberangkatan
+ * dan sampul tanpa foto). Nilai ini dipakai dua kali: `color-mix(… #000 29.5%)`
+ * di `app/(public)/invitation.css` (`.inv-board__panel`, `.inv-cover`,
+ * `.inv-cover__wash`) dan `accentGround()` di sini. Ubah keduanya bersamaan.
+ */
+export const ACCENT_GROUND_DARKEN = 0.295;
+
+/** Padanan JS dari `color-mix(in srgb, var(--c-accent-fill), #000 29.5%)`. */
+export function accentGround(colors: ThemeColors): string {
+  return mixHex(accentFillColor(colors), "#000000", ACCENT_GROUND_DARKEN);
+}
+
+/** Accent dengan alpha, mis. garis rambut 12% atau perforasi putus-putus 50%. */
+export function accentAlpha(colors: ThemeColors, alpha: number): string {
+  const rgb = parseHex(colors.accent);
+  if (!rgb) return colors.accent;
+  const rounded = Math.round(Math.min(1, Math.max(0, alpha)) * 1000) / 1000;
+  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${rounded})`;
+}
+
+/**
  * Accent used as small text must meet 4.5:1 on both grounds. Legacy rows can
  * still hold a failing accent; fall back to the body ink at render time so
  * existing invitations stay readable without mutating their stored theme.
