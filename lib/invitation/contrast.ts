@@ -1,4 +1,4 @@
-import type { ThemeColors } from "./themes";
+import { THEME_SHELL, type ThemeColors, type ThemeKey } from "./themes";
 
 export const MIN_TEXT_CONTRAST = 4.5;
 const MIN_FIELD_BORDER_CONTRAST = 3;
@@ -66,6 +66,14 @@ function mixHex(from: string, to: string, weight: number): string {
     Math.round(channel * (1 - amount) + toRgb[index] * amount),
   );
   return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * Ground behind the invitation column on desktop. Preset klon boarding-pass
+ * menyimpan warna gutter terukurnya; preset lain menurunkan `bg` ke `text`.
+ */
+export function themeShell(themeKey: string, colors: ThemeColors): string {
+  return THEME_SHELL[themeKey as ThemeKey] ?? mixHex(colors.bg, colors.text, 0.07);
 }
 
 /**

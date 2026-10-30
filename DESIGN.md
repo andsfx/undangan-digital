@@ -15,6 +15,13 @@ colors:
   rule-strong: "#91826d"
   sage: "#b9d3c6"
   error: "#b3261e"
+  invite-paper: "#f3ede2"
+  invite-surface: "#fffcf6"
+  invite-ink: "#1d2a2d"
+  invite-muted: "#7d827e"
+  invite-teal: "#1f5a60"
+  invite-gutter: "#e6dccb"
+  invite-panel: "#163f44"
 typography:
   display:
     fontFamily: "Bodoni Moda, Georgia, serif"
@@ -130,6 +137,26 @@ The palette is a physical scene: a dark travel hall, a warm paper document, and 
 - **Paper Bright** (#fffdf8): the lightest document surface, used for owner panels and inputs.
 - **Error** (#b3261e): form error borders and the tinted error field; error copy stays in Ink so it reads on every theme.
 
+### Invitation theme — Paper Teal
+
+The guest invitation resolves its colours from the theme preset stored in `invitation_settings.design_tokens` (preset `editorial-ivory`, label "Paper Teal"), not from the owner palette above. The values are the measured colours of the boarding-pass reference this surface is cloned from:
+
+| Role | Value | Owner |
+| --- | --- | --- |
+| Page and side gutter | `#e6dccb` | `.inv-shell` (`THEME_SHELL` in `lib/invitation/themes.ts`) |
+| Column background | `#f3ede2` | token `colors.bg` |
+| Ticket, card and field surface | `#fffcf6` | token `colors.surface` |
+| Heading and body text | `#1d2a2d` | token `colors.text` |
+| Muted labels, hints and codes | `#7d827e` — the opaque equivalent of ink at 55% over the column | token `colors.muted` |
+| Accent, primary button ground, selected chip | `#1f5a60` | token `colors.accent` |
+| Hairlines and solid rules | accent at 12% | `color-mix(in srgb, var(--c-accent) 12%, transparent)` |
+| Dashed dividers and perforations | accent at 18–50% | `color-mix` at the matching alpha |
+| Departure board ground | `#163f44` — accent darkened 29.5% | `.inv-board__panel` |
+| Board text | `#fffcf6`; secondary labels derive as surface mixed 26% toward accent | `.inv-board__panel` |
+| Barcodes | `#1d2a2d` | `.inv-barcode` |
+
+The clone maps a dark cover to a paper document: its cover is a dark teal photograph and its column is the paper (`#f3ede2`). Our cover takes the cover role, not the column role: when an invitation has no cover photo the field uses the board's dark accent ground — `color-mix(in srgb, var(--c-accent-fill), #000 29.5%)`, `#163f44` for the Paper Teal accent — so the paper ticket still reads as a document on a dark field. The document below stays the paper column. The scrim is drawn only over a photo (`:has(.inv-cover__image)`); on the dark field it is unnecessary.
+
 ### Named Rules
 **The One Stamp Rule.** Teal is an action and status colour, not a decorative wash. It covers the primary button, the active tab, and the status pill; it does not tint whole cards.
 
@@ -175,9 +202,12 @@ On mobile, the landing header keeps only the wordmark and "Buat undangan"; the h
 Depth is physical, not ambient. The cover ticket is the only large lift; inside the column, cards carry a short, dense lift that reads as paper lying on paper. Bands, inputs, and tab strips stay flat.
 
 ### Shadow Vocabulary
-- **ticket-lift** (`0 30px 70px -36px rgba(4, 18, 18, 0.68)`): the cover ticket, landing ticket, private-invitation card, and social ticket.
-- **card-lift** (`0 16px 34px -28px rgba(0, 0, 0, 0.55)`): passenger cards, event tickets, gift cards, wish cards, and polaroids inside the invitation column.
-- **none**: owner panels, invitation section bands, inputs, and tab strips.
+- **ticket-lift** (`0 30px 70px -36px rgba(4, 18, 18, 0.68)`): the landing ticket, private-invitation card, and social ticket.
+- **cover-ticket-lift** (`drop-shadow(0 12px 26px rgba(29, 42, 45, 0.08))`): the guest cover ticket body and stub, each carrying its own share of the lift.
+- **card-lift** (`0 12px 26px rgba(29, 42, 45, 0.08)`): passenger cards, event tickets, location cards, and gift cards inside the invitation column.
+- **wish-lift** (`0 6px 16px rgba(29, 42, 45, 0.06)`): wish cards inside the RSVP band.
+- **polaroid-lift** (`0 2px 6px rgba(29, 42, 45, 0.1)`): story frames and gallery polaroids, which also carry a 1.1–1.2° rotation.
+- **none**: the invitation column, owner panels, invitation section bands, inputs, and tab strips.
 
 **The Two-Lift Rule.** Only the cover ticket gets the large lift. Cards inside the column may use the short card lift; a band, an input, or a list row never carries a shadow.
 
@@ -209,9 +239,9 @@ Borders are 1px rules, never a border plus a shadow on the same surface. Radii s
 
 ### Cards / Containers
 - **Manifest:** a single paper-bright panel with a header, a three-cell summary band, a next-action band, and an events band. Internal rules replace nested cards.
-- **Invitation bands:** flat paper sections separated by a 1px rule; cards inside them carry the short lift.
+- **Invitation bands:** flat paper sections separated by a 1px accent-at-12% rule; cards inside them carry the short lift.
 - **Passenger card:** mono "Penumpang 01" header with the role at the right edge, optional couple photo, display name, script nickname, parents.
-- **Departure board:** one dark accent panel with mono label, display title, four countdown cells split by dashed rules, a destination/status band, a ghost calendar action, and one script farewell. Panel ground is the accent darkened 22% so surface text clears AA.
+- **Departure board:** one dark accent panel with mono label, display title, four countdown cells split by dashed rules, a destination/status band, a ghost calendar action, and one script farewell. Panel ground is the accent darkened 29.5% (`#163f44` for the Paper Teal theme) so surface text clears AA.
 - **Owner manager lists:** rows separated by 1px rules; status is a pill; actions sit at the row edge.
 
 ### Inputs / Fields

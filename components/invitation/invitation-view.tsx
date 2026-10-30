@@ -14,7 +14,7 @@ export function InvitationView({ data }: { data: InvitationPageData }) {
     data.settings.sectionVisibility.rsvp !== false;
 
   return (
-    <InvitationTheme tokens={data.settings.designTokens}>
+    <InvitationTheme tokens={data.settings.designTokens} themeKey={data.settings.themeKey}>
       <InvitationShell
         cover={{
           coupleLabel: `${data.groomNickname} & ${data.brideNickname}`,

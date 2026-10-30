@@ -7,7 +7,7 @@ import { designTokensSchema } from "@/lib/invitation/types";
  */
 export function PrivateInvitation({ slug }: { slug: string }) {
   return (
-    <InvitationTheme tokens={designTokensSchema.parse({})}>
+    <InvitationTheme tokens={designTokensSchema.parse({})} themeKey="editorial-ivory">
       <main className="inv-private">
         <div className="inv-private__card">
           <h1 className="inv-private__title">Undangan ini bersifat privat</h1>

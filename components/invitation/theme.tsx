@@ -1,5 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
-import { accentFillColor, fieldBorderColor, readableAccent } from "@/lib/invitation/contrast";
+import {
+  accentFillColor,
+  fieldBorderColor,
+  readableAccent,
+  themeShell,
+} from "@/lib/invitation/contrast";
 import type { DesignTokens } from "@/lib/invitation/types";
 
 /**
@@ -50,13 +55,16 @@ function resolveFont(name: string, registry: Record<string, string>, fallback: s
 
 export function InvitationTheme({
   tokens,
+  themeKey,
   children,
 }: {
   tokens: DesignTokens;
+  themeKey: string;
   children: ReactNode;
 }) {
   const style = {
     "--c-bg": tokens.colors.bg,
+    "--c-shell": themeShell(themeKey, tokens.colors),
     "--c-surface": tokens.colors.surface,
     "--c-text": tokens.colors.text,
     "--c-muted": tokens.colors.muted,

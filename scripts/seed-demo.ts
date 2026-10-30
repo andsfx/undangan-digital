@@ -55,11 +55,11 @@ const DEMO_PASSWORD = "DemoUndangan2027!";
 
 const DESIGN_TOKENS = {
   colors: {
-    bg: "#f6f1e8",
-    surface: "#fffdf9",
-    text: "#241c14",
-    muted: "#7a6c5c",
-    accent: "#9a6b3f",
+    bg: "#f3ede2",
+    surface: "#fffcf6",
+    text: "#1d2a2d",
+    muted: "#7d827e",
+    accent: "#1f5a60",
   },
   fonts: {
     display: "Cormorant Garamond",
