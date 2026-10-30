@@ -144,7 +144,7 @@ export function MediaManager({
             setDimensions(null);
             setEditing("new");
           }}
-          className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700"
+          className="bp-button"
         >
           Tambah foto
         </button>

@@ -66,6 +66,7 @@ export function InvitationTheme({
     "--c-field-border": fieldBorderColor(tokens.colors),
     "--f-display": resolveFont(tokens.fonts.display, DISPLAY_FONT_VARS, DISPLAY_FALLBACK),
     "--f-body": resolveFont(tokens.fonts.body, BODY_FONT_VARS, BODY_FALLBACK),
+    "--f-script": "var(--font-script)",
     "--r-sm": tokens.radius.sm,
     "--r-md": tokens.radius.md,
     "--r-lg": tokens.radius.lg,

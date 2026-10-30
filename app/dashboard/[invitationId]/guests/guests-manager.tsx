@@ -255,7 +255,7 @@ export function GuestsManager({
               setEditingId(null);
               setMode(mode === "create" ? "none" : "create");
             }}
-            className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700"
+            className="bp-button"
           >
             Tambah tamu
           </button>
@@ -265,7 +265,7 @@ export function GuestsManager({
               setNotice(null);
               setMode(mode === "import" ? "none" : "import");
             }}
-            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+            className="bp-button bp-button--ghost"
           >
             Import CSV
           </button>
@@ -572,8 +572,8 @@ export function GuestsManager({
               aria-current={active ? "page" : undefined}
               className={
                 active
-                  ? "rounded-full bg-neutral-900 px-3 py-1 font-medium text-white"
-                  : "rounded-full border border-neutral-300 px-3 py-1 text-neutral-700 transition hover:bg-neutral-100"
+                  ? "inline-flex min-h-11 items-center rounded-full bg-neutral-900 px-3 font-medium text-white"
+                  : "inline-flex min-h-11 items-center rounded-full border border-neutral-300 px-3 text-neutral-700 transition hover:bg-neutral-100"
               }
             >
               {filterOption.label}
@@ -681,16 +681,18 @@ export function GuestsManager({
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        {guest.first_opened_at
-                          ? DELIVERY_LABELS.dibuka
-                          : (DELIVERY_LABELS[guest.delivery] ?? guest.delivery)}
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
+                          {guest.first_opened_at
+                            ? DELIVERY_LABELS.dibuka
+                            : (DELIVERY_LABELS[guest.delivery] ?? guest.delivery)}
+                        </span>
                         {guest.sent_at ? (
-                          <span className="block text-xs text-neutral-500">
+                          <span className="mt-1 block text-xs text-neutral-500">
                             {formatShortDate(guest.sent_at)}
                           </span>
                         ) : null}
                         {guest.hasRsvp ? (
-                          <span className="block text-xs text-emerald-700">Sudah RSVP</span>
+                          <span className="mt-1 block text-xs text-emerald-700">Sudah RSVP</span>
                         ) : null}
                       </td>
                       <td className="px-3 py-2">

@@ -58,3 +58,40 @@ export function eventKindLabel(kind: "akad" | "resepsi" | "lainnya"): string {
   if (kind === "resepsi") return "Resepsi";
   return "Acara";
 }
+
+function calendarStamp(iso: string): string {
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return [
+    date.getUTCFullYear(),
+    pad(date.getUTCMonth() + 1),
+    pad(date.getUTCDate()),
+    "T",
+    pad(date.getUTCHours()),
+    pad(date.getUTCMinutes()),
+    pad(date.getUTCSeconds()),
+    "Z",
+  ].join("");
+}
+
+/** Tautan "Simpan" ala tiket: Google Calendar dari data acara yang sebenarnya. */
+export function calendarUrl(event: {
+  title: string;
+  startsAt: string;
+  endsAt: string | null;
+  venueName: string | null;
+  address: string | null;
+}): string {
+  const start = calendarStamp(event.startsAt);
+  const end = calendarStamp(
+    event.endsAt ?? new Date(Date.parse(event.startsAt) + 2 * 60 * 60 * 1000).toISOString(),
+  );
+  const location = [event.venueName, event.address].filter(Boolean).join(", ");
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: event.title,
+    dates: `${start}/${end}`,
+  });
+  if (location) params.set("location", location);
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}

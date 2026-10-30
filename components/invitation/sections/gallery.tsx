@@ -7,7 +7,11 @@ export function GallerySection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-gallery" id="gallery">
-      <h2 className="inv-section__title">Galeri</h2>
+      <header className="inv-section__head">
+        <span className="inv-label">Album</span>
+        <h2 className="inv-section__title">Galeri</h2>
+      </header>
+
       <div className="inv-gallery__grid">
         {items.map((item) => (
           <figure className="inv-gallery__item" key={item.id}>
@@ -17,7 +21,7 @@ export function GallerySection({ data }: { data: InvitationPageData }) {
               alt={item.caption ?? ""}
               width={item.width ?? 900}
               height={item.height ?? 1200}
-              sizes="(max-width: 640px) 50vw, 25vw"
+              sizes="(max-width: 720px) 45vw, 190px"
             />
             {item.caption ? (
               <figcaption className="inv-gallery__caption">{item.caption}</figcaption>

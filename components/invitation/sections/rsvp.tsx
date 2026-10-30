@@ -17,12 +17,20 @@ export function RsvpSection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-rsvp" id="rsvp">
-      <h2 className="inv-section__title">{guest ? "RSVP & ucapan" : "Ucapan & doa"}</h2>
+      <header className="inv-section__head">
+        <span className="inv-label">Check-in</span>
+        <h2 className="inv-section__title">
+          {guest ? "Konfirmasi kehadiran" : "Ucapan & doa"}
+        </h2>
+        <p className="inv-section__lead">
+          {guest
+            ? "Mohon lakukan check-in sebelum hari keberangkatan agar kami dapat menyiapkan tempat terbaik untuk Anda."
+            : "Titipkan pesan dan doa terbaik untuk perjalanan baru kami."}
+        </p>
+      </header>
 
       {guest ? (
         <div className="inv-rsvp__block inv-rsvp__rsvp-block">
-          <h3 className="inv-rsvp__heading">Konfirmasi kehadiran</h3>
-
           {closed ? (
             <p className="inv-rsvp__note" role="status">
               {guest.rsvps.length > 0

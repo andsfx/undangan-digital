@@ -34,6 +34,11 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: "0.13em"
+  script:
+    fontFamily: "Caveat, Segoe Script, cursive"
+    fontSize: "1.2rem"
+    fontWeight: 400
+    lineHeight: 1.2
 rounded:
   sm: "8px"
   md: "14px"
@@ -140,7 +145,7 @@ The palette is a physical scene: a dark travel hall, a warm paper document, and 
 
 **Character:** Bodoni's high contrast makes the couple's names feel engraved on a ticket; Public Sans keeps the practical copy quiet; Plex Mono turns dates, codes, section labels, and counts into data a reader can scan.
 
-Bodoni Moda and IBM Plex Mono are self-hosted through `next/font` for the app. The OG image route uses two Latin subsets generated from Google Fonts under the SIL Open Font License: `public/fonts/BodoniModa-Regular.ttf` (26 KB) and `public/fonts/IBMPlexMono-Regular.ttf` (23 KB), with licenses beside them. These are the only raster-facing font assets.
+Bodoni Moda and IBM Plex Mono are self-hosted through `next/font` for the app. Caveat is self-hosted as `public/fonts/caveat-latin-400.woff2` (SIL OFL, license beside it) and appears only in handwritten annotations: the cover route, the departure board, and the closing. The OG image route uses two Latin subsets generated from Google Fonts under the SIL Open Font License: `public/fonts/BodoniModa-Regular.ttf` (26 KB) and `public/fonts/IBMPlexMono-Regular.ttf` (23 KB), with licenses beside them. These are the only raster-facing font assets.
 
 ### Hierarchy
 - **Display** (400, clamp(3.5rem, 7vw, 6rem), 0.92, -0.04em): the landing headline only.
@@ -148,33 +153,37 @@ Bodoni Moda and IBM Plex Mono are self-hosted through `next/font` for the app. T
 - **Title** (400, clamp(1.85rem, 4.4vw, 2.6rem), 1, -0.03em): invitation section titles and owner manifest titles.
 - **Body** (400, 1rem, 1.6): invitation reading copy, owner descriptions, and form help. Keep prose measures around 42–60ch.
 - **Label** (400, 0.6875rem, 1.5, 0.13em, uppercase): ticket fields, section metadata, codes, status badges, and table headers.
+- **Script** (400, 1.2rem, 1.2, Caveat): one handwritten line per ticket or band — route annotation, board farewell, closing thanks. Never a paragraph and never a control label.
 
 ### Named Rules
-**The Data-Only Mono Rule.** IBM Plex Mono appears only where the content is data or a label. Never set a paragraph or a button label in mono for atmosphere.
+**The Data-Only Mono Rule.** IBM Plex Mono appears only where the content is data, a label, or a ticket control. Never set a paragraph in mono for atmosphere.
 
-**The No-Kicker Rule.** Section labels are inline metadata inside a ticket or a band. Do not place a small uppercase kicker above a display heading.
+**The Section-Head Rule.** A section opens with one centred mono label and the display title beneath it. The label lives only inside `.inv-section__head`; never place a second kicker above a heading, and never above a card title.
+
+**The One Script Rule.** Caveat appears once per band — a route annotation, a board farewell, or a closing thanks. It never sets body copy, labels, or button text.
 
 ## Layout
 
-The landing uses a 76rem wrapper, a 0.9fr / 0.72fr hero split, and a 27rem ticket that sits at the right on desktop and stacks beneath the copy below 900px. The invitation gives the opened document a 760px sheet with 24px top and 32px bottom margins on deep teal; below 720px it becomes a full-bleed sheet. Owner surfaces use a 64rem wrapper with a 16–32px inset; the manifest is one bordered document with internal bands.
+The landing uses a 76rem wrapper, a 0.9fr / 0.72fr hero split, and a 27rem ticket that sits at the right on desktop and stacks beneath the copy below 900px. The invitation opens as a 430px column centred on the paper field; the field stays visible as two side gutters on desktop, and the column goes full-bleed below 720px. Inside the column every band is separated by a hairline, and cards are 84–100% of the column width. Owner surfaces use a 64rem wrapper with a 16–32px inset; the manifest is one bordered document with internal bands.
 
 Spacing follows an 8px rhythm with 16px and 32px steps. Touch controls are 44px high. The landing and invitation use generous vertical space — sections at roughly 2.4–3.6rem vertical padding — while owner tables stay dense.
 
-On mobile, the landing header keeps only the wordmark and "Buat undangan"; the hero facts become a vertical list; the ticket remains full width. The owner tab strip becomes horizontally scrollable and auto-centres the active tab. The guest invitation ticket keeps its 358px paper width inside a deep field.
+On mobile, the landing header keeps only the wordmark and "Buat undangan"; the hero facts become a vertical list; the ticket remains full width. The owner tab strip becomes horizontally scrollable and auto-centres the active tab. The guest invitation keeps the 430px column full-bleed, and the cover ticket sits 20px in from each edge.
 
 ## Elevation & Depth
 
-Depth is physical, not ambient. The ticket is the only lifted object: a single offset shadow (`0 30px 70px -36px rgba(4,18,18,0.68)`) makes it sit above the field. The landing close card is tonal, not lifted. Owner panels and form surfaces use a 1px rule and no shadow; the manifest is a sheet, not a stack of cards.
+Depth is physical, not ambient. The cover ticket is the only large lift; inside the column, cards carry a short, dense lift that reads as paper lying on paper. Bands, inputs, and tab strips stay flat.
 
 ### Shadow Vocabulary
 - **ticket-lift** (`0 30px 70px -36px rgba(4, 18, 18, 0.68)`): the cover ticket, landing ticket, private-invitation card, and social ticket.
-- **none**: owner panels, invitation sections, inputs, and tab strips.
+- **card-lift** (`0 16px 34px -28px rgba(0, 0, 0, 0.55)`): passenger cards, event tickets, gift cards, wish cards, and polaroids inside the invitation column.
+- **none**: owner panels, invitation section bands, inputs, and tab strips.
 
-**The One Lift Rule.** If a surface is not the ticket itself, it does not get a drop shadow. Use a rule, a band, or a tonal shift instead.
+**The Two-Lift Rule.** Only the cover ticket gets the large lift. Cards inside the column may use the short card lift; a band, an input, or a list row never carries a shadow.
 
 ## Shapes
 
-Tickets have 16px corners on desktop and 14px on small screens. Inputs and small surfaces use 8px. Actions, status pills, and filter chips are full pills (999px). The perforation is a 1px dashed rule with two punched circles cut into the edge of the stub. The two names are joined by a small italic ampersand; there is no rule between them.
+Tickets have 16px corners on desktop and 14px on small screens. Inputs and small surfaces use 8–10px. Actions, status pills, and filter chips are full pills (999px). The perforation is a 1px dashed rule with two 9–12.5px circles cut out of the paper edge, so the field or photo behind shows through; the cut is a background gradient, not a mask. The two names are joined by a script ampersand over a dotted route line.
 
 Borders are 1px rules, never a border plus a shadow on the same surface. Radii stay in the 8–16px range except for pill controls. There are no geometric masks or decorative clip paths.
 
@@ -182,9 +191,9 @@ Borders are 1px rules, never a border plus a shadow on the same surface. Radii s
 
 ### Buttons
 - **Shape:** full pill (999px), 44px minimum height.
-- **Primary:** Stamp Teal ground with Paper text; 18px horizontal padding; 13px Public Sans semibold.
-- **Hover / Focus:** primary darkens to Ink; focus is a 2px teal outline with 3px offset on paper, sage on deep teal.
-- **Ghost:** transparent ground, Rule Strong stroke, Ink text; hover keeps the transparent ground and strengthens the stroke.
+- **Primary:** accent-fill ground with surface text; 18px horizontal padding; 10px IBM Plex Mono, 0.16em tracking, uppercase.
+- **Hover / Focus:** primary darkens by 10% brightness; focus is a 2px accent outline with 3px offset.
+- **Ghost:** transparent ground, accent stroke at 55% opacity, accent text; hover keeps the transparent ground and strengthens the stroke.
 - **Disabled:** 55% opacity, not-allowed cursor.
 
 ### Chips
@@ -192,13 +201,17 @@ Borders are 1px rules, never a border plus a shadow on the same surface. Radii s
 - **Use:** RSVP presence choices, owner filter chips, and status marks. Chips never carry an icon plus a label in a decorative tile.
 
 ### Tickets
-- **Cover ticket:** 430px paper card on the deep field: mono header, two names joined by an italic ampersand, guest block, four data fields (date, venue, event, seats; "Umum" when there is no personal guest), and a stub with the sole "Buka Undangan" action. A very large, low-opacity date sits at the bottom edge of the desktop field; it is hidden on mobile.
-- **Opened document:** the same paper logic becomes a 760px sheet with a mono document head and section bands separated by hairlines.
-- **Notches:** two 16px circles punched into the dashed stub edge; the field colour shows through.
+- **Cover ticket:** a 370px paper ticket centred on the cover photo: mono header, mono "Mempelai" labels over two names, a dotted route line with the script ampersand, one script annotation, guest block, and four data fields (date, time, venue, seats/event). The stub repeats the dashed perforation, a deterministic barcode, a booking code, the sole "Buka Undangan" action, and one hint line.
+- **Event ticket:** each event is one card split into a body and an 84px stub. The body carries the flight number micro-label, title, date, time, venue, address, and two actions (map, calendar). The stub carries an event glyph, gate, seats, and a compact barcode.
+- **Opened document:** the same paper logic becomes a 430px column with a mono document head and section bands separated by hairlines.
+- **Notches:** two 12.5px circles cut out of the paper edge at the stub seam; the surface behind shows through.
+- **Barcode:** generated deterministically from the invitation/guest slug and the event id, so server and client render identical bars. Decorative only.
 
 ### Cards / Containers
 - **Manifest:** a single paper-bright panel with a header, a three-cell summary band, a next-action band, and an events band. Internal rules replace nested cards.
-- **Invitation sections:** flat bands separated by a 1px rule; no card, no shadow, no decorative border-left.
+- **Invitation bands:** flat paper sections separated by a 1px rule; cards inside them carry the short lift.
+- **Passenger card:** mono "Penumpang 01" header with the role at the right edge, optional couple photo, display name, script nickname, parents.
+- **Departure board:** one dark accent panel with mono label, display title, four countdown cells split by dashed rules, a destination/status band, a ghost calendar action, and one script farewell. Panel ground is the accent darkened 22% so surface text clears AA.
 - **Owner manager lists:** rows separated by 1px rules; status is a pill; actions sit at the row edge.
 
 ### Inputs / Fields
@@ -215,17 +228,18 @@ Borders are 1px rules, never a border plus a shadow on the same surface. Radii s
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the ticket as the only lifted object and use one 16px paper card per ticket.
-- **Do** set names and section titles in Bodoni Moda; set data and labels in IBM Plex Mono.
+- **Do** keep the cover ticket on the large lift and cards on the short lift; bands stay flat.
+- **Do** set names and section titles in Bodoni Moda; set data and labels in IBM Plex Mono; reserve Caveat for one annotation per band.
 - **Do** use 44px targets for every button, input, tab, and chip on touch surfaces.
 - **Do** label illustrative demo data and synthetic ticket values.
+- **Do** keep the barcode deterministic from real slugs and ids so hydration never shifts the bars.
 - **Do** keep owner surfaces operational: one manifest, clear status, one next action.
 - **Do** preserve keyboard focus, native dialog labels, and the guest's one-link path.
 
 ### Don't:
 - **Don't** use airline logos, flight numbers, QR check-in, seat numbers, or fake classes; the ticket is a wedding document.
-- **Don't** use a kicker or eyebrow above a display heading; labels belong inside the ticket data.
+- **Don't** add a second kicker above a heading, and never place one above a card title.
 - **Don't** decorate owner surfaces with gradient text, glass, nested cards, or a hero metric panel.
-- **Don't** use IBM Plex Mono for paragraphs or button labels.
+- **Don't** use IBM Plex Mono for paragraphs or long copy; button labels are the one mono exception.
 - **Don't** use a 1px border and a wide shadow on the same surface.
 - **Don't** invent testimonials, prices, attendance numbers, or vendor proof.

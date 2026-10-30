@@ -1,7 +1,7 @@
 import { InvitationShell } from "@/components/invitation/invitation-shell";
 import { InvitationSections } from "@/components/invitation/sections";
 import { InvitationTheme } from "@/components/invitation/theme";
-import { formatCoverDate } from "@/lib/invitation/format";
+import { formatCoverDate, formatTimeRange } from "@/lib/invitation/format";
 import type { InvitationPageData } from "@/lib/invitation/types";
 
 export function InvitationView({ data }: { data: InvitationPageData }) {
@@ -19,12 +19,16 @@ export function InvitationView({ data }: { data: InvitationPageData }) {
         cover={{
           coupleLabel: `${data.groomNickname} & ${data.brideNickname}`,
           dateLabel: primaryDate ? formatCoverDate(primaryDate) : "Undangan Pernikahan",
+          timeLabel: primaryEvent
+            ? formatTimeRange(primaryEvent.startsAt, primaryEvent.endsAt)
+            : "Menyusul",
           guestLabel: data.guest?.displayName ?? "Bapak / Ibu / Saudara",
           eventLabel: primaryEvent?.title ?? "Undangan pernikahan",
           venueLabel: primaryEvent?.venueName ?? null,
           seats: data.guest?.seats ?? null,
           personal: Boolean(data.guest),
           coverUrl: data.coverUrl,
+          barcodeValue: `${data.slug}:${guestSlug ?? "umum"}`,
         }}
         musicEnabled={data.settings.musicEnabled}
         musicUrl={data.settings.musicUrl}

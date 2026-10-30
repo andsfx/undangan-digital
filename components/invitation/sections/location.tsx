@@ -7,12 +7,18 @@ export function LocationSection({ data }: { data: InvitationPageData }) {
 
   return (
     <section className="inv-section inv-location" id="location">
-      <h2 className="inv-section__title">Lokasi</h2>
+      <header className="inv-section__head">
+        <span className="inv-label">Sebelum berangkat</span>
+        <h2 className="inv-section__title">Lokasi</h2>
+      </header>
+
       <div className="inv-location__list">
         {data.events.map((event) => (
           <article className="inv-location__event" key={event.id}>
-            <h3 className="inv-location__venue">{event.venueName ?? event.title}</h3>
-            <p className="inv-location__kind">{eventKindLabel(event.kind)}</p>
+            <div className="inv-location__head">
+              <h3 className="inv-location__venue">{event.venueName ?? event.title}</h3>
+              <span className="inv-label">{eventKindLabel(event.kind)}</span>
+            </div>
             {event.address ? <p className="inv-location__address">{event.address}</p> : null}
             <LazyMap event={event} />
             {event.mapsUrl ? (

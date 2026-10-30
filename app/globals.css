@@ -19,6 +19,7 @@
   --font-display: var(--font-bodoni), Georgia, "Times New Roman", serif;
   --font-ui: var(--font-public), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-code: var(--font-plex), ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-script: "Caveat", "Segoe Script", "Bradley Hand", cursive;
   --background: var(--bp-paper);
   --foreground: var(--bp-ink);
 }

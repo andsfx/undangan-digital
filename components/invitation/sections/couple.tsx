@@ -1,60 +1,75 @@
-import type { InvitationPageData } from "@/lib/invitation/types";
+import Image from "next/image";
+import type { InvitationPageData, MediaItem } from "@/lib/invitation/types";
 
 interface Person {
   role: string;
   nickname: string;
   fullName: string | null;
   parents: string | null;
+  photo: MediaItem | undefined;
 }
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
-function PersonCard({ person }: { person: Person }) {
+function PassengerCard({ person, index }: { person: Person; index: number }) {
   return (
-    <article className="inv-person">
-      <div className="inv-person__monogram" aria-hidden="true">
-        {initials(person.fullName ?? person.nickname)}
+    <article className="inv-passenger">
+      <div className="inv-passenger__head">
+        <span className="inv-label">Penumpang {String(index).padStart(2, "0")}</span>
+        <span className="inv-label">{person.role}</span>
       </div>
-      <p className="inv-person__role">{person.role}</p>
-      <h3 className="inv-person__name">{person.fullName ?? person.nickname}</h3>
-      {person.fullName && person.fullName !== person.nickname ? (
-        <p className="inv-person__nickname">“{person.nickname}”</p>
+
+      {person.photo?.url ? (
+        <div className="inv-passenger__frame">
+          <Image
+            className="inv-passenger__photo"
+            src={person.photo.url}
+            alt=""
+            width={person.photo.width ?? 900}
+            height={person.photo.height ?? 1100}
+            sizes="(max-width: 720px) 100vw, 430px"
+          />
+        </div>
       ) : null}
-      {person.parents ? <p className="inv-person__parents">{person.parents}</p> : null}
+
+      <h3 className="inv-passenger__name">{person.fullName ?? person.nickname}</h3>
+      {person.fullName && person.fullName !== person.nickname ? (
+        <p className="inv-script inv-passenger__nick">{person.nickname}</p>
+      ) : null}
+      {person.parents ? <p className="inv-passenger__parents">{person.parents}</p> : null}
     </article>
   );
 }
 
 export function CoupleSection({ data }: { data: InvitationPageData }) {
+  const coupleMedia = data.media.filter((item) => item.kind === "couple" && item.url);
+
   const groom: Person = {
-    role: "Mempelai Pria",
+    role: "Mempelai pria",
     nickname: data.groomNickname,
     fullName: data.groomFullName,
     parents: data.groomParents,
+    photo: coupleMedia[0],
   };
   const bride: Person = {
-    role: "Mempelai Wanita",
+    role: "Mempelai wanita",
     nickname: data.brideNickname,
     fullName: data.brideFullName,
     parents: data.brideParents,
+    photo: coupleMedia[1] ?? coupleMedia[0],
   };
 
   return (
     <section className="inv-section inv-couple" id="couple">
-      <h2 className="inv-section__title">Kami yang berbahagia</h2>
-      <div className="inv-couple__grid">
-        <PersonCard person={groom} />
-        <p className="inv-couple__join" aria-hidden="true">
-          &amp;
-        </p>
-        <PersonCard person={bride} />
+      <header className="inv-section__head">
+        <span className="inv-label">Daftar penumpang</span>
+        <h2 className="inv-section__title">Kedua mempelai</h2>
+      </header>
+
+      <div className="inv-couple__list">
+        <PassengerCard person={groom} index={1} />
+        <span className="inv-script inv-couple__join" aria-hidden="true">
+          dan
+        </span>
+        <PassengerCard person={bride} index={2} />
       </div>
     </section>
   );

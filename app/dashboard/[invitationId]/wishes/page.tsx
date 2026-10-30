@@ -92,8 +92,8 @@ export default async function WishesDashboardPage({
               aria-current={active ? "page" : undefined}
               className={
                 active
-                  ? "rounded-full bg-neutral-900 px-3 py-1 font-medium text-white"
-                  : "rounded-full border border-neutral-300 px-3 py-1 text-neutral-700 transition hover:bg-neutral-100"
+                  ? "inline-flex min-h-11 items-center rounded-full bg-neutral-900 px-3 font-medium text-white"
+                  : "inline-flex min-h-11 items-center rounded-full border border-neutral-300 px-3 text-neutral-700 transition hover:bg-neutral-100"
               }
             >
               {filterOption.label} ({counts[filterOption.value] ?? 0})

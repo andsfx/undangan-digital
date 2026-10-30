@@ -10,12 +10,42 @@
  *   delete from public.invitations where slug = 'demo-undangan';
  *   delete from auth.users where email = 'demo@undangan.local';
  */
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { createClient } from "@supabase/supabase-js";
 import "dotenv/config";
 import { Client } from "pg";
 
 const DEMO_USER_ID = "d0000000-0000-4000-8000-000000000001";
 const DEMO_EMAIL = "demo@undangan.local";
 const DEMO_SLUG = "demo-undangan";
+
+const MEDIA_BUCKET = "invitation-media";
+const DEMO_MEDIA_DIR = path.join(process.cwd(), "prisma", "data", "demo-media");
+
+interface DemoMediaSeed {
+  kind: "couple" | "gallery";
+  file: string;
+  caption: string | null;
+  width: number;
+  height: number;
+  sortOrder: number;
+}
+
+/**
+ * Aset di `prisma/data/demo-media/` diunggah ke bucket bersama baris `media`-nya.
+ * Dimensi harus sama dengan berkasnya supaya next/image menghitung rasio dengan benar.
+ * Urutan baris `couple` menentukan peran: urutan pertama = mempelai pria,
+ * kedua = mempelai wanita (`CoupleSection` memakai `coupleMedia[0]` dan `[1]`).
+ * Kredit dan lisensi: `prisma/data/demo-media/CREDITS.md`.
+ */
+const DEMO_MEDIA: DemoMediaSeed[] = [
+  { kind: "couple", file: "couple-01.jpg", caption: null, width: 900, height: 676, sortOrder: 0 },
+  { kind: "couple", file: "couple-02.jpg", caption: null, width: 900, height: 676, sortOrder: 1 },
+  { kind: "gallery", file: "gallery-01.jpg", caption: "Potret pasangan", width: 900, height: 1412, sortOrder: 10 },
+  { kind: "gallery", file: "gallery-02.jpg", caption: "Kebun teh sore hari", width: 900, height: 1354, sortOrder: 20 },
+  { kind: "gallery", file: "gallery-03.jpg", caption: "Buket pengantin", width: 900, height: 1348, sortOrder: 30 },
+];
 
 /**
  * Password akun fixture. Hanya untuk demo/lokal: jangan dipakai di produksi.
@@ -135,6 +165,34 @@ const WISHES: { guestSlug: string | null; name: string; message: string; status:
     status: "pending",
   },
 ];
+
+async function uploadDemoMedia(invitationId: string) {
+  const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) {
+    throw new Error(
+      "SUPABASE_URL/NEXT_PUBLIC_SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY wajib diisi untuk mengunggah media demo",
+    );
+  }
+
+  const supabase = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  for (const item of DEMO_MEDIA) {
+    const body = await readFile(path.join(DEMO_MEDIA_DIR, item.file));
+    const { error } = await supabase.storage
+      .from(MEDIA_BUCKET)
+      .upload(`${invitationId}/${item.file}`, body, {
+        contentType: "image/jpeg",
+        upsert: true,
+      });
+
+    if (error) {
+      throw new Error(`gagal mengunggah ${item.file}: ${error.message}`);
+    }
+  }
+}
 
 async function seed(client: Client): Promise<{ invitationId: string }> {
   await client.query("begin");
@@ -343,20 +401,23 @@ async function seed(client: Client): Promise<{ invitationId: string }> {
   );
 
   await client.query("delete from public.media where invitation_id = $1", [invitationId]);
-  await client.query(
-    `insert into public.media
-       (invitation_id, kind, storage_path, caption, width, height, sort_order)
-     values
-       ($1, 'gallery', $2, 'Sesi foto pranikah', 900, 1200, 0),
-       ($1, 'gallery', $3, 'Kebun teh sore hari', 900, 1200, 1),
-       ($1, 'gallery', $4, 'Momen bersama keluarga', 900, 1200, 2)`,
-    [
-      invitationId,
-      `${invitationId}/gallery-01.jpg`,
-      `${invitationId}/gallery-02.jpg`,
-      `${invitationId}/gallery-03.jpg`,
-    ],
-  );
+  for (const item of DEMO_MEDIA) {
+    await client.query(
+      `insert into public.media
+         (invitation_id, kind, storage_path, caption, width, height, sort_order)
+       values ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        invitationId,
+        item.kind,
+        `${invitationId}/${item.file}`,
+        item.caption,
+        item.width,
+        item.height,
+        item.sortOrder,
+      ],
+    );
+  }
+  await uploadDemoMedia(invitationId);
 
   await client.query("delete from public.wishes where invitation_id = $1", [invitationId]);
   for (const wish of WISHES) {

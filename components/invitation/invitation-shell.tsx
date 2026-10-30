@@ -27,6 +27,7 @@ export function InvitationShell({
   track,
 }: InvitationShellProps) {
   const [opened, setOpened] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const trackedRef = useRef(false);
   const mainRef = useRef<HTMLElement | null>(null);
@@ -62,6 +63,8 @@ export function InvitationShell({
       audio.src = musicUrl;
       audio.loop = true;
       audio.volume = 0.55;
+      audio.addEventListener("play", () => setPlaying(true));
+      audio.addEventListener("pause", () => setPlaying(false));
       audioRef.current = audio;
       void audio.play().catch(() => {
         // Autoplay diblokir atau file belum ada — undangan tetap terbuka.
@@ -83,6 +86,16 @@ export function InvitationShell({
     }
   }, [musicEnabled, musicUrl, track]);
 
+  const toggleMusic = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      void audio.play().catch(() => setPlaying(false));
+    } else {
+      audio.pause();
+    }
+  }, []);
+
   return (
     <div className={`inv-shell${opened ? " is-open" : ""}`}>
       {!opened ? (
@@ -90,7 +103,7 @@ export function InvitationShell({
       ) : null}
       <main className="inv-main" id="undangan" ref={mainRef} inert={!opened}>
         <div className="inv-document-head">
-          <span className="inv-label">Undangan pernikahan</span>
+          <span className="inv-label">Boarding pass</span>
           <span className="inv-label">{cover.dateLabel}</span>
         </div>
         {children}
@@ -98,6 +111,28 @@ export function InvitationShell({
       <p className="inv-visually-hidden" role="status" aria-live="polite">
         {opened ? "Undangan dibuka." : ""}
       </p>
+      {opened && musicEnabled && musicUrl ? (
+        <button
+          type="button"
+          className={`inv-music${playing ? " is-playing" : ""}`}
+          onClick={toggleMusic}
+          aria-pressed={playing}
+          aria-label={playing ? "Jeda musik" : "Putar musik"}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M9 18V6l10-2v12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle cx="6.5" cy="18" r="2.5" fill="currentColor" />
+            <circle cx="16.5" cy="16" r="2.5" fill="currentColor" />
+          </svg>
+        </button>
+      ) : null}
       {opened && rsvpEnabled ? (
         <a className="inv-rsvp-jump" href="#rsvp">
           RSVP
