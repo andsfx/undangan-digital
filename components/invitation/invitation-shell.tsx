@@ -2,28 +2,40 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CoverGate, type CoverGateProps } from "./cover-gate";
+import { DemoThemeBar } from "./demo-theme-bar";
+
+export interface QuickJumpItem {
+  id: string;
+  label: string;
+  accent?: boolean;
+}
 
 interface InvitationShellProps {
   children: ReactNode;
   cover: Omit<CoverGateProps, "onOpen" | "musicEnabled">;
   musicUrl: string | null;
   musicEnabled: boolean;
-  rsvpEnabled: boolean;
+  quickNav: QuickJumpItem[];
+  isDemo?: boolean;
+  initialThemeKey?: string;
   track: { invitation: string; guest?: string };
 }
 
 /**
- * Satu-satunya state interaktif di halaman undangan:
+ * State interaktif utama di halaman undangan:
  * - musik tidak pernah autoplay; `new Audio()` baru dibuat saat tombol diklik,
  * - tracking POST dikirim sekali saat undangan dibuka,
- * - konten sudah ada di HTML server (noindex) dan hanya tertutup overlay cover.
+ * - konten sudah ada di HTML server (noindex) dan hanya tertutup overlay cover,
+ * - quick-jump bar memudahkan tamu melompat ke acara, lokasi, galeri, hadiah, dan RSVP.
  */
 export function InvitationShell({
   children,
   cover,
   musicUrl,
   musicEnabled,
-  rsvpEnabled,
+  quickNav,
+  isDemo = false,
+  initialThemeKey = "editorial-ivory",
   track,
 }: InvitationShellProps) {
   const [opened, setOpened] = useState(false);
@@ -98,6 +110,7 @@ export function InvitationShell({
 
   return (
     <div className={`inv-shell${opened ? " is-open" : ""}`}>
+      {isDemo ? <DemoThemeBar initialThemeKey={initialThemeKey} /> : null}
       {!opened ? (
         <CoverGate {...cover} musicEnabled={musicEnabled} onOpen={handleOpen} />
       ) : null}
@@ -133,10 +146,18 @@ export function InvitationShell({
           </svg>
         </button>
       ) : null}
-      {opened && rsvpEnabled ? (
-        <a className="inv-rsvp-jump" href="#rsvp">
-          RSVP
-        </a>
+      {opened && quickNav.length > 0 ? (
+        <nav className="inv-quick-nav" aria-label="Navigasi cepat undangan">
+          {quickNav.map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              className={`inv-quick-nav__link${item.accent ? " is-accent" : ""}`}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
       ) : null}
     </div>
   );

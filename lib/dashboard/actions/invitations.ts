@@ -1,0 +1,314 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import type { ActionState } from "@/lib/dashboard/form-state";
+import { slugifyGuestName } from "@/lib/dashboard/guest-utils";
+import { requireUser } from "@/lib/dashboard/guard";
+import { validateSlug } from "@/lib/dashboard/slug";
+import { createServerClient } from "@/lib/supabase/server";
+import {
+  authorize,
+  field,
+  fieldErrorsFrom,
+  revalidateInvitation,
+  toNullable,
+} from "./shared";
+
+
+/**
+ * Membuat undangan baru untuk user yang login. Trigger
+ * `handle_new_invitation` membuat membership owner + invitation_settings.
+ */
+export async function createInvitation(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser("/dashboard");
+
+  const groom = field(formData, "groom_nickname").trim();
+  const bride = field(formData, "bride_nickname").trim();
+  const slugInput = field(formData, "slug").trim().toLowerCase();
+
+  const fieldErrors: Record<string, string> = {};
+  if (!groom) fieldErrors.groom_nickname = "Nama panggilan mempelai pria wajib diisi.";
+  else if (groom.length > 60) fieldErrors.groom_nickname = "Maksimal 60 karakter.";
+  if (!bride) fieldErrors.bride_nickname = "Nama panggilan mempelai wanita wajib diisi.";
+  else if (bride.length > 60) fieldErrors.bride_nickname = "Maksimal 60 karakter.";
+  if (slugInput) {
+    const slugError = validateSlug(slugInput);
+    if (slugError) fieldErrors.slug = slugError;
+  }
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, message: "Periksa kembali isian yang ditandai.", fieldErrors };
+  }
+
+  const supabase = await createServerClient();
+  const generated = slugifyGuestName(`${groom}-${bride}`);
+  let baseSlug = slugInput || (generated === "tamu" ? "undangan" : generated);
+
+  // Slug otomatis juga harus lolos daftar terlarang: "Reset" + "Password"
+  // menghasilkan `reset-password` yang menabrak route auth.
+  if (!slugInput && validateSlug(baseSlug)) {
+    baseSlug = `undangan-${randomUUID().slice(0, 6)}`;
+  }
+
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const candidate =
+      attempt === 0 ? baseSlug : `${baseSlug.slice(0, 57)}-${attempt + 1}`;
+
+    // Id dibuat di sini, bukan lewat `.select()`: RETURNING tunduk pada policy
+    // SELECT (`is_member`), sedangkan membership owner baru dibuat trigger
+    // AFTER INSERT. Tanpa RETURNING, insert lolos dan id sudah kita tahu.
+    const invitationId = randomUUID();
+    const { error } = await supabase.from("invitations").insert({
+      id: invitationId,
+      owner_id: user.id,
+      slug: candidate,
+      groom_nickname: groom,
+      bride_nickname: bride,
+      status: "draft",
+    });
+
+    if (!error) {
+      revalidatePath("/dashboard");
+      redirect(`/dashboard/${invitationId}/edit`);
+    }
+
+    if (error.code !== "23505") {
+      return { ok: false, message: "Gagal membuat undangan. Coba lagi." };
+    }
+    if (slugInput) {
+      return { ok: false, fieldErrors: { slug: "Slug sudah dipakai." } };
+    }
+  }
+
+  return { ok: false, message: "Gagal membuat slug unik. Coba lagi." };
+}
+
+const text = (max: number) => z.string().trim().max(max, `Maksimal ${max} karakter.`);
+
+const invitationSchema = z.object({
+  groom_nickname: z
+    .string()
+    .trim()
+    .min(1, "Nama panggilan mempelai pria wajib diisi.")
+    .max(60, "Maksimal 60 karakter."),
+  groom_full_name: text(120),
+  groom_parents: text(160),
+  bride_nickname: z
+    .string()
+    .trim()
+    .min(1, "Nama panggilan mempelai wanita wajib diisi.")
+    .max(60, "Maksimal 60 karakter."),
+  bride_full_name: text(120),
+  bride_parents: text(160),
+  quote_text: text(500),
+  quote_source: text(120),
+  slug: z.string().trim().min(1, "Slug wajib diisi."),
+});
+
+export async function updateInvitation(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const invitationId = field(formData, "invitationId");
+  const denied = await authorize(invitationId, "editor");
+  if (denied) return denied;
+
+  const supabase = await createServerClient();
+  const { data: currentData, error: readError } = await supabase
+    .from("invitations")
+    .select("id, slug, status, deleted_at")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  const current = currentData as
+    | { id: string; slug: string; status: string; deleted_at: string | null }
+    | null;
+
+  if (readError || !current || current.deleted_at !== null) {
+    return { ok: false, message: "Undangan tidak ditemukan." };
+  }
+
+  const parsed = invitationSchema.safeParse({
+    groom_nickname: field(formData, "groom_nickname"),
+    groom_full_name: field(formData, "groom_full_name"),
+    groom_parents: field(formData, "groom_parents"),
+    bride_nickname: field(formData, "bride_nickname"),
+    bride_full_name: field(formData, "bride_full_name"),
+    bride_parents: field(formData, "bride_parents"),
+    quote_text: field(formData, "quote_text"),
+    quote_source: field(formData, "quote_source"),
+    slug: field(formData, "slug"),
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: "Periksa kembali isian yang ditandai.",
+      fieldErrors: fieldErrorsFrom(parsed.error),
+    };
+  }
+
+  const value = parsed.data;
+
+  if (value.slug !== current.slug) {
+    if (current.status !== "draft") {
+      return {
+        ok: false,
+        fieldErrors: { slug: "Slug hanya bisa diubah selama undangan masih draf." },
+      };
+    }
+    const slugError = validateSlug(value.slug);
+    if (slugError) return { ok: false, fieldErrors: { slug: slugError } };
+  }
+
+  // Kolom di luar daftar ini (owner_id, status, deleted_at, published_at)
+  // tidak pernah diterima dari form.
+  const { data: updated, error } = await supabase
+    .from("invitations")
+    .update({
+      groom_nickname: value.groom_nickname,
+      groom_full_name: toNullable(value.groom_full_name),
+      groom_parents: toNullable(value.groom_parents),
+      bride_nickname: value.bride_nickname,
+      bride_full_name: toNullable(value.bride_full_name),
+      bride_parents: toNullable(value.bride_parents),
+      quote_text: toNullable(value.quote_text),
+      quote_source: toNullable(value.quote_source),
+      slug: value.slug,
+    })
+    .eq("id", invitationId)
+    .select("slug")
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "23505") {
+      return { ok: false, fieldErrors: { slug: "Slug sudah dipakai." } };
+    }
+    return { ok: false, message: "Gagal menyimpan perubahan. Coba lagi." };
+  }
+  if (!updated) {
+    return { ok: false, message: "Undangan tidak ditemukan." };
+  }
+
+  revalidateInvitation(invitationId, [current.slug, value.slug]);
+  return { ok: true, message: "Perubahan disimpan." };
+}
+
+export async function publishInvitation(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const invitationId = field(formData, "invitationId");
+  const denied = await authorize(invitationId, "owner");
+  if (denied) return denied;
+
+  const supabase = await createServerClient();
+  const { data: currentData, error: readError } = await supabase
+    .from("invitations")
+    .select("slug, status, groom_nickname, bride_nickname, published_at, deleted_at")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  const current = currentData as
+    | {
+        slug: string;
+        status: string;
+        groom_nickname: string;
+        bride_nickname: string;
+        published_at: string | null;
+        deleted_at: string | null;
+      }
+    | null;
+
+  if (readError || !current || current.deleted_at !== null) {
+    return { ok: false, message: "Undangan tidak ditemukan." };
+  }
+
+  if (current.status === "active") {
+    return { ok: true, message: "Undangan sudah aktif." };
+  }
+
+  const fieldErrors: Record<string, string> = {};
+
+  const slugError = validateSlug(current.slug);
+  if (slugError) fieldErrors.slug = slugError;
+  if (!current.groom_nickname.trim()) fieldErrors.groom_nickname = "Nama panggilan mempelai pria kosong.";
+  if (!current.bride_nickname.trim()) fieldErrors.bride_nickname = "Nama panggilan mempelai wanita kosong.";
+
+  const { data: activeEvent, error: eventError } = await supabase
+    .from("events")
+    .select("id")
+    .eq("invitation_id", invitationId)
+    .eq("is_active", true)
+    .limit(1)
+    .maybeSingle();
+
+  if (eventError || !activeEvent) {
+    fieldErrors.events = "Aktifkan minimal satu acara sebelum publikasi.";
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, message: "Undangan belum bisa dipublikasikan.", fieldErrors };
+  }
+
+  const { error } = await supabase
+    .from("invitations")
+    .update({
+      status: "active",
+      ...(current.published_at ? {} : { published_at: new Date().toISOString() }),
+    })
+    .eq("id", invitationId);
+
+  if (error) {
+    return { ok: false, message: "Gagal mempublikasikan undangan. Coba lagi." };
+  }
+
+  revalidateInvitation(invitationId, [current.slug]);
+  return { ok: true, message: "Undangan dipublikasikan." };
+}
+
+export async function unpublishInvitation(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const invitationId = field(formData, "invitationId");
+  const denied = await authorize(invitationId, "owner");
+  if (denied) return denied;
+
+  const supabase = await createServerClient();
+  const { data: currentData, error: readError } = await supabase
+    .from("invitations")
+    .select("slug, status, deleted_at")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  const current = currentData as
+    | { slug: string; status: string; deleted_at: string | null }
+    | null;
+
+  if (readError || !current || current.deleted_at !== null) {
+    return { ok: false, message: "Undangan tidak ditemukan." };
+  }
+  if (current.status !== "active") {
+    return { ok: false, message: "Undangan ini tidak sedang aktif." };
+  }
+
+  const { error } = await supabase
+    .from("invitations")
+    .update({ status: "draft", published_at: null })
+    .eq("id", invitationId);
+
+  if (error) return { ok: false, message: "Gagal mengembalikan undangan ke draf. Coba lagi." };
+
+  revalidateInvitation(invitationId, [current.slug]);
+  return {
+    ok: true,
+    message: "Undangan kembali ke draf. Tautan lama tidak lagi bisa dibuka sampai dipublikasikan lagi.",
+  };
+}
+

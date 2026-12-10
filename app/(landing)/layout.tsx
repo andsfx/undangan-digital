@@ -1,19 +1,41 @@
 import type { Metadata } from "next";
 import "./landing.css";
 
-const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";
+function resolveBaseUrl(): URL {
+  const configured =
+    process.env.NEXT_PUBLIC_BASE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined) ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined) ||
+    "http://localhost:3000";
+
+  return new URL(configured);
+}
+
+const TITLE = "Undangan Digital — Undangan Pernikahan dengan RSVP per Acara";
+const DESCRIPTION =
+  "Satu tiket untuk satu tamu: undangan pernikahan digital privat dengan RSVP akad & resepsi, ucapan termoderasi, daftar tamu CSV, dan kirim WhatsApp.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(baseUrl),
-  title: "Undangan Digital, undangan pernikahan dengan RSVP",
-  description:
-    "Undangan pernikahan digital dengan RSVP per acara, ucapan termoderasi, daftar tamu, dan tautan pribadi untuk setiap tamu.",
+  metadataBase: resolveBaseUrl(),
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
-    title: "Undangan Digital, undangan pernikahan dengan RSVP",
-    description:
-      "Satu tiket untuk satu tamu: undangan, RSVP, ucapan, dan manifest pernikahan Anda.",
+    title: TITLE,
+    description: DESCRIPTION,
+    url: "/",
+    siteName: "Undangan Digital",
     type: "website",
     locale: "id_ID",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
   },
 };
 

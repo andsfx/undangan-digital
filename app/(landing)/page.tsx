@@ -38,9 +38,45 @@ const steps = [
   },
 ];
 
+const faqs = [
+  {
+    question: "Apakah halaman undangan muncul di Google?",
+    answer:
+      "Tidak. Setiap halaman undangan dan tautan tamu otomatis diberi header noindex sehingga tidak terindeks mesin pencari, dan tamu tidak perlu membuat akun untuk membuka undangan atau mengisi RSVP.",
+  },
+  {
+    question: "Bagaimana cara memasukkan daftar tamu dalam jumlah banyak?",
+    answer:
+      "Anda bisa menambahkan tamu satu per satu atau mengimpor file CSV (hingga 500 baris per unggah) langsung dari dashboard lengkap dengan gelar, kategori, jumlah kursi, dan pilihan acara akad atau resepsi.",
+  },
+  {
+    question: "Apakah ada pengiriman blast WhatsApp otomatis?",
+    answer:
+      "Tidak ada blast otomatis agar nomor Anda tetap aman. Dashboard menyediakan tautan WhatsApp satu klik dengan pesan siap kirim untuk tiap tamu, lalu menandai status terkirim hingga dibuka.",
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Undangan Digital",
+  applicationCategory: "LifestyleApplication",
+  operatingSystem: "Web",
+  inLanguage: "id-ID",
+  description:
+    "Undangan pernikahan digital privat dengan RSVP per acara, ucapan termoderasi, daftar tamu CSV, dan tautan pribadi per tamu.",
+};
+
 export default function Home() {
+  const currentYear = new Date().getFullYear();
+
   return (
-    <div className="lp-page">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
+
       <a href="#utama" className="lp-skip">
         Lewati ke konten
       </a>
@@ -53,7 +89,9 @@ export default function Home() {
         <nav className="lp-nav" aria-label="Navigasi utama">
           <Link href="#fitur">Fitur</Link>
           <Link href="#cara-kerja">Cara kerja</Link>
-          <Link href="/login">Masuk</Link>
+          <Link href="/login" className="lp-nav-login">
+            Masuk
+          </Link>
           <Link href="/register" className="lp-nav-cta">
             Buat undangan
           </Link>
@@ -71,11 +109,11 @@ export default function Home() {
               berangkat. Tamu membuka tautannya, Anda melihat jawabannya.
             </p>
             <div className="lp-actions">
-              <Link href="/demo-undangan/budi-santoso" className="bp-button bp-button--light">
-                Buka contoh undangan
+              <Link href="/register" className="bp-button bp-button--light">
+                Buat undangan
               </Link>
-              <Link href="/login" className="lp-link">
-                Masuk dashboard
+              <Link href="/demo-undangan/budi-santoso" className="lp-link">
+                Buka contoh undangan
               </Link>
             </div>
 
@@ -116,17 +154,17 @@ export default function Home() {
             </div>
 
             <div className="lp-passenger">
-              <span className="bp-label">Penumpang</span>
+              <span className="bp-label">Tamu undangan</span>
               <strong>Bapak Budi Santoso</strong>
             </div>
 
             <div className="lp-fields">
               <div>
                 <span className="bp-label">Tanggal</span>
-                <strong>12 Desember 2026</strong>
+                <strong>29 Januari 2027</strong>
               </div>
               <div>
-                <span className="bp-label">Gerbang</span>
+                <span className="bp-label">Lokasi</span>
                 <strong>Balai Kartini</strong>
               </div>
               <div>
@@ -179,6 +217,19 @@ export default function Home() {
           </ol>
         </section>
 
+        <section id="faq" className="lp-section lp-wrap" aria-labelledby="faq-title">
+          <h2 id="faq-title">Pertanyaan yang sering muncul.</h2>
+
+          <div className="lp-faq">
+            {faqs.map((item) => (
+              <details className="lp-faq-item" key={item.question}>
+                <summary>{item.question}</summary>
+                <p>{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
         <section className="lp-close lp-wrap">
           <div className="lp-close-card">
             <div>
@@ -213,7 +264,7 @@ export default function Home() {
 
       <footer className="lp-footer">
         <div className="lp-footer-inner lp-wrap">
-          <p>Undangan Digital · 2026</p>
+          <p>Undangan Digital · {currentYear}</p>
           <nav aria-label="Navigasi footer">
             <Link href="/demo-undangan/budi-santoso">Contoh undangan</Link>
             <Link href="/register">Buat undangan</Link>
@@ -221,6 +272,6 @@ export default function Home() {
           </nav>
         </div>
       </footer>
-    </div>
+    </>
   );
 }

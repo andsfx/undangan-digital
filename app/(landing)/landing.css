@@ -80,8 +80,8 @@
   align-items: center;
   color: var(--bp-light);
   font-family: var(--font-code);
-  font-size: 0.6875rem;
-  letter-spacing: 0.11em;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
   text-decoration: none;
   text-transform: uppercase;
 }
@@ -150,8 +150,8 @@
   align-items: center;
   color: var(--bp-paper);
   font-family: var(--font-code);
-  font-size: 0.6875rem;
-  letter-spacing: 0.1em;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
   text-decoration: underline;
   text-decoration-color: var(--bp-sage);
   text-underline-offset: 0.45em;
@@ -176,7 +176,7 @@
   display: block;
   margin-top: 0.35rem;
   color: var(--bp-paper);
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -200,8 +200,8 @@
   border-bottom: 1px solid var(--bp-line);
   color: var(--bp-muted);
   font-family: var(--font-code);
-  font-size: 0.625rem;
-  letter-spacing: 0.13em;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -248,7 +248,7 @@
 .lp-passenger strong {
   display: block;
   margin-top: 0.2rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
@@ -264,7 +264,7 @@
 .lp-fields strong {
   display: block;
   margin-top: 0.2rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.35;
 }
@@ -305,9 +305,8 @@
   margin: 0.55rem 0 0;
   color: var(--bp-muted);
   font-family: var(--font-code);
-  font-size: 0.625rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
 }
 
 .lp-section {
@@ -351,9 +350,9 @@
 
 .lp-feature p {
   max-width: 52ch;
-  margin: 0;
+  margin: 0.4rem 0 0;
   color: var(--bp-light);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
 }
 
@@ -366,8 +365,9 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(1.2rem, 3vw, 2.5rem);
-  margin-top: clamp(2rem, 5vh, 3.5rem);
-  padding-top: 1.5rem;
+  margin: clamp(2rem, 5vh, 3.5rem) 0 0;
+  padding: 1.5rem 0 0;
+  list-style: none;
   border-top: 1px solid var(--bp-line-light);
 }
 
@@ -378,10 +378,10 @@
 
 .lp-step::before {
   position: absolute;
-  top: -1.55rem;
+  top: -1.78rem;
   left: 0;
-  width: 0.45rem;
-  height: 0.45rem;
+  width: 0.5rem;
+  height: 0.5rem;
   border: 1px solid var(--bp-sage);
   border-radius: 50%;
   background: var(--bp-deep);
@@ -400,8 +400,59 @@
 .lp-step p {
   margin: 0.55rem 0 0;
   color: var(--bp-light);
-  font-size: 0.84rem;
-  line-height: 1.6;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.lp-faq {
+  display: grid;
+  margin-top: clamp(2rem, 5vh, 3rem);
+  border-top: 1px solid var(--bp-line-light);
+}
+
+.lp-faq-item {
+  border-bottom: 1px solid var(--bp-line-light);
+}
+
+.lp-faq-item summary {
+  display: flex;
+  min-height: 44px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.1rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 1.8vw, 1.5rem);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  list-style: none;
+}
+
+.lp-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.lp-faq-item summary::after {
+  flex-shrink: 0;
+  color: var(--bp-sage);
+  font-family: var(--font-code);
+  font-size: 1rem;
+  content: "+";
+}
+
+.lp-faq-item[open] summary::after {
+  content: "−";
+}
+
+.lp-faq-item p {
+  max-width: 62ch;
+  margin: 0;
+  padding-bottom: 1.25rem;
+  color: var(--bp-light);
+  font-size: 0.9375rem;
+  line-height: 1.65;
 }
 
 .lp-close {
@@ -433,7 +484,7 @@
   max-width: 46ch;
   margin: 0.8rem 0 0;
   color: var(--bp-light);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
 }
 
@@ -452,8 +503,8 @@
   margin: 0.65rem 0 0;
   color: var(--bp-sage);
   font-family: var(--font-code);
-  font-size: 0.625rem;
-  letter-spacing: 0.06em;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
@@ -470,8 +521,8 @@
   padding-block: 1.5rem;
   color: var(--bp-light);
   font-family: var(--font-code);
-  font-size: 0.625rem;
-  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -512,11 +563,24 @@
 
   .lp-steps {
     grid-template-columns: 1fr;
-    gap: 1.5rem;
+    gap: 0;
+    padding-top: 0;
+    border-top: 0;
+    border-left: 1px solid var(--bp-line-light);
+    margin-left: 0.25rem;
+  }
+
+  .lp-step {
+    padding: 0 0 1.75rem 1.4rem;
+  }
+
+  .lp-step:last-child {
+    padding-bottom: 0;
   }
 
   .lp-step::before {
-    top: -1.05rem;
+    top: 0.25rem;
+    left: -0.28rem;
   }
 
   .lp-close-card {
@@ -535,7 +599,11 @@
     padding-block: 1rem;
   }
 
-  .lp-nav a:not(.lp-nav-cta) {
+  .lp-nav {
+    gap: 0.85rem;
+  }
+
+  .lp-nav a:not(.lp-nav-cta):not(.lp-nav-login) {
     display: none;
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { removeCover, uploadCover } from "@/lib/dashboard/actions";
+import { removeCover, uploadCover } from "@/lib/dashboard/actions/settings";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FormAlert } from "@/components/dashboard/form-ui";

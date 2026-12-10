@@ -1,4 +1,5 @@
 import { Barcode } from "@/components/invitation/barcode";
+import { IcsButton } from "@/components/invitation/ics-button";
 import {
   calendarUrl,
   eventKindLabel,
@@ -83,8 +84,9 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Simpan
+                  Google Cal
                 </a>
+                <IcsButton event={event} />
               </div>
             </div>
 

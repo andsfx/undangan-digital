@@ -1,8 +1,16 @@
-import Image from "next/image";
+import { GalleryLightbox } from "@/components/invitation/gallery-lightbox";
 import type { InvitationPageData } from "@/lib/invitation/types";
 
 export function GallerySection({ data }: { data: InvitationPageData }) {
-  const items = data.media.filter((item) => item.kind === "gallery" && item.url);
+  const items = data.media
+    .filter((item): item is typeof item & { url: string } => item.kind === "gallery" && Boolean(item.url))
+    .map((item) => ({
+      id: item.id,
+      url: item.url,
+      caption: item.caption,
+      width: item.width,
+      height: item.height,
+    }));
   if (items.length === 0) return null;
 
   return (
@@ -12,23 +20,7 @@ export function GallerySection({ data }: { data: InvitationPageData }) {
         <h2 className="inv-section__title">Galeri</h2>
       </header>
 
-      <div className="inv-gallery__grid">
-        {items.map((item) => (
-          <figure className="inv-gallery__item" key={item.id}>
-            <Image
-              className="inv-gallery__image"
-              src={item.url as string}
-              alt={item.caption ?? ""}
-              width={item.width ?? 900}
-              height={item.height ?? 1200}
-              sizes="(max-width: 720px) 45vw, 190px"
-            />
-            {item.caption ? (
-              <figcaption className="inv-gallery__caption">{item.caption}</figcaption>
-            ) : null}
-          </figure>
-        ))}
-      </div>
+      <GalleryLightbox items={items} />
     </section>
   );
 }

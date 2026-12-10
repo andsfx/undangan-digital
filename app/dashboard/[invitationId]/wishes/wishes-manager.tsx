@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
-import { bulkModerateWishes, moderateWish } from "@/lib/dashboard/actions";
+import { bulkModerateWishes, moderateWish } from "@/lib/dashboard/actions/wishes";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
 import { formatJakartaDateTime, WISH_STATUS_LABELS } from "@/lib/dashboard/rsvp-utils";
 import { FormAlert } from "@/components/dashboard/form-ui";

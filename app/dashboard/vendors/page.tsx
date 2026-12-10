@@ -144,8 +144,8 @@ export default async function VendorsPage({
         role="note"
         className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
       >
-        Data vendor bersifat internal dan dibagi antar semua pengguna dashboard. Jangan
-        menyimpan kredensial atau data sensitif di kolom bebas.
+        Katalog vendor bawaan bersifat read-only. Vendor tambahan dan catatan kontak CRM
+        yang Anda buat bersifat privat untuk akun Anda.
       </p>
 
       <form

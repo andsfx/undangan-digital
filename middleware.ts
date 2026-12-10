@@ -18,6 +18,8 @@ const EXCLUDED_PREFIXES = [
   "/auth",
   "/api",
   "/_next",
+  "/opengraph-image",
+  "/twitter-image",
 ];
 
 /** Route yang butuh sesi Supabase (refresh token di middleware). */

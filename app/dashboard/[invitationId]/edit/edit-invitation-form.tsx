@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
-import { updateInvitation } from "@/lib/dashboard/actions";
+import { updateInvitation } from "@/lib/dashboard/actions/invitations";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { FormAlert, TextAreaField, TextField } from "@/components/dashboard/form-ui";
 

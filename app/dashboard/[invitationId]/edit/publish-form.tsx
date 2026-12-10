@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
-import { publishInvitation, unpublishInvitation } from "@/lib/dashboard/actions";
+import { publishInvitation, unpublishInvitation } from "@/lib/dashboard/actions/invitations";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert } from "@/components/dashboard/form-ui";

@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { addVendorContact, deleteVendor, upsertVendor } from "@/lib/dashboard/actions";
+import { addVendorContact, deleteVendor, upsertVendor } from "@/lib/dashboard/actions/vendors";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
 import { formatJakartaDateTime } from "@/lib/dashboard/rsvp-utils";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";

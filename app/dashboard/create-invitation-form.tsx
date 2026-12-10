@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { createInvitation } from "@/lib/dashboard/actions";
+import { createInvitation } from "@/lib/dashboard/actions/invitations";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { FieldError, FormAlert, INPUT_CLASS } from "@/components/dashboard/form-ui";
 

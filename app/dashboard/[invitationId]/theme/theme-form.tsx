@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { removeMusic, updateSettings, uploadMusic } from "@/lib/dashboard/actions";
+import { removeMusic, updateSettings, uploadMusic } from "@/lib/dashboard/actions/settings";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { GUEST_TITLES } from "@/lib/dashboard/guest-utils";
 import { themeContrastIssues } from "@/lib/invitation/contrast";

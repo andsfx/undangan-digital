@@ -10,7 +10,7 @@ import {
   importGuestsCsv,
   markSent,
   updateGuest,
-} from "@/lib/dashboard/actions";
+} from "@/lib/dashboard/actions/guests";
 import {
   INITIAL_ACTION_STATE,
   INITIAL_GUEST_IMPORT_STATE,

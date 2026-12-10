@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { deleteEvent, upsertEvent } from "@/lib/dashboard/actions";
+import { deleteEvent, upsertEvent } from "@/lib/dashboard/actions/events";
 import { toJakartaDateTimeLocal } from "@/lib/dashboard/datetime";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
 import { formatEventDay, formatTimeRange } from "@/lib/invitation/format";

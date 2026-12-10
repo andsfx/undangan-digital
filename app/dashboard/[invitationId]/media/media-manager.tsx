@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { deleteMedia, moveMedia, updateMedia, uploadMedia } from "@/lib/dashboard/actions";
+import { deleteMedia, moveMedia, updateMedia, uploadMedia } from "@/lib/dashboard/actions/media";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS, TextField } from "@/components/dashboard/form-ui";
@@ -30,7 +30,7 @@ const KIND_LABELS: Record<string, string> = {
 
 // Hanya jenis yang dirender section publik: galeri dan cerita. Sampul dikelola
 // lewat panel Foto sampul, bukan baris `media`.
-const KIND_OPTIONS = ["gallery", "story"];
+const KIND_OPTIONS = ["gallery", "couple", "story"];
 
 /**
  * Dimensi asli foto dikirim sebagai hidden field supaya `next/image` di halaman
@@ -158,7 +158,6 @@ export function MediaManager({
           className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
-          <input type="hidden" name="kind" value="gallery" />
           <input type="hidden" name="width" value={dimensions?.width ?? ""} />
           <input type="hidden" name="height" value={dimensions?.height ?? ""} />
 
@@ -194,6 +193,25 @@ export function MediaManager({
                   : null}
               </p>
               <FieldError id="file" message={uploadState.fieldErrors?.file} />
+            </div>
+
+            <div>
+              <label htmlFor="upload_kind" className="block text-sm font-medium text-neutral-800">
+                Penempatan foto
+              </label>
+              <select
+                id="upload_kind"
+                name="kind"
+                defaultValue="gallery"
+                className={INPUT_CLASS}
+              >
+                {KIND_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {KIND_LABELS[option] ?? option}
+                  </option>
+                ))}
+              </select>
+              <FieldError id="kind" message={uploadState.fieldErrors?.kind} />
             </div>
 
             <TextField
