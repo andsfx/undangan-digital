@@ -23,6 +23,13 @@
 # local design references
 /.clone-ui/
 
+# arsip impor dari mesin lain (jangan commit: ratusan MB, duplikat repo)
+/archive-v2/
+/undangan-digital-*/
+/*.zip
+/.probe-page.js
+/.impeccable/critique/
+
 # misc
 .DS_Store
 *.pem
