@@ -5,15 +5,15 @@
 | Item | Nilai |
 | --- | --- |
 | Project | `andy-safiis-projects/undangan-digital` (dibuat 28 Okt 2026, bukan project lama) |
-| Production sementara | `https://undangan-digital-orcin-zeta.vercel.app` |
-| Alias tim | `https://undangan-digital-andy-safiis-projects.vercel.app` |
-| Domain final (rencana) | `https://undangan.andotherstori.my.id` |
+| Production | `https://vowed.web.id` |
+| Alias Vercel | `https://undangan-digital-orcin-zeta.vercel.app` |
+| Alias www | `https://www.vowed.web.id` (308 ke domain utama) |
 
 **Jangan memakai `https://undangan-digital.vercel.app`.** Domain itu sudah menyajikan
 aplikasi lain (bukan project ini). Alias project ini adalah `undangan-digital-orcin-zeta`
 dan `undangan-digital-andy-safiis-projects`.
 
-Preview deployment dilindungi Vercel Authentication; production publik.
+Domain kustom publik; URL deployment dilindungi Vercel Authentication sesuai pengaturan project.
 
 ## Environment variables (production)
 
@@ -23,7 +23,7 @@ Nilai tidak ditulis di dokumen ini. Yang dipasang:
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` (sensitive)
 - `IP_HASH_SALT` (sensitive)
-- `NEXT_PUBLIC_BASE_URL` = URL production sementara
+- `NEXT_PUBLIC_BASE_URL` = `https://vowed.web.id`
 
 `NEXT_PUBLIC_*` di-inline saat build. Setelah mengubah nilainya, **wajib redeploy**;
 mengubah env saja tidak mengubah bundle yang sudah ada.
@@ -36,16 +36,21 @@ Karena itu aplikasi membatasi unggahan sampul, musik, dan galeri ke **4 MB** (de
 4 MB tanpa memindahkan unggahan ke **Supabase signed upload URL** (klien unggah langsung
 ke Storage), karena validasi action tidak akan pernah tercapai.
 
-## Supabase Auth (belum dikonfigurasi untuk Vercel)
+## Supabase Auth (belum terverifikasi)
 
-Supabase Auth masih memakai konfigurasi URL lama. Ini tidak bisa diubah lewat SQL/RLS;
-harus lewat dashboard atau Management API. Tambahkan:
+Pastikan konfigurasi berikut di **Authentication → URL Configuration**:
 
-- Site URL: `https://undangan-digital-orcin-zeta.vercel.app`
-- Redirect URLs: `https://undangan-digital-orcin-zeta.vercel.app/**`
+- Site URL: `https://vowed.web.id`
+- Redirect URLs: `https://vowed.web.id/**`
+- Pertahankan `https://undangan-digital-orcin-zeta.vercel.app/**` selama masa transisi.
 
-Tanpa itu, tautan konfirmasi email dan reset password bisa ditolak atau diarahkan ke
-localhost. Login email + password tetap berjalan.
+Project Supabase `piprmonhvpmlrijqfbho` aktif kembali: `/auth/v1/settings` menjawab 200
+(GoTrue v2.199.0) dan REST mengembalikan undangan `demo-undangan` berstatus `active`.
+Halaman produksi `https://vowed.web.id/demo-undangan/budi-santoso` menjawab 200.
+
+Nilai **Site URL** dan **Redirect URLs** belum diperiksa; keduanya hanya terbaca lewat
+dashboard atau Management API dengan token pemilik. Login, konfirmasi email, reset
+password, dan RSVP belum diuji end-to-end, jadi belum dinyatakan siap.
 
 ## Deploy
 
@@ -60,31 +65,32 @@ Project sudah ter-link di `.vercel/` (masuk `.gitignore`) dan terhubung ke GitHu
 - Push ke `main` memicu deployment production otomatis lewat integrasi Git Vercel.
 - `npx vercel deploy --prod --yes` tetap bisa dipakai untuk deploy dari lokal.
 
-## Pindah ke `undangan.andotherstori.my.id`
+## Domain `vowed.web.id`
 
-1. Vercel → project `undangan-digital` → **Settings → Domains → Add** →
-   `undangan.andotherstori.my.id`.
-2. Di DNS `andotherstori.my.id`, buat `CNAME` untuk host `undangan` ke
-   `cname.vercel-dns.com`. Jika memakai Cloudflare, awalnya **DNS only** (proxy off)
-   sampai verifikasi Vercel selesai; setelah itu proxy boleh dinyalakan.
-3. Set `NEXT_PUBLIC_BASE_URL=https://undangan.andotherstori.my.id` di environment
-   Production, lalu redeploy.
-4. Supabase → **Authentication → URL Configuration**:
-   - Site URL: `https://undangan.andotherstori.my.id`
-   - Redirect URLs: `https://undangan.andotherstori.my.id/**` dan
-     `https://undangan-digital-orcin-zeta.vercel.app/**` (untuk masa transisi).
-   Tanpa ini, tautan konfirmasi email dan reset password bisa ditolak/diarahkan ke
-   localhost. Tambahkan juga URL Vercel sementara selama masa transisi.
-5. Uji login, reset password, buka undangan, RSVP, dan kirim satu tautan ke WhatsApp
-   untuk memastikan `og:url`/`og:image` memakai domain baru.
+Domain utama terpasang pada project `undangan-digital`. `www.vowed.web.id`
+mengalihkan ke `https://vowed.web.id` dengan status 308.
+
+DNS dikelola di Cloudflare dengan **DNS only** (proxy off):
+
+| Tipe | Nama | Target |
+| --- | --- | --- |
+| CNAME | `@` | `7b90bb52d140d9a1.vercel-dns-017.com` |
+| CNAME | `www` | `7b90bb52d140d9a1.vercel-dns-017.com` |
+
+Cloudflare melakukan flattening CNAME pada apex. Sertifikat HTTPS diterbitkan
+dan diperbarui otomatis oleh Vercel. Jangan kembalikan apex ke host lama
+`143.20.199.50`.
+
+Setelah perubahan URL production, redeploy agar metadata dan tautan tamu
+menggunakan nilai `NEXT_PUBLIC_BASE_URL` terbaru. Uji halaman utama, login,
+reset password, undangan, RSVP, serta pratinjau WhatsApp sebelum go-live.
 
 ## Checklist sebelum go-live
 
 - [ ] Ganti password akun demo `demo@undangan.local` atau hapus akun + undangan demo.
       **Ditunda selama development** (keputusan owner, 28 Okt 2026).
 - [ ] Daftarkan Site URL + Redirect URLs Vercel/custom domain di Supabase Auth.
-- [ ] Tambahkan domain `undangan.andotherstori.my.id`, ganti `NEXT_PUBLIC_BASE_URL`,
-      redeploy.
+- [x] Pasang `vowed.web.id`, atur `NEXT_PUBLIC_BASE_URL`, dan redeploy production.
 - [ ] Rotasi `SUPABASE_SERVICE_ROLE_KEY` (ditunda sampai project final), lalu perbarui
       env Vercel dan redeploy.
 - [ ] Hapus baris kredensial plaintext di `.env` (baris 19–20) sebelum repo dibagikan.

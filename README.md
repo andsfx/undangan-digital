@@ -152,16 +152,16 @@ Batasan Fase 5:
   unggah banyak berkas sekaligus, berkas > 4 MB, MIME tidak valid, dan signed URL yang
   kedaluwarsa saat halaman masih terbuka.
 - **`NEXT_PUBLIC_BASE_URL` berbeda per lingkungan.** Di lokal masih
-  `http://localhost:3000`; di Vercel production sudah diisi URL sementara. Saat pindah ke
-  `undangan.andotherstori.my.id`, ganti nilainya lalu **redeploy** — `NEXT_PUBLIC_*`
-  di-inline saat build.
+  `http://localhost:3000`; di Vercel production menggunakan `https://vowed.web.id`.
+  Setelah mengubah nilainya, **redeploy** karena `NEXT_PUBLIC_*` di-inline saat build.
 
 ## Deployment (Vercel)
 
-Production sementara: `https://undangan-digital-orcin-zeta.vercel.app`
-(project `andy-safiis-projects/undangan-digital`). Jangan memakai
-`undangan-digital.vercel.app` — domain itu milik aplikasi lain. Panduan domain final
-`undangan.andotherstori.my.id`, environment, dan Supabase redirect ada di
+Production: `https://vowed.web.id` (project `andy-safiis-projects/undangan-digital`).
+`www.vowed.web.id` mengalihkan ke domain utama. Alias Vercel tetap tersedia di
+`https://undangan-digital-orcin-zeta.vercel.app`. Jangan memakai
+`undangan-digital.vercel.app` karena domain itu milik aplikasi lain.
+Konfigurasi DNS, environment, dan status Supabase ada di
 [`docs/deploy-vercel.md`](docs/deploy-vercel.md).
 
 ## Setup

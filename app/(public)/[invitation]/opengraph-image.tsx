@@ -24,7 +24,12 @@ export default async function OpengraphImage({
   params: Promise<{ invitation: string }>;
 }) {
   const { invitation } = await params;
-  const data = await loadInvitation(invitation);
+  // Kartu bagikan tidak boleh gagal total saat Supabase sedang tidak terjangkau:
+  // tanpa data, palet jatuh ke token bawaan dan gambar tetap terkirim.
+  const data = await loadInvitation(invitation).catch((error: unknown) => {
+    console.error("[opengraph] gagal memuat undangan:", error);
+    return null;
+  });
 
   // Kartu bagikan mengikuti palet undangan itu sendiri; undangan tak dikenal
   // jatuh ke token bawaan (preset Paper Teal), bukan warna lama.

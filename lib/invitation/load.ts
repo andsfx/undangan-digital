@@ -18,6 +18,21 @@ import {
 } from "./types";
 
 /**
+ * Kegagalan infrastruktur (Supabase tidak terjangkau, kredensial salah, 5xx).
+ *
+ * Dibedakan dari `null` yang berarti undangan benar-benar tidak ada: `null`
+ * menjadi 404, sedangkan error ini sampai ke error boundary. Tanpa pemisahan
+ * ini, gangguan database tampil sebagai "undangan tidak ditemukan" dan menutupi
+ * penyebab sebenarnya.
+ */
+export class InvitationUnavailableError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "InvitationUnavailableError";
+  }
+}
+
+/**
  * Halaman tamu membaca semua data lewat service role setelah slug divalidasi.
  * Signed URL media berlaku 1 jam (>= 1 jam sesuai spesifikasi). Halaman dirender
  * per request (tanpa ISR), jadi URL selalu segar saat HTML dikirim.
@@ -257,7 +272,7 @@ export const loadInvitation = cache(async (slug: string): Promise<InvitationPage
 
   if (error) {
     console.error("[invitation] gagal memuat undangan:", error.message);
-    return null;
+    throw new InvitationUnavailableError("Gagal memuat undangan dari Supabase", { cause: error });
   }
   if (!invitation) return null;
 
@@ -362,7 +377,7 @@ export const loadGuestInvitation = cache(
 
     if (error) {
       console.error("[invitation] gagal memuat tamu:", error.message);
-      return { invitation, guest: null };
+      throw new InvitationUnavailableError("Gagal memuat tamu dari Supabase", { cause: error });
     }
     if (!data) return { invitation, guest: null };
 
