@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getClientIp, getIpHashSalt, hashIp } from "@/lib/http/ip";
-import { checkRateLimit } from "@/lib/http/rate-limit";
+import { checkRateLimitDistributed } from "@/lib/http/rate-limit";
 import { guestDisplayName } from "@/lib/invitation/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -51,6 +51,23 @@ export async function POST(request: NextRequest) {
   const fallbackName = name ?? null;
   if (!guest && !fallbackName) return fail("invalid", 400);
 
+  const salt = getIpHashSalt();
+  let ipHash: string | null = null;
+  if (!salt) {
+    console.error("[wishes] IP_HASH_SALT belum diisi");
+    if (process.env.NODE_ENV === "production") {
+      return fail("server", 500);
+    }
+  } else {
+    ipHash = hashIp(getClientIp(request), salt);
+    const limit = await checkRateLimitDistributed({
+      key: `wishes:${ipHash}`,
+      limit: 5,
+      windowMs: RATE_LIMIT_WINDOW_MS,
+    });
+    if (!limit.allowed) return fail("rate_limited", 429);
+  }
+
   try {
     const admin = createAdminClient();
 
@@ -72,19 +89,6 @@ export async function POST(request: NextRequest) {
       invitationRow.invitation_settings;
     const settings = Array.isArray(relation) ? relation[0] ?? null : relation ?? null;
     if (settings?.allow_guest_message === false) return fail("closed", 403);
-
-    const salt = getIpHashSalt();
-    if (!salt) {
-      console.error("[wishes] IP_HASH_SALT belum diisi, rate limit dilewati");
-    } else {
-      const ipHash = hashIp(getClientIp(request), salt);
-      const limit = checkRateLimit({
-        key: `wishes:${ipHash}`,
-        limit: 5,
-        windowMs: RATE_LIMIT_WINDOW_MS,
-      });
-      if (!limit.allowed) return fail("rate_limited", 429);
-    }
 
     let guestId: string | null = null;
     let displayName = fallbackName;
@@ -110,8 +114,6 @@ export async function POST(request: NextRequest) {
     }
 
     if (!displayName) return fail("invalid", 400);
-
-    const ipHash = salt ? hashIp(getClientIp(request), salt) : null;
 
     const { error: insertError } = await admin.from("wishes").insert({
       invitation_id: invitationRow.id,

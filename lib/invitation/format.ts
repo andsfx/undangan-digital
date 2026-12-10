@@ -95,3 +95,50 @@ export function calendarUrl(event: {
   if (location) params.set("location", location);
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/\r?\n/g, "\\n")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,");
+}
+
+/**
+ * Menghasilkan isi file iCalendar (.ics) RFC 5545 agar pengguna Apple Calendar,
+ * Outlook, dan kalender bawaan ponsel dapat menyimpan jadwal dalam satu ketukan.
+ */
+export function buildIcsContent(event: {
+  id: string;
+  title: string;
+  startsAt: string;
+  endsAt: string | null;
+  venueName: string | null;
+  address: string | null;
+}): string {
+  const start = calendarStamp(event.startsAt);
+  const end = calendarStamp(
+    event.endsAt ?? new Date(Date.parse(event.startsAt) + 2 * 60 * 60 * 1000).toISOString(),
+  );
+  const now = calendarStamp(new Date().toISOString());
+  const location = [event.venueName, event.address].filter(Boolean).join(", ");
+
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Undangan Digital//Event//ID",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${event.id}@undangan-digital`,
+    `DTSTAMP:${now}`,
+    `DTSTART:${start}`,
+    `DTEND:${end}`,
+    `SUMMARY:${escapeIcsText(event.title)}`,
+  ];
+  if (location) {
+    lines.push(`LOCATION:${escapeIcsText(location)}`);
+  }
+  lines.push("END:VEVENT", "END:VCALENDAR");
+  return `${lines.join("\r\n")}\r\n`;
+}

@@ -158,6 +158,12 @@ async function main() {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(
+      path.join(process.cwd(), "prisma/migrations/20261210000000_security_hardening/migration.sql"),
+      "utf8",
+    ),
+  );
   await db.exec(GRANTS);
   await db.exec("reset role");
 
@@ -437,14 +443,33 @@ async function main() {
   await expectDenied("anon tidak bisa baca vendors", () => db.query("select * from vendors limit 1"));
 
   await actAs(A, "authenticated");
-  eq("authenticated baca vendors", await count("select count(*)::int as count from vendors"), 581);
+  eq("authenticated baca katalog vendors", await count("select count(*)::int as count from vendors"), 581);
   await db.query(
-    "insert into vendors (name, category, source_url) values ('Test Vendor','lainnya','https://example.test/v')",
+    "insert into vendors (name, category, source_url, created_by) values ('Test Vendor A','lainnya','https://example.test/v-a', $1)",
+    [A],
   );
-  eq("authenticated bisa insert vendor", await count(
-    "select count(*)::int as count from vendors where source_url = 'https://example.test/v'",
+  eq("user A baca vendor buatannya sendiri", await count(
+    "select count(*)::int as count from vendors where source_url = 'https://example.test/v-a'",
   ), 1);
-  await db.query("delete from vendors where source_url = 'https://example.test/v'");
+  // User A tidak bisa mengedit katalog vendor bawaan (created_by is null).
+  const seededUpdate = await db.query(
+    "update vendors set name = 'Dibajak' where created_by is null returning id",
+  );
+  eq("katalog vendor bawaan read-only bagi user A", seededUpdate.rows.length, 0);
+
+  // User B tidak bisa melihat atau menghapus vendor buatan user A.
+  await actAs(B, "authenticated");
+  eq("user B tidak melihat vendor pribadi user A", await count(
+    "select count(*)::int as count from vendors where source_url = 'https://example.test/v-a'",
+  ), 0);
+  await db.query("delete from vendors where source_url = 'https://example.test/v-a'");
+
+  // User A tetap bisa menghapus vendor buatannya sendiri.
+  await actAs(A, "authenticated");
+  eq("vendor user A masih utuh setelah percobaan hapus user B", await count(
+    "select count(*)::int as count from vendors where source_url = 'https://example.test/v-a'",
+  ), 1);
+  await db.query("delete from vendors where source_url = 'https://example.test/v-a'");
 
   // ---------- Storage policy ----------
   await actAs(null, "service_role");

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { safeNextPath } from "@/lib/auth/next-path";
+import { checkRateLimitDistributed } from "@/lib/http/rate-limit";
 import { createServerClient } from "@/lib/supabase/server";
 
 const emailSchema = z
@@ -31,6 +32,30 @@ const resetSchema = z.object({ email: emailSchema });
 const GENERIC_LOGIN_ERROR = "Email atau password salah.";
 const GENERIC_REGISTER_ERROR = "Pendaftaran gagal. Coba lagi beberapa saat lagi.";
 const GENERIC_RESET_MESSAGE = "Jika email terdaftar, tautan reset password sudah dikirim.";
+const RATE_LIMIT_ERROR = "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.";
+
+const AUTH_RATE_WINDOW_MS = 15 * 60_000;
+
+/**
+ * Kontrol akses pendaftaran publik.
+ * - `REGISTRATION_DISABLED=true` menutup pendaftaran baru sepenuhnya.
+ * - `REGISTRATION_ALLOWLIST_EMAILS=a@x.com,b@x.com` membatasi pendaftaran hanya
+ *   untuk daftar email tertentu (berguna selama fase privat sebelum SaaS publik).
+ */
+function isRegistrationAllowed(email: string): boolean {
+  if (process.env.REGISTRATION_DISABLED === "true") return false;
+
+  const rawAllowlist = process.env.REGISTRATION_ALLOWLIST_EMAILS;
+  if (!rawAllowlist || rawAllowlist.trim().length === 0) return true;
+
+  const allowed = new Set(
+    rawAllowlist
+      .split(",")
+      .map((entry) => entry.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  return allowed.has(email.toLowerCase());
+}
 
 /** Origin untuk tautan email; env diutamakan agar tidak bisa dipalsukan header. */
 async function siteOrigin(): Promise<string> {
@@ -50,6 +75,13 @@ export async function signIn(_prevState: AuthFormState, formData: FormData): Pro
   });
   if (!parsed.success) return { error: GENERIC_LOGIN_ERROR };
 
+  const limit = await checkRateLimitDistributed({
+    key: `auth:login:${parsed.data.email}`,
+    limit: 10,
+    windowMs: AUTH_RATE_WINDOW_MS,
+  });
+  if (!limit.allowed) return { error: RATE_LIMIT_ERROR };
+
   const supabase = await createServerClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: GENERIC_LOGIN_ERROR };
@@ -65,6 +97,17 @@ export async function signUp(_prevState: AuthFormState, formData: FormData): Pro
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message || "Email atau password tidak valid." };
   }
+
+  if (!isRegistrationAllowed(parsed.data.email)) {
+    return { error: "Pendaftaran akun baru saat ini dibatasi untuk pengguna undangan." };
+  }
+
+  const limit = await checkRateLimitDistributed({
+    key: `auth:register:${parsed.data.email}`,
+    limit: 5,
+    windowMs: AUTH_RATE_WINDOW_MS,
+  });
+  if (!limit.allowed) return { error: RATE_LIMIT_ERROR };
 
   const next = safeNextPath(formData.get("next"));
   const supabase = await createServerClient();
@@ -90,6 +133,13 @@ export async function requestPasswordReset(
 ): Promise<AuthFormState> {
   const parsed = resetSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { error: "Masukkan email yang valid." };
+
+  const limit = await checkRateLimitDistributed({
+    key: `auth:reset:${parsed.data.email}`,
+    limit: 5,
+    windowMs: AUTH_RATE_WINDOW_MS,
+  });
+  if (!limit.allowed) return { error: RATE_LIMIT_ERROR };
 
   const supabase = await createServerClient();
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {

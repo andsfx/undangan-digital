@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getClientIp, getIpHashSalt, hashIp } from "@/lib/http/ip";
-import { checkRateLimit } from "@/lib/http/rate-limit";
+import { checkRateLimitDistributed } from "@/lib/http/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -24,7 +24,6 @@ const bodySchema = z.object({
 
 /**
  * Rate limit: satu kunjungan per 60 detik per ip_hash + invitation + guest.
- * Limiter in-memory hidup per instance; lihat lib/http/rate-limit.ts.
  */
 const RATE_LIMIT_WINDOW_MS = 60_000;
 
@@ -57,7 +56,7 @@ export async function POST(request: NextRequest) {
   const { invitation, guest } = parsed.data;
   const ipHash = hashIp(getClientIp(request), salt);
 
-  const limit = checkRateLimit({
+  const limit = await checkRateLimitDistributed({
     key: rateLimitKey(ipHash, invitation, guest),
     limit: 1,
     windowMs: RATE_LIMIT_WINDOW_MS,

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getClientIp, getIpHashSalt, hashIp } from "@/lib/http/ip";
-import { checkRateLimit } from "@/lib/http/rate-limit";
+import { checkRateLimitDistributed } from "@/lib/http/rate-limit";
 import { isRsvpClosed } from "@/lib/invitation/deadline";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -42,8 +42,25 @@ interface SettingsRelation {
   rsvp_deadline: string | null;
 }
 
+interface EventRelation {
+  id: string;
+  is_active: boolean;
+}
+
 interface GuestEventRow {
   event_id: string;
+}
+
+interface InvitationWithEventsRow {
+  id: string;
+  invitation_settings: SettingsRelation | SettingsRelation[] | null;
+  events: EventRelation[] | null;
+}
+
+interface GuestWithLinksRow {
+  id: string;
+  seats: number;
+  guest_events: GuestEventRow[] | null;
 }
 
 export async function POST(request: NextRequest) {
@@ -59,12 +76,29 @@ export async function POST(request: NextRequest) {
 
   const { invitation, guest, responses, message } = parsed.data;
 
+  const salt = getIpHashSalt();
+  if (!salt) {
+    console.error("[rsvp] IP_HASH_SALT belum diisi");
+    if (process.env.NODE_ENV === "production") {
+      return fail("server", 500);
+    }
+  } else {
+    const ipHash = hashIp(getClientIp(request), salt);
+    const limit = await checkRateLimitDistributed({
+      key: `rsvp:${ipHash}:${guest}`,
+      limit: 10,
+      windowMs: RATE_LIMIT_WINDOW_MS,
+    });
+    if (!limit.allowed) return fail("rate_limited", 429);
+  }
+
   try {
     const admin = createAdminClient();
 
-    const { data: invitationRow, error: invitationError } = await admin
+    // Query 1: undangan + settings + acara aktif dalam satu round-trip.
+    const { data: invitationData, error: invitationError } = await admin
       .from("invitations")
-      .select("id, deleted_at, status, invitation_settings(rsvp_deadline)")
+      .select("id, invitation_settings(rsvp_deadline), events(id, is_active)")
       .eq("slug", invitation)
       .eq("status", "active")
       .is("deleted_at", null)
@@ -74,16 +108,25 @@ export async function POST(request: NextRequest) {
       console.error("[rsvp] gagal memuat undangan:", invitationError.message);
       return fail("server", 500);
     }
+    const invitationRow = invitationData as unknown as InvitationWithEventsRow | null;
     if (!invitationRow) return fail("not_found", 404);
 
-    const relation: SettingsRelation | SettingsRelation[] | null | undefined =
-      invitationRow.invitation_settings;
+    const relation = invitationRow.invitation_settings;
     const settings = Array.isArray(relation) ? relation[0] ?? null : relation ?? null;
     if (isRsvpClosed(settings?.rsvp_deadline ?? null)) return fail("deadline", 403);
 
-    const { data: guestRow, error: guestError } = await admin
+    const activeEventIds = new Set(
+      (invitationRow.events ?? []).filter((event) => event.is_active).map((event) => event.id),
+    );
+    const eventIds = responses.map((response) => response.eventId);
+    if (eventIds.some((eventId) => !activeEventIds.has(eventId))) {
+      return fail("event", 400);
+    }
+
+    // Query 2: tamu + tautan guest_events dalam satu round-trip.
+    const { data: guestData, error: guestError } = await admin
       .from("guests")
-      .select("id, seats")
+      .select("id, seats, guest_events(event_id)")
       .eq("invitation_id", invitationRow.id)
       .eq("slug", guest)
       .is("deleted_at", null)
@@ -93,39 +136,16 @@ export async function POST(request: NextRequest) {
       console.error("[rsvp] gagal memuat tamu:", guestError.message);
       return fail("server", 500);
     }
+    const guestRow = guestData as unknown as GuestWithLinksRow | null;
     if (!guestRow) return fail("not_found", 404);
 
-    const guestId: string = guestRow.id;
+    const guestId = guestRow.id;
     const seatCap = Math.min(Math.max(guestRow.seats, 1), 20);
-    const eventIds = responses.map((response) => response.eventId);
-
-    const { data: eventRows, error: eventError } = await admin
-      .from("events")
-      .select("id")
-      .eq("invitation_id", invitationRow.id)
-      .eq("is_active", true)
-      .in("id", eventIds);
-
-    if (eventError) {
-      console.error("[rsvp] gagal memuat acara:", eventError.message);
-      return fail("server", 500);
-    }
-    if ((eventRows ?? []).length !== eventIds.length) return fail("event", 400);
 
     // Jangan percaya UI: kalau tamu punya tautan guest_events, setiap acara
     // yang dikirim harus termasuk di dalamnya. Tanpa tautan, semua acara aktif
     // boleh dijawab.
-    const { data: links, error: linkError } = await admin
-      .from("guest_events")
-      .select("event_id")
-      .eq("guest_id", guestId);
-
-    if (linkError) {
-      console.error("[rsvp] gagal memuat tautan acara tamu:", linkError.message);
-      return fail("server", 500);
-    }
-
-    const linkedEvents: GuestEventRow[] = links ?? [];
+    const linkedEvents = guestRow.guest_events ?? [];
     const linkedIds = new Set(linkedEvents.map((link) => link.event_id));
     if (linkedEvents.length > 0 && eventIds.some((eventId) => !linkedIds.has(eventId))) {
       return fail("event", 400);
@@ -139,19 +159,6 @@ export async function POST(request: NextRequest) {
         return fail("invalid", 400);
       }
       if (response.paxCount > seatCap) return fail("seats", 400);
-    }
-
-    const salt = getIpHashSalt();
-    if (!salt) {
-      console.error("[rsvp] IP_HASH_SALT belum diisi, rate limit dilewati");
-    } else {
-      const ipHash = hashIp(getClientIp(request), salt);
-      const limit = checkRateLimit({
-        key: `rsvp:${ipHash}:${guest}`,
-        limit: 10,
-        windowMs: RATE_LIMIT_WINDOW_MS,
-      });
-      if (!limit.allowed) return fail("rate_limited", 429);
     }
 
     const trimmedMessage = message && message.length > 0 ? message : null;

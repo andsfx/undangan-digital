@@ -1,15 +1,27 @@
 import { createHash } from "node:crypto";
 import type { NextRequest } from "next/server";
 
+function firstIpFromHeader(value: string | null): string | null {
+  if (!value) return null;
+  const candidate = value.split(",")[0]?.trim();
+  return candidate && candidate.length > 0 ? candidate : null;
+}
+
 /**
  * IP klien hanya dipakai untuk rate limit dan hash. IP mentah tidak pernah
  * disimpan ke database — semua tabel hanya menerima `ip_hash`.
+ *
+ * Prioritaskan header yang ditetapkan platform proxy (Vercel / Cloudflare)
+ * sebelum `x-forwarded-for` agar klien tidak mudah memalsukan IP.
  */
 export function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const first = forwarded?.split(",")[0]?.trim();
-  if (first) return first;
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
+  return (
+    firstIpFromHeader(request.headers.get("x-vercel-forwarded-for")) ??
+    firstIpFromHeader(request.headers.get("cf-connecting-ip")) ??
+    firstIpFromHeader(request.headers.get("x-real-ip")) ??
+    firstIpFromHeader(request.headers.get("x-forwarded-for")) ??
+    "unknown"
+  );
 }
 
 export function getIpHashSalt(): string | null {

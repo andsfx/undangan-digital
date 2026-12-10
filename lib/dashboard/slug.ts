@@ -9,6 +9,8 @@ export const RESERVED_SLUGS: Record<string, true> = {
   login: true,
   register: true,
   "reset-password": true,
+  "update-password": true,
+  preview: true,
   auth: true,
   api: true,
   demo: true,
