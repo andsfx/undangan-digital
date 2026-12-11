@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireMembership } from "@/lib/dashboard/guard";
 import { isGuestFilter, type GuestFilterValue } from "@/lib/dashboard/guest-utils";
+import { parseWhatsappTemplates } from "@/lib/dashboard/whatsapp";
 import { createServerClient } from "@/lib/supabase/server";
 import type { EventOption } from "./guest-fields";
 import type { GuestRecord } from "./guests-manager";
@@ -40,7 +41,7 @@ export default async function GuestsPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   const { invitationId } = await params;
-  await requireMembership(invitationId);
+  const { role } = await requireMembership(invitationId);
 
   const search = await searchParams;
   const filter: GuestFilterValue = isGuestFilter(search.status) ? search.status : "semua";
@@ -66,7 +67,7 @@ export default async function GuestsPage({
       .order("created_at", { ascending: true }),
     supabase
       .from("invitation_settings")
-      .select("guest_title_default")
+      .select("guest_title_default, whatsapp_templates")
       .eq("invitation_id", invitationId)
       .maybeSingle(),
   ]);
@@ -104,7 +105,7 @@ export default async function GuestsPage({
     return true;
   });
 
-  const settings = settingsResult.data as { guest_title_default: string | null } | null;
+  const settings = settingsResult.data as { guest_title_default: string | null; whatsapp_templates: unknown } | null;
 
   return (
     <div className="space-y-4">
@@ -119,6 +120,9 @@ export default async function GuestsPage({
         couple={`${invitation.groom_nickname} & ${invitation.bride_nickname}`}
         baseUrl={process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"}
         defaultTitle={settings?.guest_title_default ?? "tanpa_gelar"}
+        canEdit={role !== "viewer"}
+        templates={parseWhatsappTemplates(settings?.whatsapp_templates)}
+        templatesUnavailable={Boolean(settingsResult.error || !settings)}
         events={events}
         guests={guests}
         filter={filter}

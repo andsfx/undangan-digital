@@ -31,9 +31,8 @@ tamu, pengaturan tema, dan beberapa ucapan. Jangan pakai kredensial ini di produ
 ## 2. Navigasi dan peran
 
 Header berisi "Undangan Saya" (`/dashboard`), "Vendor" (`/dashboard/vendors`), email user,
-dan tombol Keluar. Di dalam satu undangan, tab: Ringkasan, Editor, Acara, Tamu, Tema,
-Galeri, Hadiah, RSVP & Ucapan. Halaman moderasi ucapan dibuka dari tombol "Moderasi
-ucapan" di tab RSVP.
+dan tombol Keluar. Di dalam satu undangan tersedia tab Ringkasan, Editor, Acara, Tamu,
+Tema, Galeri, Hadiah, RSVP, dan Ucapan. Pemilik juga melihat tab Tim untuk mengatur akses.
 
 Peran anggota undangan (`invitation_members.role`):
 
@@ -43,10 +42,10 @@ Peran anggota undangan (`invitation_members.role`):
 | `editor` | ya | ya | tidak |
 | `owner` | ya | ya | ya |
 
-Non-anggota mendapat **404**, bukan 403 — keberadaan undangan orang lain tidak boleh bisa
-ditebak. Satu-satunya elemen yang disembunyikan per peran saat ini adalah panel
-**Publikasi** di Editor (hanya dirender untuk `owner`). Form lain tampil untuk semua peran;
-penolakan viewer muncul sebagai pesan di form saat action dijalankan.
+Non-anggota mendapat 404 agar keberadaan undangan orang lain tidak bisa ditebak.
+Panel Publikasi dan tab Tim hanya tersedia bagi pemilik. Di halaman Tamu, kontrol
+perubahan dan penyimpanan template WhatsApp dinonaktifkan bagi peran hanya lihat.
+Server tetap memeriksa peran setiap kali perubahan dikirim.
 
 ## 3. Membuat undangan dan ringkasan
 
@@ -59,6 +58,23 @@ membuka halaman Editor. Trigger database membuat membership `owner` dan baris
 `/dashboard/{invitationId}` menampilkan nama panggilan mempelai, tautan slug publik
 (`/{slug}`), status undangan (`draft`/`active`/`archived`), peran Anda, dan ID undangan.
 ID berguna saat menyiapkan fixture atau menelusuri baris database.
+
+Statistik kunjungan menampilkan total tayangan, jumlah 7 hari terakhir, dan bar harian.
+Hari berganti pukul 00.00 WIB. Tayangan menghitung kunjungan tercatat, termasuk
+kunjungan berulang, bukan orang berbeda. Jika pencatatan belum aktif atau data gagal
+dimuat, ringkasan menampilkan keterangannya.
+
+### Mengatur tim
+
+Pemilik membuka tab Tim, mengisi email pasangan atau panitia, lalu memilih Editor
+atau Hanya lihat. Pilih Buat undangan, lalu Salin pesan undangan untuk membagikan
+tautan lewat WhatsApp atau kanal lain. Aplikasi tidak mengirim email otomatis.
+
+Penerima masuk atau membuat akun dengan email yang diundang, lalu membuka tautan
+dan memilih Terima akses. Tautan berlaku 14 hari dan hanya bisa diterima sekali.
+Pemilik bisa mencabut tautan yang belum diterima, mengubah peran anggota, atau
+menghapus aksesnya. Akses pemilik tidak bisa dihapus dari halaman ini.
+
 
 ## 4. Editor dan publikasi
 
@@ -180,12 +196,14 @@ Aturan per kolom:
   label "Nomor tidak valid"; perbaiki nomor lewat form Ubah.
 - Tombol **WhatsApp** membuka `https://wa.me/{nomor}?text=...` di tab baru. Tidak ada
   pengiriman otomatis/blast: satu klik per tamu.
-- Template pesan memakai placeholder `{nama}`, `{mempelai}` (mis. "Rangga & Ayu"), dan
-  `{link}`. Default:
-  `Halo {nama}, kami mengundang Anda ke pernikahan {mempelai}. Buka undangan: {link}`
-- Template disimpan di `localStorage` browser dengan kunci
-  `undangan:wa-template:{invitationId}` — per perangkat, per undangan. Nomor tamu tidak
-  pernah disimpan di `localStorage`.
+- Template pesan mendukung `{nama}`, `{mempelai}`, `{link}`, `{acara}`, dan `{kursi}`.
+  Acara dan jumlah orang mengikuti data masing-masing tamu.
+- Tersedia tiga pesan yang bisa diubah: Formal / Keluarga, Santai / Teman, dan Rekan
+  Kantor. Kategori keluarga, teman, dan kantor memakai pesan masing-masing. Kategori
+  lain memakai template bawaan yang dipilih.
+- Pemilik dan editor memilih Simpan template agar pesan tersimpan untuk semua perangkat
+  dan anggota tim. Tautan WhatsApp memakai versi tersimpan. Perubahan yang belum
+  disimpan tidak ikut dikirim. Peran hanya lihat tidak bisa menyimpan template.
 - **Tandai terkirim** mengisi `delivery = 'terkirim'` dan `sent_at` (klik ulang tidak
   menggeser waktu pertama). Kolom status menampilkan "Dibuka" bila tamu sudah membuka
   undangan, plus tanda "Sudah RSVP" bila sudah mengisi konfirmasi.

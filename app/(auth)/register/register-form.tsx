@@ -28,7 +28,7 @@ export function RegisterForm({ next }: { next: string }) {
       <SubmitButton pending={pending}>Daftar</SubmitButton>
       <p className="text-sm text-[var(--bp-muted)]">
         Sudah punya akun?{" "}
-        <Link href="/login" className="auth-link">
+        <Link href={`/login?next=${encodeURIComponent(next)}`} className="auth-link">
           Masuk
         </Link>
       </p>

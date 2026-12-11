@@ -63,6 +63,25 @@ body {
   outline-offset: 3px;
 }
 
+.owner-surface :where(a[href], button, summary, select, label[for], label:has(input[type="radio"]), label:has(input[type="checkbox"]), input[type="radio"], input[type="checkbox"]):not(:disabled) {
+  cursor: pointer;
+}
+
+.owner-surface :where(button, input, textarea, select):disabled {
+  cursor: not-allowed;
+}
+
+.owner-surface :where(button, a[href]):active {
+  text-decoration-thickness: 2px;
+  filter: brightness(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .owner-surface .bp-button {
+    transition: none;
+  }
+}
+
 .bp-label {
   color: var(--bp-muted);
   font-family: var(--font-code);

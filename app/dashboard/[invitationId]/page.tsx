@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMembership } from "@/lib/dashboard/guard";
 import { invitationStatusLabel, memberRoleLabel } from "@/lib/dashboard/labels";
+import { lastWibDays, viewDayLabel, wibDayStart } from "@/lib/dashboard/views";
+import { getIpHashSalt } from "@/lib/http/ip";
 import { formatShortDate } from "@/lib/invitation/format";
 import { createServerClient } from "@/lib/supabase/server";
 
@@ -62,7 +64,21 @@ export default async function InvitationOverviewPage({
     notFound();
   }
 
-  const [eventsResult, guestsResult, wishesResult] = await Promise.all([
+  const viewDays = lastWibDays();
+  const viewsPromise = Promise.all([
+    supabase.from("invitation_views").select("id", { count: "exact", head: true })
+      .eq("invitation_id", invitationId),
+    ...viewDays.map((date) => {
+      const start = wibDayStart(date);
+      const end = new Date(start.getTime() + 86_400_000);
+      return supabase.from("invitation_views").select("id", { count: "exact", head: true })
+        .eq("invitation_id", invitationId)
+        .gte("viewed_at", start.toISOString())
+        .lt("viewed_at", end.toISOString());
+    }),
+  ]);
+
+  const [eventsResult, guestsResult, wishesResult, viewResults] = await Promise.all([
     supabase
       .from("events")
       .select("id, title, kind, starts_at, is_active")
@@ -78,12 +94,22 @@ export default async function InvitationOverviewPage({
       .select("id", { count: "exact", head: true })
       .eq("invitation_id", invitationId)
       .eq("status", "pending"),
+    viewsPromise,
   ]);
 
   const events = (eventsResult.data ?? []) as EventRow[];
   const activeEvents = events.filter((event) => event.is_active);
   const guestCount = guestsResult.count ?? 0;
   const pendingWishes = wishesResult.count ?? 0;
+  const viewsError = viewResults.some((result) => result.error || result.count === null);
+  const totalViews = viewResults[0].count ?? 0;
+  const dailyViews = viewDays.map((date, index) => ({
+    date,
+    count: viewResults[index + 1].count ?? 0,
+  }));
+  const recentViews = dailyViews.reduce((total, day) => total + day.count, 0);
+  const maxDailyViews = Math.max(1, ...dailyViews.map((day) => day.count));
+  const trackingEnabled = Boolean(getIpHashSalt());
 
   const eventIds = events.map((event) => event.id);
   const rsvpResult = eventIds.length
@@ -187,6 +213,57 @@ export default async function InvitationOverviewPage({
           </dd>
         </div>
       </dl>
+
+      <section aria-labelledby="visits-heading" className="border-b border-[var(--bp-line)] p-6 sm:p-8">
+        <h2 id="visits-heading" className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          Statistik kunjungan
+        </h2>
+        {!trackingEnabled ? (
+          <p role="status" className="mt-3 text-sm text-[var(--bp-muted)]">
+            Pencatatan kunjungan belum aktif. Hubungi pengelola untuk mengaktifkannya.
+            Data yang sudah tercatat tetap ditampilkan.
+          </p>
+        ) : null}
+        {viewsError ? (
+          <p role="alert" className="mt-3 text-sm text-red-800">
+            Statistik kunjungan gagal dimuat. Coba muat ulang halaman.
+          </p>
+        ) : (
+          <>
+            <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-4">
+              <div>
+                <dt className="bp-label">Total tayangan</dt>
+                <dd className="mt-1 text-2xl font-medium tabular-nums">{totalViews.toLocaleString("id-ID")}</dd>
+              </div>
+              <div>
+                <dt className="bp-label">7 hari terakhir</dt>
+                <dd className="mt-1 text-2xl font-medium tabular-nums">{recentViews.toLocaleString("id-ID")}</dd>
+              </div>
+            </dl>
+            {totalViews === 0 ? (
+              <p role="status" className="mt-4 text-sm text-[var(--bp-muted)]">
+                Belum ada kunjungan tercatat. Kunjungan akan muncul setelah tamu membuka undangan aktif.
+              </p>
+            ) : recentViews === 0 ? (
+              <p role="status" className="mt-4 text-sm text-[var(--bp-muted)]">Belum ada kunjungan dalam 7 hari terakhir.</p>
+            ) : null}
+            <ul aria-label="Tayangan harian dalam 7 hari terakhir, waktu WIB" className="mt-5 space-y-2">
+              {dailyViews.map((day) => (
+                <li key={day.date} className="grid grid-cols-[7rem_minmax(0,1fr)_3rem] items-center gap-2 text-xs sm:gap-4">
+                  <time dateTime={day.date} className="text-[var(--bp-muted)]">{viewDayLabel(day.date)}</time>
+                  <div aria-hidden="true" className="h-3 overflow-hidden rounded-sm bg-[var(--bp-stub)]">
+                    <div className="h-full bg-[var(--bp-teal)]" style={{ width: `${(day.count / maxDailyViews) * 100}%` }} />
+                  </div>
+                  <span className="text-right tabular-nums">{day.count.toLocaleString("id-ID")}<span className="sr-only"> tayangan</span></span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-xs text-[var(--bp-muted)]">
+              Tayangan adalah jumlah kunjungan tercatat, bukan jumlah orang berbeda. Hari dihitung dari pukul 00.00 WIB.
+            </p>
+          </>
+        )}
+      </section>
 
       <section className="border-b border-[var(--bp-line)] p-6 sm:p-8">
         <span className="bp-label">Langkah berikutnya</span>

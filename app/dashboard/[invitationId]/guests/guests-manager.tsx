@@ -17,15 +17,15 @@ import {
   type ActionState,
 } from "@/lib/dashboard/form-state";
 import {
-  DEFAULT_WA_TEMPLATE,
   DELIVERY_LABELS,
   GUEST_CATEGORIES,
   GUEST_FILTERS,
   GUEST_TITLES,
   normalizeWhatsAppPhone,
-  renderWhatsAppMessage,
   type GuestFilterValue,
 } from "@/lib/dashboard/guest-utils";
+import { presetForCategory, renderTemplate, type WhatsappTemplates } from "@/lib/dashboard/whatsapp";
+import { WhatsappTemplatesForm } from "./whatsapp-templates-form";
 import { formatShortDate } from "@/lib/invitation/format";
 import { guestDisplayName } from "@/lib/invitation/guest-name";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
@@ -51,6 +51,9 @@ export function GuestsManager({
   events,
   guests,
   filter,
+  canEdit,
+  templates,
+  templatesUnavailable,
 }: {
   invitationId: string;
   invitationSlug: string;
@@ -60,14 +63,15 @@ export function GuestsManager({
   events: EventOption[];
   guests: GuestRecord[];
   filter: GuestFilterValue;
+  canEdit: boolean;
+  templates: WhatsappTemplates;
+  templatesUnavailable: boolean;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"none" | "create" | "import">("none");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [updateTargetId, setUpdateTargetId] = useState<string | null>(null);
   const [notice, setNotice] = useState<ActionState | null>(null);
-  const [template, setTemplate] = useState(DEFAULT_WA_TEMPLATE);
-  const [templateSaved, setTemplateSaved] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("semua");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -98,12 +102,6 @@ export function GuestsManager({
     INITIAL_ACTION_STATE,
   );
 
-  const templateKey = `undangan:wa-template:${invitationId}`;
-
-  useEffect(() => {
-    const stored = window.localStorage.getItem(templateKey);
-    if (stored !== null) setTemplate(stored);
-  }, [templateKey]);
 
   useEffect(() => {
     if (!createState.message) return;
@@ -159,6 +157,19 @@ export function GuestsManager({
   function guestLink(guestSlug: string): string {
     const base = baseUrl.replace(/\/+$/, "");
     return `${base}/${invitationSlug}/${guestSlug}`;
+  }
+
+  function whatsappMessage(guest: GuestRecord, link: string): string {
+    const eventTitles = guest.eventIds
+      .map((id) => eventsById.get(id)?.title)
+      .filter((title): title is string => Boolean(title));
+    return renderTemplate(templates.bodies[presetForCategory(guest.category, templates.preset)], {
+      nama: guestDisplayName(guest.title, guest.name),
+      mempelai: couple,
+      link,
+      acara: eventTitles.length > 0 ? eventTitles.join(" dan ") : "acara pernikahan",
+      kursi: `${guest.seats} orang`,
+    });
   }
 
   const visibleGuests = useMemo(() => {
@@ -242,7 +253,7 @@ export function GuestsManager({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Tamu</h1>
-          <p className="mt-1 text-sm text-neutral-600">
+          <p className="mt-1 text-sm text-[var(--bp-muted)]">
             {visibleGuests.length} dari {guests.length} tamu. Undangan per tamu memakai tautan
             pribadi.
           </p>
@@ -250,6 +261,7 @@ export function GuestsManager({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            disabled={!canEdit}
             onClick={() => {
               setNotice(null);
               setEditingId(null);
@@ -261,6 +273,7 @@ export function GuestsManager({
           </button>
           <button
             type="button"
+            disabled={!canEdit}
             onClick={() => {
               setNotice(null);
               setMode(mode === "import" ? "none" : "import");
@@ -273,11 +286,12 @@ export function GuestsManager({
       </div>
 
       {notice ? <FormAlert state={notice} /> : null}
+      {!canEdit ? <p role="status" className="text-sm text-[var(--bp-muted)]">Akses Anda hanya lihat. Pemilik atau editor dapat mengubah tamu dan template pesan.</p> : null}
 
       {mode === "create" ? (
         <form
           action={createAction}
-          className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
+          className="bp-panel p-6"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
           <h2 className="mb-4 text-lg font-semibold tracking-tight">Tambah tamu</h2>
@@ -290,15 +304,15 @@ export function GuestsManager({
           <div className="mt-5 flex items-center gap-3">
             <button
               type="submit"
-              disabled={createPending}
-              className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={!canEdit || createPending}
+              className="bp-button"
             >
-              {createPending ? "Menyimpan…" : "Simpan tamu"}
+              {createPending ? "Menyimpan..." : "Simpan tamu"}
             </button>
             <button
               type="button"
               onClick={() => setMode("none")}
-              className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+              className="bp-button bp-button--ghost"
             >
               Batal
             </button>
@@ -309,12 +323,12 @@ export function GuestsManager({
       {mode === "import" ? (
         <form
           action={importAction}
-          className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
+          className="bp-panel space-y-3 p-6"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Import CSV</h2>
-            <p className="mt-1 text-sm text-neutral-600">
+            <p className="mt-1 text-sm text-[var(--bp-muted)]">
               Header wajib: <code>nama,gelar,telepon,kategori,kursi,acara</code>. Kolom
               <code> acara </code> berisi jenis acara dipisah <code>;</code> (mis.
               <code> akad;resepsi</code>); kosong berarti semua acara aktif.
@@ -322,7 +336,7 @@ export function GuestsManager({
           </div>
 
           <div>
-            <label htmlFor="import-file" className="block text-sm font-medium text-neutral-800">
+            <label htmlFor="import-file" className="block text-sm font-medium text-[var(--bp-ink)]">
               File CSV (maks. 256 KB)
             </label>
             <input
@@ -335,7 +349,7 @@ export function GuestsManager({
           </div>
 
           <div>
-            <label htmlFor="import-csv" className="block text-sm font-medium text-neutral-800">
+            <label htmlFor="import-csv" className="block text-sm font-medium text-[var(--bp-ink)]">
               atau tempel teks CSV
             </label>
             <textarea
@@ -362,78 +376,51 @@ export function GuestsManager({
           <div className="flex items-center gap-3">
             <button
               type="submit"
-              disabled={importPending}
-              className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={!canEdit || importPending}
+              className="bp-button"
             >
-              {importPending ? "Mengimpor…" : "Import tamu"}
+              {importPending ? "Mengimpor..." : "Import tamu"}
             </button>
-            <span className="text-xs text-neutral-500">
+            <span className="text-xs text-[var(--bp-muted)]">
               Semua baris divalidasi dulu; satu error membatalkan seluruh import.
             </span>
           </div>
         </form>
       ) : null}
 
-      <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
-        <summary className="cursor-pointer px-5 py-4 text-sm font-semibold">
-          Template WhatsApp
-          <span className="ml-2 font-normal text-neutral-500">disimpan di browser ini</span>
-        </summary>
-        <div className="border-t border-neutral-100 p-5">
-          <p className="text-xs text-neutral-600">
-            Placeholder: {"{nama}"}, {"{mempelai}"}, {"{link}"}. Template tidak ikut ke
-            perangkat lain; salin teksnya bila berpindah browser.
-          </p>
-          <textarea
-            aria-label="Template pesan WhatsApp"
-            rows={3}
-            value={template}
-            onChange={(changeEvent) => {
-              setTemplate(changeEvent.target.value);
-              setTemplateSaved(false);
-            }}
-            className={`${INPUT_CLASS} mt-2`}
-          />
-          <div className="mt-2 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                window.localStorage.setItem(templateKey, template);
-                setTemplateSaved(true);
-              }}
-              className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
-            >
-              Simpan template
-            </button>
-            {templateSaved ? (
-              <span role="status" className="text-xs text-emerald-700">
-                Template tersimpan di perangkat ini.
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </details>
+      <WhatsappTemplatesForm
+        key={`${invitationId}-${templatesUnavailable ? "unavailable" : "available"}`}
+        invitationId={invitationId}
+        templates={templates}
+        canEdit={canEdit && !templatesUnavailable}
+        unavailable={templatesUnavailable}
+      />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-full sm:w-72">
+          <label htmlFor="guest-search" className="mb-1 block text-sm font-medium">Cari tamu</label>
         <input
           type="search"
+          id="guest-search"
           value={query}
           onChange={(changeEvent) => {
             setQuery(changeEvent.target.value);
             setSelected(new Set());
           }}
           placeholder="Cari nama, telepon, atau slug"
-          aria-label="Cari tamu"
-          className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none transition focus:border-neutral-500 focus:ring-2 focus:ring-neutral-200 sm:w-72"
+          className="bp-field"
         />
+        </div>
+        <div>
+          <label htmlFor="guest-category-filter" className="mb-1 block text-sm font-medium">Kategori</label>
         <select
+          id="guest-category-filter"
           value={category}
           onChange={(changeEvent) => {
             setCategory(changeEvent.target.value);
             setSelected(new Set());
           }}
-          aria-label="Filter kategori tamu"
-          className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900"
+          className="bp-field"
         >
           <option value="semua">Semua kategori</option>
           {GUEST_CATEGORIES.map((option) => (
@@ -442,6 +429,7 @@ export function GuestsManager({
             </option>
           ))}
         </select>
+        </div>
         {query || category !== "semua" ? (
           <button
             type="button"
@@ -450,7 +438,7 @@ export function GuestsManager({
               setCategory("semua");
               setSelected(new Set());
             }}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 underline underline-offset-4 hover:text-neutral-900"
+            className="bp-button bp-button--ghost"
           >
             Reset
           </button>
@@ -458,7 +446,7 @@ export function GuestsManager({
         <button
           type="button"
           onClick={downloadLinks}
-          className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+          className="bp-button bp-button--ghost"
         >
           Unduh CSV tautan
         </button>
@@ -467,7 +455,7 @@ export function GuestsManager({
       {selectedGuests.length > 0 ? (
         <form
           action={bulkAction}
-          className="flex flex-wrap items-center gap-2 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm"
+          className="bp-panel flex flex-wrap items-center gap-2 p-3"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
           {selectedGuests.map((guest) => (
@@ -476,10 +464,10 @@ export function GuestsManager({
           <span className="text-sm font-medium">{selectedGuests.length} dipilih</span>
           <button
             type="submit"
-            disabled={bulkPending}
-            className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:opacity-60"
+            disabled={!canEdit || bulkPending}
+            className="bp-button"
           >
-            {bulkPending ? "Menandai…" : "Tandai terkirim"}
+            {bulkPending ? "Menandai..." : "Tandai terkirim"}
           </button>
           <button
             type="button"
@@ -489,21 +477,21 @@ export function GuestsManager({
                 "bulk",
               );
             }}
-            className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+            className="bp-button bp-button--ghost"
           >
             {copiedId === "bulk" ? "Tersalin" : "Salin tautan"}
           </button>
           <button
             type="button"
             onClick={downloadLinks}
-            className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+            className="bp-button bp-button--ghost"
           >
             Unduh CSV
           </button>
           <button
             type="button"
             onClick={() => setSelected(new Set())}
-            className="rounded-lg px-3 py-1.5 text-sm font-medium text-neutral-700 underline underline-offset-4 hover:text-neutral-900"
+            className="bp-button bp-button--ghost"
           >
             Batal
           </button>
@@ -515,7 +503,7 @@ export function GuestsManager({
           key={editingGuest.id}
           action={updateAction}
           onSubmit={() => setUpdateTargetId(editingGuest.id)}
-          className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
+          className="bp-panel p-5"
         >
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold tracking-tight">
@@ -524,7 +512,7 @@ export function GuestsManager({
             <button
               type="button"
               onClick={() => setEditingId(null)}
-              className="text-sm font-medium text-neutral-600 underline underline-offset-4"
+              className="min-h-11 text-sm font-medium text-[var(--bp-muted)] underline underline-offset-4"
             >
               Tutup
             </button>
@@ -542,15 +530,15 @@ export function GuestsManager({
           <div className="mt-4 flex items-center gap-3">
             <button
               type="submit"
-              disabled={updatePending}
-              className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={!canEdit || updatePending}
+              className="bp-button"
             >
-              {updatePending ? "Menyimpan…" : "Simpan perubahan"}
+              {updatePending ? "Menyimpan..." : "Simpan perubahan"}
             </button>
             <button
               type="button"
               onClick={() => setEditingId(null)}
-              className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+              className="bp-button bp-button--ghost"
             >
               Batal
             </button>
@@ -572,8 +560,8 @@ export function GuestsManager({
               aria-current={active ? "page" : undefined}
               className={
                 active
-                  ? "inline-flex min-h-11 items-center rounded-full bg-neutral-900 px-3 font-medium text-white"
-                  : "inline-flex min-h-11 items-center rounded-full border border-neutral-300 px-3 text-neutral-700 transition hover:bg-neutral-100"
+                  ? "bp-button"
+                  : "bp-button bp-button--ghost"
               }
             >
               {filterOption.label}
@@ -583,7 +571,7 @@ export function GuestsManager({
       </nav>
 
       {visibleGuests.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
+        <div className="bp-panel border-dashed p-6 text-sm text-[var(--bp-muted)]">
           <p>
             {guests.length === 0
               ? "Belum ada tamu. Tambahkan tamu pertama lewat tombol di atas."
@@ -596,16 +584,16 @@ export function GuestsManager({
                 setQuery("");
                 setCategory("semua");
               }}
-              className="mt-2 font-medium text-neutral-900 underline underline-offset-4"
+              className="bp-button bp-button--ghost mt-2"
             >
               Reset pencarian
             </button>
           ) : null}
         </div>
       ) : (
-        <div className="hidden overflow-x-auto rounded-2xl border border-neutral-200 bg-white shadow-sm md:block">
+        <div className="bp-panel hidden overflow-x-auto md:block">
           <table className="min-w-full text-sm">
-            <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wide text-neutral-500">
+            <thead className="bg-[var(--bp-paper)] text-left text-xs uppercase tracking-wide text-[var(--bp-muted)]">
               <tr>
                 <th scope="col" className="w-8 px-3 py-2">
                   <input
@@ -626,7 +614,7 @@ export function GuestsManager({
                 <th scope="col" className="px-3 py-2">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody className="divide-y divide-[var(--bp-line)]">
               {visibleGuests.map((guest) => {
                 const display = guestDisplayName(guest.title, guest.name);
                 const hasPhone = Boolean(guest.phone?.trim());
@@ -637,12 +625,8 @@ export function GuestsManager({
                   GUEST_CATEGORIES.find((option) => option.value === guest.category)?.label ??
                   guest.category;
                 const invitationLink = guestLink(guest.slug);
-                const message = renderWhatsAppMessage(template, {
-                  name: display,
-                  couple,
-                  link: invitationLink,
-                });
-                const whatsappHref = phone
+                const message = whatsappMessage(guest, invitationLink);
+                const whatsappHref = phone && !templatesUnavailable
                   ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
                   : null;
                 const eventLabels = guest.eventIds
@@ -665,34 +649,34 @@ export function GuestsManager({
                     </td>
                     <td className="px-3 py-2">
                       <span className="font-medium">{display}</span>
-                      <span className="block text-xs text-neutral-500">/{guest.slug}</span>
+                      <span className="block text-xs text-[var(--bp-muted)]">/{guest.slug}</span>
                     </td>
                     <td className="px-3 py-2">{titleLabel}</td>
-                    <td className="px-3 py-2">{guest.phone ?? "—"}</td>
+                    <td className="px-3 py-2">{guest.phone ?? "Belum diisi"}</td>
                     <td className="px-3 py-2">{categoryLabel}</td>
                       <td className="px-3 py-2">{guest.seats}</td>
                       <td className="px-3 py-2">
                         {eventLabels.length > 0 ? (
-                          <span className="text-xs text-neutral-700">
+                          <span className="text-xs text-[var(--bp-ink)]">
                             {eventLabels.join("; ")}
                           </span>
                         ) : (
-                          <span className="text-xs text-neutral-500">Semua acara</span>
+                          <span className="text-xs text-[var(--bp-muted)]">Semua acara</span>
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
+                        <span className="rounded-full bg-[var(--bp-stub)] px-2 py-0.5 text-xs text-[var(--bp-ink)]">
                           {guest.first_opened_at
                             ? DELIVERY_LABELS.dibuka
                             : (DELIVERY_LABELS[guest.delivery] ?? guest.delivery)}
                         </span>
                         {guest.sent_at ? (
-                          <span className="mt-1 block text-xs text-neutral-500">
+                          <span className="mt-1 block text-xs text-[var(--bp-muted)]">
                             {formatShortDate(guest.sent_at)}
                           </span>
                         ) : null}
                         {guest.hasRsvp ? (
-                          <span className="mt-1 block text-xs text-emerald-700">Sudah RSVP</span>
+                          <span className="mt-1 block text-xs text-[var(--bp-teal)]">Sudah RSVP</span>
                         ) : null}
                       </td>
                       <td className="px-3 py-2">
@@ -703,20 +687,20 @@ export function GuestsManager({
                                 href={whatsappHref}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="flex min-h-11 items-center justify-center rounded-lg border border-emerald-300 px-2 text-center text-xs font-medium text-emerald-800 transition hover:bg-emerald-50"
+                                className="bp-button bp-button--ghost w-full"
                               >
                                 WhatsApp
                               </a>
                             ) : (
-                              <span className="block rounded-lg border border-neutral-200 px-2 py-1 text-center text-xs text-neutral-500">
-                                {hasPhone ? "Nomor tidak valid" : "Belum ada nomor"}
+                              <span className="block rounded-lg border border-[var(--bp-line)] px-2 py-1 text-center text-xs text-[var(--bp-muted)]">
+                                {templatesUnavailable ? "Template belum dimuat" : hasPhone ? "Nomor tidak valid" : "Belum ada nomor"}
                               </span>
                             )}
                           </div>
                           <button
                             type="button"
                             onClick={() => void copyText(invitationLink, guest.id)}
-                            className="rounded-lg border border-neutral-300 px-2 py-1 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100"
+                            className="bp-button bp-button--ghost"
                           >
                             {copiedId === guest.id ? "Tersalin" : "Salin"}
                           </button>
@@ -725,21 +709,22 @@ export function GuestsManager({
                             <input type="hidden" name="guest_id" value={guest.id} />
                             <button
                               type="submit"
-                              disabled={markPending}
+                              disabled={!canEdit || markPending}
                               title="Tandai sudah dikirim"
-                              className="w-full rounded-lg border border-neutral-300 px-2 py-1 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-60"
+                              className="bp-button bp-button--ghost w-full"
                             >
                               Tandai
                             </button>
                           </form>
                           <button
                             type="button"
+                            disabled={!canEdit}
                             onClick={() => {
                               setNotice(null);
                               setUpdateTargetId(null);
                               setEditingId(editingId === guest.id ? null : guest.id);
                             }}
-                            className="rounded-lg border border-neutral-300 px-2 py-1 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100"
+                            className="bp-button bp-button--ghost"
                           >
                             Ubah
                           </button>
@@ -749,7 +734,7 @@ export function GuestsManager({
                             <ConfirmSubmit
                               title="Hapus tamu?"
                               message="Tamu tidak bisa membuka undangan lagi. Data RSVP dan ucapan tetap tersimpan."
-                              disabled={deletePending}
+                              disabled={!canEdit || deletePending}
                               className="w-full rounded-lg border border-red-200 px-2 py-1 text-xs font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
                             >
                               Hapus
@@ -772,12 +757,8 @@ export function GuestsManager({
             const hasPhone = Boolean(guest.phone?.trim());
             const phone = normalizeWhatsAppPhone(guest.phone ?? "");
             const invitationLink = guestLink(guest.slug);
-            const message = renderWhatsAppMessage(template, {
-              name: display,
-              couple,
-              link: invitationLink,
-            });
-            const whatsappHref = phone
+            const message = whatsappMessage(guest, invitationLink);
+            const whatsappHref = phone && !templatesUnavailable
               ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
               : null;
             const categoryLabel =
@@ -793,7 +774,7 @@ export function GuestsManager({
             return (
               <li
                 key={guest.id}
-                className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm"
+                className="bp-panel p-4"
               >
                 <div className="flex items-start gap-3">
                   <input
@@ -804,10 +785,10 @@ export function GuestsManager({
                     className="mt-1 h-4 w-4"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{display}</p>
-                    <p className="text-xs text-neutral-500">/{guest.slug}</p>
+                    <p className="break-words font-medium">{display}</p>
+                    <p className="break-all text-xs text-[var(--bp-muted)]">/{guest.slug}</p>
                   </div>
-                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
+                  <span className="shrink-0 rounded-full bg-[var(--bp-stub)] px-2 py-0.5 text-xs text-[var(--bp-ink)]">
                     {guest.first_opened_at
                       ? DELIVERY_LABELS.dibuka
                       : (DELIVERY_LABELS[guest.delivery] ?? guest.delivery)}
@@ -816,29 +797,29 @@ export function GuestsManager({
 
                 <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                   <div>
-                    <dt className="text-neutral-500">Telepon</dt>
-                    <dd className="text-neutral-800">
-                      {guest.phone ?? (hasPhone ? "Tidak valid" : "—")}
+                    <dt className="text-[var(--bp-muted)]">Telepon</dt>
+                    <dd className="text-[var(--bp-ink)]">
+                      {guest.phone ?? "Belum diisi"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-neutral-500">Kategori</dt>
-                    <dd className="text-neutral-800">{categoryLabel}</dd>
+                    <dt className="text-[var(--bp-muted)]">Kategori</dt>
+                    <dd className="text-[var(--bp-ink)]">{categoryLabel}</dd>
                   </div>
                   <div>
-                    <dt className="text-neutral-500">Kursi</dt>
-                    <dd className="text-neutral-800">{guest.seats}</dd>
+                    <dt className="text-[var(--bp-muted)]">Kursi</dt>
+                    <dd className="text-[var(--bp-ink)]">{guest.seats}</dd>
                   </div>
                   <div>
-                    <dt className="text-neutral-500">Acara</dt>
-                    <dd className="text-neutral-800">
+                    <dt className="text-[var(--bp-muted)]">Acara</dt>
+                    <dd className="text-[var(--bp-ink)]">
                       {eventLabels.length > 0 ? eventLabels.join("; ") : "Semua acara"}
                     </dd>
                   </div>
                 </dl>
 
                 {guest.hasRsvp ? (
-                  <p className="mt-2 text-xs font-medium text-emerald-700">Sudah RSVP</p>
+                  <p className="mt-2 text-xs font-medium text-[var(--bp-teal)]">Sudah RSVP</p>
                 ) : null}
 
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -847,37 +828,38 @@ export function GuestsManager({
                       href={whatsappHref}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex min-h-11 items-center rounded-lg border border-emerald-300 px-3 text-xs font-medium text-emerald-800"
+                      className="bp-button bp-button--ghost"
                     >
                       WhatsApp
                     </a>
                   ) : (
-                    <span className="inline-flex min-h-11 items-center rounded-lg border border-neutral-200 px-3 text-xs text-neutral-500">
-                      {hasPhone ? "Nomor tidak valid" : "Belum ada nomor"}
+                    <span className="inline-flex min-h-11 items-center rounded-lg border border-[var(--bp-line)] px-3 text-xs text-[var(--bp-muted)]">
+                      {templatesUnavailable ? "Template belum dimuat" : hasPhone ? "Nomor tidak valid" : "Belum ada nomor"}
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => void copyText(invitationLink, guest.id)}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-neutral-300 px-3 text-xs font-medium text-neutral-700"
+                    className="bp-button bp-button--ghost"
                   >
                     {copiedId === guest.id ? "Tersalin" : "Salin tautan"}
                   </button>
                 </div>
 
                 <details className="mt-2">
-                  <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-neutral-600">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-[var(--bp-muted)]">
                     Aksi lain
                   </summary>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       type="button"
+                      disabled={!canEdit}
                       onClick={() => {
                         setNotice(null);
                         setUpdateTargetId(null);
                         setEditingId(guest.id);
                       }}
-                      className="inline-flex min-h-11 items-center rounded-lg border border-neutral-300 px-3 text-xs font-medium text-neutral-700"
+                      className="bp-button bp-button--ghost"
                     >
                       Ubah
                     </button>
@@ -886,8 +868,8 @@ export function GuestsManager({
                       <input type="hidden" name="guest_id" value={guest.id} />
                       <button
                         type="submit"
-                        disabled={markPending}
-                        className="inline-flex min-h-11 items-center rounded-lg border border-neutral-300 px-3 text-xs font-medium text-neutral-700 disabled:opacity-60"
+                        disabled={!canEdit || markPending}
+                        className="bp-button bp-button--ghost"
                       >
                         Tandai terkirim
                       </button>
@@ -898,7 +880,7 @@ export function GuestsManager({
                       <ConfirmSubmit
                         title="Hapus tamu?"
                         message="Tamu tidak bisa membuka undangan lagi. Data RSVP dan ucapan tetap tersimpan."
-                        disabled={deletePending}
+                        disabled={!canEdit || deletePending}
                         className="inline-flex min-h-11 items-center rounded-lg border border-red-200 px-3 text-xs font-medium text-red-700 disabled:opacity-60"
                       >
                         Hapus

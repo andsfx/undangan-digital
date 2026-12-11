@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { signOut } from "@/lib/auth/actions";
 import { requireUser } from "@/lib/dashboard/guard";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser("/dashboard");
+  const nextPath = (await headers()).get("x-dashboard-path") ?? "/dashboard";
+  const user = await requireUser(nextPath);
 
   return (
     <div className="owner-surface min-h-screen">

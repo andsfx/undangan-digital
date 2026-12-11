@@ -166,6 +166,31 @@ async function main() {
   );
   await db.exec(GRANTS);
   await db.exec("reset role");
+  await db.exec(
+    readFileSync(
+      path.join(process.cwd(), "prisma/migrations/20261210090000_team_invites/migration.sql"),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      path.join(process.cwd(), "prisma/migrations/20261210090001_accept_invite_function/migration.sql"),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      path.join(process.cwd(), "prisma/migrations/20261210090100_whatsapp_templates/migration.sql"),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    "grant select, insert, delete on table public.invitation_invites to authenticated",
+  );
+  await db.exec(
+    "grant select, insert, update, delete on table public.invitation_invites to service_role",
+  );
+  await db.exec("reset role");
 
   // ---------- Struktur ----------
   const tables = (
@@ -181,6 +206,7 @@ async function main() {
     "gifts",
     "guest_events",
     "guests",
+    "invitation_invites",
     "invitation_members",
     "invitation_settings",
     "invitation_views",
@@ -192,8 +218,8 @@ async function main() {
     "vendors",
     "wishes",
   ];
-  eq("14 tabel", tables.length, 14);
-  eq("nama 14 tabel sesuai dokumen", tables.join(","), expectedTables.join(","));
+  eq("15 tabel", tables.length, 15);
+  eq("nama 15 tabel sesuai dokumen", tables.join(","), expectedTables.join(","));
 
   const enums = await count(
     `select count(*)::int as count from pg_type t
@@ -234,6 +260,14 @@ async function main() {
     ),
     0,
   );
+  await actAs(A, "authenticated");
+  await expectDenied("authenticated tidak bisa menjalankan accept_invitation_invite", () =>
+    db.query(
+      "select * from public.accept_invitation_invite($1, $2, $3)",
+      [A, B, "guest@example.test"],
+    ),
+  );
+  await db.exec("reset role");
 
   // ---------- Trigger auth -> profiles ----------
   await db.query(

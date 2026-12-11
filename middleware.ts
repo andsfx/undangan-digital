@@ -40,11 +40,12 @@ function matchesPrefix(pathname: string, prefixes: string[]): boolean {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  request.headers.set("x-dashboard-path", pathname);
 
   // Halaman undangan publik dan `/api/*` tidak menyentuh Supabase Auth sama
   // sekali; tanpa cookie sesi pun jangan buat klien.
   const needsSession = matchesPrefix(pathname, AUTH_PREFIXES) && hasAuthCookie(request);
-  const response = needsSession ? await updateSession(request) : NextResponse.next();
+  const response = needsSession ? await updateSession(request) : NextResponse.next({ request });
 
   if (pathname === "/" || matchesPrefix(pathname, EXCLUDED_PREFIXES)) {
     return response;

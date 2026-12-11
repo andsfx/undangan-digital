@@ -65,9 +65,6 @@ export function isGuestFilter(value: string | undefined): value is GuestFilterVa
   return GUEST_FILTERS.some((filter) => filter.value === value);
 }
 
-export const DEFAULT_WA_TEMPLATE =
-  "Halo {nama}, kami mengundang Anda ke pernikahan {mempelai}. Buka undangan: {link}";
-
 /**
  * "Tamu Uji" → "tamu-uji". Diakritik dibuang (NFKD + buang mark), fallback
  * "tamu" bila nama tidak menghasilkan karakter yang bisa dipakai.
@@ -105,18 +102,4 @@ export function normalizeWhatsAppPhone(raw: string): string | null {
   if (!/^\d+$/.test(normalized)) return null;
   if (normalized.length < 9 || normalized.length > 15) return null;
   return normalized;
-}
-
-/** Isi template {nama}, {mempelai}, {link}. Tanpa escape HTML (dipakai di URL). */
-export function renderWhatsAppMessage(
-  template: string,
-  values: { name: string; couple: string; link: string },
-): string {
-  return template
-    .split("{nama}")
-    .join(values.name)
-    .split("{mempelai}")
-    .join(values.couple)
-    .split("{link}")
-    .join(values.link);
 }

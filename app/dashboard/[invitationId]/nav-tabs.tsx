@@ -3,14 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import type { MemberRole } from "@/lib/dashboard/guard";
 
-const TAB_GROUPS = [
+const TAB_GROUPS: {
+  label: string;
+  tabs: { segment: string; label: string; ownerOnly?: boolean }[];
+}[] = [
   {
     label: "Undangan",
     tabs: [
       { segment: "", label: "Ringkasan" },
       { segment: "/edit", label: "Editor" },
       { segment: "/events", label: "Acara" },
+      { segment: "/team", label: "Tim", ownerOnly: true },
     ],
   },
   {
@@ -31,10 +36,22 @@ const TAB_GROUPS = [
   },
 ];
 
-export function InvitationTabs({ invitationId }: { invitationId: string }) {
+export function InvitationTabs({
+  invitationId,
+  role,
+}: {
+  invitationId: string;
+  role: MemberRole;
+}) {
   const pathname = usePathname();
   const navRef = useRef<HTMLDivElement | null>(null);
   const base = `/dashboard/${invitationId}`;
+
+  // Tab Tim mengelola akses antar-akun, jadi hanya pemilik yang melihatnya.
+  const groups = TAB_GROUPS.map((group) => ({
+    ...group,
+    tabs: group.tabs.filter((tab) => tab.ownerOnly !== true || role === "owner"),
+  })).filter((group) => group.tabs.length > 0);
 
   useEffect(() => {
     const active = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
@@ -54,7 +71,7 @@ export function InvitationTabs({ invitationId }: { invitationId: string }) {
           ref={navRef}
           className="flex min-w-max items-stretch border-y border-[var(--bp-line)] text-sm"
         >
-          {TAB_GROUPS.map((group) => (
+          {groups.map((group) => (
             <div
               key={group.label}
               role="group"

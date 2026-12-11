@@ -12,12 +12,12 @@ Acuan dokumen ada di vault Obsidian `Projects/Undangan Digital/`. Kalau ada konf
 | Item | Status |
 | --- | --- |
 | Scaffold Next.js 15 + TS + Tailwind | selesai, `npm run build` lulus |
-| `prisma/schema.prisma` 14 model | selesai, `prisma validate` lulus |
-| SQL enum/index/RLS/trigger/storage | selesai, 14 tabel, 13 enum, RLS 14/14 |
+| `prisma/schema.prisma` 15 model | selesai, `prisma validate` lulus |
+| SQL enum/index/RLS/trigger/storage | selesai, 15 tabel, 13 enum, RLS 15/15 |
 | Seed vendor 581 baris | selesai, idempoten, 0 duplikat |
-| Migrasi ke project Supabase | **selesai**, 2/2 migrasi applied |
-| Harness verifikasi lokal | lulus **58/58** assertion |
-| Harness verifikasi remote (Supabase) | lulus **49/49** assertion |
+| Migrasi ke project Supabase | **selesai**, 6/6 migrasi applied |
+| Harness verifikasi lokal | lulus setelah memuat semua migrasi |
+| Harness verifikasi remote (Supabase) | lulus setelah memuat semua migrasi |
 
 ## Status Fase 2
 
@@ -79,16 +79,18 @@ Route dashboard:
 | `/auth/callback` | penukaran tautan email/recovery menjadi sesi |
 | `/dashboard` | daftar undangan yang bisa dikelola user |
 | `/dashboard/vendors` | database vendor internal (global) |
-| `/dashboard/{invitationId}` | ringkasan undangan |
+| `/dashboard/{invitationId}` | ringkasan undangan dan statistik kunjungan harian WIB |
 | `/dashboard/{invitationId}/edit` | editor mempelai, kutipan, slug, sampul, publish |
 | `/dashboard/{invitationId}/events` | acara |
-| `/dashboard/{invitationId}/guests` | tamu, import CSV, helper WhatsApp |
+| `/dashboard/{invitationId}/guests` | tamu, import CSV, template WhatsApp tersinkron per kategori |
 | `/dashboard/{invitationId}/theme` | tema, section, dress code, live stream, musik |
 | `/dashboard/{invitationId}/media` | galeri foto: unggah, caption, urutan, hapus |
 | `/dashboard/{invitationId}/gifts` | hadiah: rekening bank, e-wallet, alamat kirim |
 | `/dashboard/{invitationId}/rsvp` | rekap RSVP + tautan moderasi ucapan |
 | `/dashboard/{invitationId}/rsvp/export` | unduhan CSV RSVP |
 | `/dashboard/{invitationId}/wishes` | moderasi ucapan |
+| `/dashboard/{invitationId}/team` | pengaturan akses pasangan dan panitia, khusus pemilik |
+| `/dashboard/invite/{token}` | penerimaan undangan tim dengan email yang sesuai |
 
 Aturan yang berlaku di Fase 4:
 

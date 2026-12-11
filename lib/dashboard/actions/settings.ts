@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import type { ActionState } from "@/lib/dashboard/form-state";
 import { parseJakartaDateTimeLocal, toJakartaDateTimeLocal } from "@/lib/dashboard/datetime";
 import { GUEST_TITLE_VALUES } from "@/lib/dashboard/guest-utils";
+import { isWhatsappPresetKey, WHATSAPP_MAX_LENGTH, WHATSAPP_PRESETS, type WhatsappPresetKey } from "@/lib/dashboard/whatsapp";
+import { revalidatePath } from "next/cache";
 import { detectAudioFormat, detectImageFormat } from "@/lib/http/file-signature";
 import { themeContrastIssues } from "@/lib/invitation/contrast";
 import { isThemeKey, type ThemeColors } from "@/lib/invitation/themes";
@@ -208,6 +210,40 @@ export async function updateSettings(
 
   revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
   return { ok: true, message: "Pengaturan disimpan." };
+}
+
+export async function updateWhatsappTemplates(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const invitationId = field(formData, "invitationId");
+  const denied = await authorize(invitationId, "editor");
+  if (denied) return denied;
+
+  const preset = field(formData, "preset");
+  const fieldErrors: Record<string, string> = {};
+  if (!isWhatsappPresetKey(preset)) fieldErrors.preset = "Pilih template bawaan.";
+  const bodies = {} as Record<WhatsappPresetKey, string>;
+  for (const option of WHATSAPP_PRESETS) {
+    const body = field(formData, `body_${option.key}`).trim();
+    if (!body || body.length > WHATSAPP_MAX_LENGTH) {
+      fieldErrors[`body_${option.key}`] = `Isi pesan sepanjang 1 sampai ${WHATSAPP_MAX_LENGTH} karakter.`;
+    }
+    bodies[option.key] = body;
+  }
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, message: "Periksa kembali pesan yang ditandai.", fieldErrors };
+  }
+
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.from("invitation_settings")
+    .update({ whatsapp_templates: { preset, bodies } })
+    .eq("invitation_id", invitationId)
+    .select("invitation_id")
+    .maybeSingle();
+  if (error || !data) return { ok: false, message: "Template gagal disimpan. Coba lagi." };
+  revalidatePath(`/dashboard/${invitationId}/guests`);
+  return { ok: true, message: "Template tersimpan untuk semua perangkat dan anggota tim." };
 }
 
 export async function uploadMusic(

@@ -116,6 +116,7 @@ model Profile {
 
   invitations_owned Invitation[]       @relation("InvitationOwner")
   memberships       InvitationMember[]
+  invites_created   InvitationInvite[]
   vendors_created   Vendor[]           @relation("VendorCreator")
   contacts_created  VendorContact[]    @relation("VendorContactCreator")
 
@@ -153,6 +154,7 @@ model Invitation {
   gifts    Gift[]
   media    Media[]
   views    InvitationView[]
+  invites  InvitationInvite[]
 
   // Index parsial (owner_id, status) where deleted_at is null ada di SQL.
   @@map("invitations")
@@ -195,12 +197,34 @@ model InvitationSettings {
   guest_title_default guest_title @default(tanpa_gelar)
   allow_guest_message Boolean     @default(true)
 
+  whatsapp_templates Json @default("{}")
+
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @db.Timestamptz(6)
 
   invitation Invitation @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
 
   @@map("invitation_settings")
+}
+
+/// Undangan bergabung lewat email. Token dipakai sekali; baris tetap ada
+/// sebagai riwayat setelah `accepted_at` terisi.
+model InvitationInvite {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitation_id String      @db.Uuid
+  email         String
+  role          member_role @default(viewer)
+  token         String      @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_by    String?     @db.Uuid
+  created_at    DateTime    @default(now()) @db.Timestamptz(6)
+  accepted_at   DateTime?    @db.Timestamptz(6)
+  expires_at    DateTime    @default(dbgenerated("(now() + interval '14 days')")) @db.Timestamptz(6)
+
+  invitation Invitation @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
+  creator    Profile?   @relation(fields: [created_by], references: [id], onDelete: SetNull)
+
+  @@index([invitation_id, email])
+  @@map("invitation_invites")
 }
 
 model Event {

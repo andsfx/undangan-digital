@@ -58,6 +58,7 @@ const EXPECTED_TABLES = [
   "gifts",
   "guest_events",
   "guests",
+  "invitation_invites",
   "invitation_members",
   "invitation_settings",
   "invitation_views",
@@ -160,8 +161,8 @@ async function checkStructure() {
     )
   ).rows.map((row) => row.table_name);
 
-  eq("14 tabel public", tables.length, EXPECTED_TABLES.length);
-  eq("nama 14 tabel sesuai dokumen", tables.join(","), EXPECTED_TABLES.join(","));
+  eq("15 tabel public", tables.length, EXPECTED_TABLES.length);
+  eq("nama 15 tabel sesuai dokumen", tables.join(","), EXPECTED_TABLES.join(","));
 
   eq(
     "13 enum public",
@@ -187,9 +188,9 @@ async function checkStructure() {
     (table) => !rlsRows.some((row) => row.relname === table && row.relrowsecurity),
   );
   record(
-    "RLS aktif 14/14 tabel",
+    "RLS aktif 15/15 tabel",
     rlsOff.length === 0,
-    `actual=${EXPECTED_TABLES.length - rlsOff.length}/14 expected=14/14${
+    `actual=${EXPECTED_TABLES.length - rlsOff.length}/15 expected=15/15${
       rlsOff.length > 0 ? ` off=${rlsOff.join(",")}` : ""
     }`,
   );
@@ -304,7 +305,7 @@ async function checkStructure() {
           where finished_at is not null`,
       )
     : 0;
-  eq("2 migrasi tercatat sukses", applied, 2);
+  eq("6 migrasi tercatat sukses", applied, 6);
 }
 
 // ---------------------------------------------------------------- perilaku

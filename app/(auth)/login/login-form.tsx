@@ -22,7 +22,7 @@ export function LoginForm({ next }: { next: string }) {
         <Link href="/reset-password" className="auth-link">
           Lupa password?
         </Link>
-        <Link href="/register" className="auth-link">
+        <Link href={`/register?next=${encodeURIComponent(next)}`} className="auth-link">
           Buat akun
         </Link>
       </p>

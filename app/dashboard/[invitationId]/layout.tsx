@@ -9,11 +9,11 @@ export default async function InvitationDashboardLayout({
   params: Promise<{ invitationId: string }>;
 }) {
   const { invitationId } = await params;
-  await requireMembership(invitationId);
+  const { role } = await requireMembership(invitationId);
 
   return (
     <div className="space-y-6">
-      <InvitationTabs invitationId={invitationId} />
+      <InvitationTabs invitationId={invitationId} role={role} />
       {children}
     </div>
   );
