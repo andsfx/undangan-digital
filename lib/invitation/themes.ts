@@ -24,7 +24,7 @@ export const THEME_PRESETS = [
       bg: "#f3ede2",
       surface: "#fffcf6",
       text: "#1d2a2d",
-      muted: "#7d827e",
+      muted: "#656b66",
       accent: "#1f5a60",
     },
   },

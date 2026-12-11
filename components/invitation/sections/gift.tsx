@@ -1,4 +1,5 @@
 import { CopyButton } from "@/components/invitation/copy-button";
+import { QrisBlock } from "@/components/invitation/qris-block";
 import type { GiftData, InvitationPageData } from "@/lib/invitation/types";
 
 function giftKindLabel(kind: GiftData["kind"]): string {
@@ -37,6 +38,13 @@ export function GiftSection({ data }: { data: InvitationPageData }) {
               ) : null}
               {gift.address ? <p className="inv-gift__address">{gift.address}</p> : null}
             </div>
+
+            {gift.qrisUrl ? <QrisBlock key={gift.qrisUrl} src={gift.qrisUrl} provider={gift.provider} /> : null}
+            {gift.qrisUnavailable ? (
+              <p className="inv-gift__qris-note" role="alert">
+                Gambar QRIS belum bisa dimuat. Muat ulang halaman atau gunakan nomor rekening yang tersedia.
+              </p>
+            ) : null}
 
             <div className="inv-gift__stub">
               {gift.accountNumber ? (

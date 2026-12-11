@@ -13,7 +13,8 @@ function fnv1a(input: string): number {
   return hash >>> 0;
 }
 
-function widthsFor(value: string, count: number): number[] {
+/** Pola lebar bar yang sama dengan render DOM; dipakai juga oleh e-ticket. */
+export function barcodeWidths(value: string, count: number): number[] {
   let state = fnv1a(value) || 1;
   const widths: number[] = [];
   for (let index = 0; index < count; index += 1) {
@@ -35,7 +36,7 @@ export function Barcode({
   count?: number;
   className?: string;
 }) {
-  const widths = widthsFor(value, count);
+  const widths = barcodeWidths(value, count);
 
   return (
     <span className={className ? `inv-barcode ${className}` : "inv-barcode"} aria-hidden="true">

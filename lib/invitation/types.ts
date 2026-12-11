@@ -11,7 +11,7 @@ export const defaultDesignTokens = {
     bg: "#f3ede2",
     surface: "#fffcf6",
     text: "#1d2a2d",
-    muted: "#7d827e",
+    muted: "#656b66",
     accent: "#1f5a60",
   },
   fonts: {
@@ -196,6 +196,9 @@ export interface GiftData {
   accountNumber: string | null;
   accountName: string | null;
   address: string | null;
+  /** Signed URL gambar QRIS; null bila tidak diunggah atau objek belum ada. */
+  qrisUrl: string | null;
+  qrisUnavailable: boolean;
 }
 
 export interface MediaItem {

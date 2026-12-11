@@ -64,6 +64,16 @@ Hari berganti pukul 00.00 WIB. Tayangan menghitung kunjungan tercatat, termasuk
 kunjungan berulang, bukan orang berbeda. Jika pencatatan belum aktif atau data gagal
 dimuat, ringkasan menampilkan keterangannya.
 
+### Arsip dan salinan undangan
+
+Di daftar Undangan saya, pemilik dapat memilih **Arsipkan** untuk menutup tautan
+publik tanpa menghapus data. **Kembalikan ke draf** memulihkan undangan agar bisa
+diedit dan dipublikasikan lagi.
+
+**Duplikasi** membuat draf baru dengan alamat unik. Informasi mempelai, acara,
+tema, pengaturan, hadiah, dan berkas ikut disalin. Tamu, jawaban RSVP, ucapan,
+statistik kunjungan, dan anggota tim tidak ikut disalin.
+
 ### Mengatur tim
 
 Pemilik membuka tab Tim, mengisi email pasangan atau panitia, lalu memilih Editor
@@ -285,16 +295,28 @@ di-skip bila tabel kosong.
 | Atas nama | opsional, maks 120 |
 | Alamat (hadiah barang) | opsional, maks 300 |
 | Urutan | bilangan bulat 0–9999; kecil tampil lebih dulu |
+| Gambar QRIS | JPG/PNG/WebP, maks 2 MB; unggah setelah menyimpan hadiah |
 
 - **Tambah dan ubah memakai action yang sama** (`upsertGift`): `gift_id` kosong berarti
   baris baru, terisi berarti update.
-- **Teks apa adanya.** Halaman publik menampilkan nomor rekening dan alamat sebagai teks
-  biasa — belum ada tombol salin, QR, atau tautan.
+- **Salin nomor** menyalin rekening atau e-wallet. Jika gambar QRIS tersedia,
+  tamu dapat memilih **Simpan QR** untuk mengunduhnya. Gambar bisa diganti atau
+  dihapus dari halaman Hadiah tanpa menghapus rekening.
 - **Hapus = hard delete** tanpa dialog konfirmasi.
 - **Nomor tidak divalidasi formatnya**, hanya panjang maksimal; nomor e-wallet atau
   rekening disimpan sebagai teks.
 - Perubahan hanya bisa dilakukan `editor`/`owner`; `viewer` mendapat pesan penolakan saat
   menyimpan.
+
+### E-tiket personal dan musik
+
+Tamu yang membuka tautan pribadi dapat memilih **Simpan e-tiket** di sampul.
+Berkas PNG memuat nama tamu, mempelai, tanggal, waktu, lokasi, kuota kursi, dan
+kode undangan. Tombol ini tidak tampil pada tautan undangan umum. Barcode pada
+tiket bersifat visual dan belum digunakan untuk pemindaian check-in.
+
+Musik mulai setelah **Buka Undangan** ditekan. Volume naik perlahan selama sekitar
+1,5 detik; tombol musik dapat menjeda dan melanjutkan pemutaran.
 
 ## 10. RSVP dan export
 

@@ -10,6 +10,24 @@ export interface QuickJumpItem {
   accent?: boolean;
 }
 
+const MUSIC_TARGET_VOLUME = 0.55;
+const MUSIC_FADE_MS = 1500;
+
+/** Fade audio tetap halus saat dijeda atau dilanjutkan di tengah transisi. */
+function fadeIn(audio: HTMLAudioElement): () => void {
+  const initialVolume = audio.volume;
+  const started = performance.now();
+  let frame = 0;
+  const step = (now: number) => {
+    if (audio.paused) return;
+    const progress = Math.min((now - started) / MUSIC_FADE_MS, 1);
+    audio.volume = initialVolume + (MUSIC_TARGET_VOLUME - initialVolume) * progress;
+    if (progress < 1) frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+  return () => cancelAnimationFrame(frame);
+}
+
 interface InvitationShellProps {
   children: ReactNode;
   cover: Omit<CoverGateProps, "onOpen" | "musicEnabled">;
@@ -41,6 +59,7 @@ export function InvitationShell({
   const [opened, setOpened] = useState(false);
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const cancelFadeRef = useRef<(() => void) | null>(null);
   const trackedRef = useRef(false);
   const mainRef = useRef<HTMLElement | null>(null);
 
@@ -55,6 +74,7 @@ export function InvitationShell({
 
   useEffect(() => {
     return () => {
+      cancelFadeRef.current?.();
       audioRef.current?.pause();
       audioRef.current = null;
     };
@@ -74,11 +94,16 @@ export function InvitationShell({
       audio.preload = "none";
       audio.src = musicUrl;
       audio.loop = true;
-      audio.volume = 0.55;
+      // Mulai dari senyap lalu naik perlahan: musik tidak mengagetkan tamu.
+      audio.volume = 0;
       audio.addEventListener("play", () => setPlaying(true));
       audio.addEventListener("pause", () => setPlaying(false));
       audioRef.current = audio;
-      void audio.play().catch(() => {
+      void audio.play().then(() => {
+        if (audioRef.current === audio && !audio.paused) {
+          cancelFadeRef.current = fadeIn(audio);
+        }
+      }).catch(() => {
         // Autoplay diblokir atau file belum ada — undangan tetap terbuka.
       });
     }
@@ -102,8 +127,14 @@ export function InvitationShell({
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
-      void audio.play().catch(() => setPlaying(false));
+      void audio.play().then(() => {
+        if (audioRef.current === audio && !audio.paused) {
+          cancelFadeRef.current?.();
+          cancelFadeRef.current = fadeIn(audio);
+        }
+      }).catch(() => setPlaying(false));
     } else {
+      cancelFadeRef.current?.();
       audio.pause();
     }
   }, []);

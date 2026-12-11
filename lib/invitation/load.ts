@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { isInvitationQrisPath } from "./qris";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   DEFAULT_SECTION_ORDER,
@@ -104,6 +105,7 @@ interface GiftRow {
   account_number: string | null;
   account_name: string | null;
   address: string | null;
+  qris_path: string | null;
   sort_order: number;
 }
 
@@ -206,18 +208,18 @@ function publicUrlForCover(path: string): string {
   return data.publicUrl;
 }
 
-async function signMediaUrls(rows: MediaRow[]): Promise<Map<string, string>> {
+async function signPaths(paths: string[], label: string): Promise<Map<string, string>> {
   const map = new Map<string, string>();
-  const paths = [...new Set(rows.map((row) => row.storage_path).filter(Boolean))];
-  if (paths.length === 0) return map;
+  const unique = [...new Set(paths.filter(Boolean))];
+  if (unique.length === 0) return map;
 
   const admin = createAdminClient();
   const { data, error } = await admin.storage
     .from(MEDIA_BUCKET)
-    .createSignedUrls(paths, SIGNED_URL_TTL_SECONDS);
+    .createSignedUrls(unique, SIGNED_URL_TTL_SECONDS);
 
   if (error) {
-    console.warn("[invitation] gagal membuat signed URL media:", error.message);
+    console.warn(`[invitation] gagal membuat signed URL ${label}:`, error.message);
     return map;
   }
 
@@ -225,6 +227,13 @@ async function signMediaUrls(rows: MediaRow[]): Promise<Map<string, string>> {
     if (item.path && item.signedUrl) map.set(item.path, item.signedUrl);
   }
   return map;
+}
+
+function signMediaUrls(rows: MediaRow[]): Promise<Map<string, string>> {
+  return signPaths(
+    rows.map((row) => row.storage_path),
+    "media",
+  );
 }
 
 async function signMusicUrl(path: string | null, enabled: boolean): Promise<string | null> {
@@ -255,7 +264,7 @@ export const loadInvitation = cache(async (slug: string): Promise<InvitationPage
       "id, slug, groom_nickname, groom_full_name, groom_parents, bride_nickname, bride_full_name, bride_parents, quote_text, quote_source, cover_photo_path, published_at, " +
         "invitation_settings(theme_key, design_tokens, section_order, section_visibility, dress_code_enabled, dress_code_text, dress_code_colors, live_stream_enabled, live_stream_url, music_enabled, music_track_path, allow_guest_message, rsvp_deadline), " +
         "events(id, kind, title, starts_at, ends_at, venue_name, address, maps_url, maps_lat, maps_lng, sort_order, is_active), " +
-        "gifts(id, kind, provider, account_number, account_name, address, sort_order), " +
+        "gifts(id, kind, provider, account_number, account_name, address, qris_path, sort_order), " +
         "media(id, kind, storage_path, caption, width, height, sort_order), " +
         "wishes(id, name, message, status, created_at)",
     )
@@ -317,6 +326,11 @@ export const loadInvitation = cache(async (slug: string): Promise<InvitationPage
     mapsLng: toNumber(row.maps_lng),
   }));
 
+  const signedQris = await signPaths(
+    giftRows.flatMap((row) => isInvitationQrisPath(row.qris_path, inv.id) ? [row.qris_path] : []),
+    "QRIS",
+  );
+
   const gifts: GiftData[] = giftRows.map((row) => ({
     id: row.id,
     kind: row.kind,
@@ -324,6 +338,8 @@ export const loadInvitation = cache(async (slug: string): Promise<InvitationPage
     accountNumber: row.account_number,
     accountName: row.account_name,
     address: row.address,
+    qrisUrl: row.qris_path ? (signedQris.get(row.qris_path) ?? null) : null,
+    qrisUnavailable: Boolean(row.qris_path && !signedQris.has(row.qris_path)),
   }));
 
   const wishes: WishData[] = wishRows.map((row) => ({

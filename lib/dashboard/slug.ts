@@ -19,6 +19,21 @@ export const RESERVED_SLUGS: Record<string, true> = {
   _next: true,
 };
 
+/**
+ * Slug untuk undangan duplikat: `<slug>-copy`, `<slug>-copy-2`, dan seterusnya.
+ * Slug sumber dipangkas supaya hasil akhir tetap ≤ 60 karakter.
+ */
+export function duplicateSlug(base: string, attempt: number): string {
+  const suffix = attempt <= 1 ? "-copy" : `-copy-${attempt}`;
+  const room = 60 - suffix.length;
+  const stem = base
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .slice(0, Math.max(room, 3))
+    .replace(/^-+|-+$/g, "");
+  return `${stem || "undangan"}${suffix}`;
+}
+
 /** Pesan kesalahan untuk form, atau null bila slug valid. */
 export function validateSlug(slug: string): string | null {
   if (!SLUG_PATTERN.test(slug)) {

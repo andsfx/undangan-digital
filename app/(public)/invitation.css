@@ -418,6 +418,17 @@ html:has(.inv-root) {
   margin-top: 8px;
 }
 
+.inv-cover__ticket-save {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.inv-cover__save {
+  width: 100%;
+  min-height: 44px;
+}
+
 .inv-cover__hint {
   margin: 0;
   color: var(--c-muted);
@@ -426,6 +437,10 @@ html:has(.inv-root) {
   letter-spacing: 0.06em;
   line-height: 1.5;
   text-align: center;
+}
+
+.inv-cover__hint--error {
+  color: var(--c-text);
 }
 
 @keyframes inv-cover-in {
@@ -1177,6 +1192,35 @@ html:has(.inv-root) {
   line-height: 1.6;
 }
 
+.inv-gift__qris {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  padding: 0 1rem 0.9rem;
+}
+
+.inv-gift__qris-image {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  border-radius: 12px;
+  background: #fff;
+  object-fit: contain;
+}
+
+.inv-gift__qris .inv-gift__copy {
+  width: 100%;
+  max-width: 220px;
+}
+
+.inv-gift__qris-note {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
 .inv-gift__stub {
   padding: 0 1rem 1rem;
 }
@@ -1203,6 +1247,11 @@ html:has(.inv-root) {
 .inv-gift__copy:focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: 3px;
+}
+
+.inv-gift__copy:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 /* ---------------------------------------------------------------- wishes & rsvp */

@@ -302,20 +302,68 @@ export function ThemeForm({
             </div>
           ) : null}
 
-          <div
-            className="mt-6 rounded-xl border border-neutral-200 p-5"
-            style={{ backgroundColor: colors.bg, color: colors.text }}
-          >
-            <p className="text-xl" style={{ fontFamily: "var(--font-display, serif)" }}>
-              {couple}
-            </p>
-            <p className="mt-1 text-xs uppercase tracking-[0.2em]" style={{ color: colors.text }}>
-              Pratinjau tema
-            </p>
-            <div className="mt-3 rounded-lg p-3 text-sm" style={{ backgroundColor: colors.surface, color: colors.muted }}>
-              Kartu undangan memakai warna permukaan dan teks sekunder.
+          <figure className="mt-6">
+            <figcaption className="mb-3 text-sm text-[var(--bp-muted)]">
+              <span className="font-medium text-[var(--bp-ink)]">Pratinjau tema langsung.</span>{" "}
+              Waktu dan lokasi di bawah hanya contoh, bukan data acara. Warna berubah sebelum disimpan.
+            </figcaption>
+            <div
+              className="rounded-xl p-4 sm:p-6"
+              style={{ backgroundColor: colors.bg, color: colors.text, fontFamily: "var(--font-ui)" }}
+            >
+              <article className="mx-auto w-full max-w-[370px]" aria-label="Contoh boarding pass undangan">
+                <div
+                  className="rounded-t-2xl px-5 pb-6 pt-4"
+                  style={{
+                    background: `radial-gradient(circle at 0 100%, transparent 10px, ${colors.surface} 10.5px) left top / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, transparent 10px, ${colors.surface} 10.5px) right top / 51% 100% no-repeat`,
+                  }}
+                >
+                  <p
+                    className="border-b pb-3 font-mono text-[0.6875rem] uppercase tracking-[0.13em]"
+                    style={{ color: colors.muted, borderColor: `color-mix(in srgb, ${colors.accent} 18%, transparent)` }}
+                  >
+                    Boarding pass · Contoh tampilan
+                  </p>
+                  <h3
+                    className="my-5 break-words text-center text-3xl leading-tight tracking-[-0.03em]"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    {couple}
+                  </h3>
+                  <dl className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))]">
+                    <div className="min-w-0">
+                      <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.13em]" style={{ color: colors.muted }}>
+                        Waktu · Contoh
+                      </dt>
+                      <dd className="mt-1 text-sm">10.00–12.00 WIB</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.13em]" style={{ color: colors.muted }}>
+                        Lokasi · Contoh
+                      </dt>
+                      <dd className="mt-1 break-words text-sm">Gedung resepsi</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div
+                  className="rounded-b-2xl px-5 pb-4 pt-5 text-center"
+                  style={{
+                    background: `repeating-linear-gradient(90deg, color-mix(in srgb, ${colors.accent} 50%, transparent) 0 6px, transparent 6px 12px) 16px 0 / calc(100% - 32px) 1px no-repeat, radial-gradient(circle at 0 0, transparent 10px, ${colors.surface} 10.5px) left top / 51% 100% no-repeat, radial-gradient(circle at 100% 0, transparent 10px, ${colors.surface} 10.5px) right top / 51% 100% no-repeat`,
+                  }}
+                >
+                  <span
+                    className="flex min-h-11 items-center justify-center rounded-full px-4 py-2 font-mono text-[0.6875rem] uppercase tracking-[0.13em]"
+                    style={{ backgroundColor: colors.accent, color: colors.surface }}
+                  >
+                    Buka undangan
+                  </span>
+                  <p className="mt-2 text-xs" style={{ color: colors.muted }}>
+                    Contoh tombol, tidak dapat diklik.
+                  </p>
+                </div>
+              </article>
             </div>
-          </div>
+          </figure>
         </section>
 
         <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">

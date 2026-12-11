@@ -5,9 +5,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionState } from "@/lib/dashboard/form-state";
+import { planInvitationAssetCopies, type AssetCopies, type DuplicationSnapshot } from "@/lib/dashboard/duplication";
 import { slugifyGuestName } from "@/lib/dashboard/guest-utils";
 import { requireUser } from "@/lib/dashboard/guard";
-import { validateSlug } from "@/lib/dashboard/slug";
+import { duplicateSlug, validateSlug } from "@/lib/dashboard/slug";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerClient } from "@/lib/supabase/server";
 import {
   authorize,
@@ -232,6 +234,9 @@ export async function publishInvitation(
   if (current.status === "active") {
     return { ok: true, message: "Undangan sudah aktif." };
   }
+  if (current.status === "archived") {
+    return { ok: false, message: "Pulihkan undangan ke draf sebelum publikasi." };
+  }
 
   const fieldErrors: Record<string, string> = {};
 
@@ -310,5 +315,99 @@ export async function unpublishInvitation(
     ok: true,
     message: "Undangan kembali ke draf. Tautan lama tidak lagi bisa dibuka sampai dipublikasikan lagi.",
   };
+}
+
+async function changeArchiveStatus(formData: FormData, restore: boolean): Promise<ActionState> {
+  const invitationId = field(formData, "invitationId");
+  const denied = await authorize(invitationId, "owner");
+  if (denied) return denied;
+  const supabase = await createServerClient();
+  const { data: current, error: readError } = await supabase
+    .from("invitations").select("slug, status").eq("id", invitationId).is("deleted_at", null).maybeSingle();
+  if (readError || !current) return { ok: false, message: "Undangan tidak ditemukan." };
+  if (restore && current.status !== "archived") {
+    return { ok: false, message: "Undangan ini tidak sedang diarsipkan." };
+  }
+  const { data: updated, error } = await supabase.from("invitations")
+    .update({ status: restore ? "draft" : "archived", published_at: null })
+    .eq("id", invitationId).eq("status", current.status).is("deleted_at", null)
+    .select("id").maybeSingle();
+  if (error || !updated) return { ok: false, message: "Status undangan gagal diubah. Muat ulang lalu coba lagi." };
+  revalidateInvitation(invitationId, [current.slug]);
+  return { ok: true, message: restore
+    ? "Undangan dipulihkan sebagai draf. Publikasikan saat sudah siap."
+    : "Undangan diarsipkan. Tautan publik berhenti bisa dibuka." };
+}
+
+export async function archiveInvitation(_prevState: ActionState, formData: FormData): Promise<ActionState> {
+  return changeArchiveStatus(formData, false);
+}
+
+export async function restoreInvitation(_prevState: ActionState, formData: FormData): Promise<ActionState> {
+  return changeArchiveStatus(formData, true);
+}
+
+export async function duplicateInvitation(_prevState: ActionState, formData: FormData): Promise<ActionState> {
+  const invitationId = field(formData, "invitationId").toLowerCase();
+  const denied = await authorize(invitationId, "owner");
+  if (denied) return denied;
+  const user = await requireUser("/dashboard");
+  const admin = createAdminClient();
+  const { data, error: snapshotError } = await admin.rpc("invitation_duplication_snapshot", {
+    p_source: invitationId, p_actor: user.id,
+  });
+  if (snapshotError || !data) return { ok: false, message: "Undangan tidak ditemukan atau tidak bisa disalin." };
+  const snapshot = data as DuplicationSnapshot & { invitation: { slug: string } };
+  const targetId = randomUUID();
+  let copies: AssetCopies;
+  try {
+    copies = planInvitationAssetCopies(snapshot, invitationId, targetId);
+  } catch {
+    return { ok: false, message: "Aset undangan sumber tidak valid. Periksa foto, musik, dan QRIS sebelum menyalin." };
+  }
+
+  // Storage tidak ikut transaksi Postgres. Salin dahulu, lalu commit seluruh
+  // data sekaligus; bila commit gagal, hanya objek tujuan yang dibersihkan.
+  async function cleanup() {
+    // RPC yang putus koneksi bisa sudah commit. Jangan hapus aset salinan
+    // yang ada, atau saat keberadaannya tidak dapat dipastikan.
+    const { data: existing, error: lookupError } = await admin.from("invitations")
+      .select("id").eq("id", targetId).maybeSingle();
+    if (existing || lookupError) return;
+    for (const [bucket, paths] of Object.entries(copies)) {
+      const targets = Object.values(paths);
+      if (targets.length === 0) continue;
+      const { error } = await admin.storage.from(bucket).remove(targets);
+      if (error) console.warn("[dashboard] gagal membersihkan aset duplikat:", error.message);
+    }
+  }
+  let completed = false;
+  try {
+    for (const [bucket, paths] of Object.entries(copies)) {
+      for (const [source, target] of Object.entries(paths)) {
+        const { error } = await admin.storage.from(bucket).copy(source, target);
+        if (error) return { ok: false, message: "Gagal menyalin aset undangan. Undangan baru belum dibuat; coba lagi." };
+      }
+    }
+    for (let attempt = 1; attempt <= 20; attempt += 1) {
+      const { error } = await admin.rpc("duplicate_invitation", {
+        p_source: invitationId, p_actor: user.id, p_target: targetId,
+        p_slug: attempt === 20
+          ? `${duplicateSlug(snapshot.invitation.slug, 1).slice(0, 51)}-${randomUUID().slice(0, 8)}`
+          : duplicateSlug(snapshot.invitation.slug, attempt), p_snapshot: data, p_assets: copies,
+      });
+      if (!error) { completed = true; break; }
+      if (error.code !== "23505") {
+        return { ok: false, message: error.code === "40001"
+          ? "Undangan sumber berubah saat disalin. Coba lagi."
+          : "Gagal menduplikasi undangan. Tidak ada salinan yang disimpan." };
+      }
+    }
+  } finally {
+    if (!completed) await cleanup();
+  }
+  if (!completed) return { ok: false, message: "Gagal membuat slug salinan unik. Coba lagi." };
+  revalidatePath("/dashboard");
+  redirect(`/dashboard/${targetId}/edit`);
 }
 

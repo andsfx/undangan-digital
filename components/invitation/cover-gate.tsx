@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Barcode, boardingCode } from "./barcode";
+import { TicketDownload } from "./ticket-download";
 
 export interface CoverGateProps {
   coupleLabel: string;
@@ -116,6 +117,12 @@ export function CoverGate({
           <button type="button" className="inv-button inv-cover__button" onClick={onOpen}>
             Buka Undangan
           </button>
+          {personal ? (
+            <TicketDownload fields={{
+              coupleLabel, dateLabel, timeLabel, guestLabel, eventLabel,
+              venueLabel, seats, code: barcodeValue,
+            }} />
+          ) : null}
           <p className="inv-cover__hint">
             {musicEnabled
               ? "Musik diputar setelah undangan dibuka."

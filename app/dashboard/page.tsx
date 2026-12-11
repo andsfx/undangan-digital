@@ -3,6 +3,7 @@ import { requireUser, type MemberRole } from "@/lib/dashboard/guard";
 import { invitationStatusLabel, memberRoleLabel } from "@/lib/dashboard/labels";
 import { createServerClient } from "@/lib/supabase/server";
 import { CreateInvitationForm } from "./create-invitation-form";
+import { InvitationActions } from "./invitation-actions";
 
 interface InvitationSummary {
   id: string;
@@ -89,10 +90,10 @@ export default async function DashboardPage() {
             const invitation = row.invitation;
             if (!invitation) return null;
             return (
-              <li key={invitation.id}>
+              <li key={`${invitation.id}-${invitation.status}`} className="border-b border-[var(--bp-line)]">
                 <Link
                   href={`/dashboard/${invitation.id}`}
-                  className="grid gap-3 border-b border-[var(--bp-line)] py-5 transition hover:bg-[var(--bp-stub)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6"
+                  className="grid gap-3 py-5 transition hover:bg-[var(--bp-stub)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6"
                 >
                   <div className="min-w-0">
                     <p className="bp-label">Undangan</p>
@@ -107,6 +108,13 @@ export default async function DashboardPage() {
                     {invitationStatusLabel(invitation.status)}
                   </span>
                 </Link>
+                {row.role === "owner" ? (
+                  <InvitationActions
+                    invitationId={invitation.id}
+                    name={`${invitation.groom_nickname} & ${invitation.bride_nickname}`}
+                    archived={invitation.status === "archived"}
+                  />
+                ) : null}
               </li>
             );
           })}
