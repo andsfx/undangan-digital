@@ -1,8 +1,8 @@
 # Undangan Digital
 
 Undangan pernikahan digital: Next.js 15 (App Router) + TypeScript + Tailwind CSS 4 +
-Supabase (Postgres, Auth, Storage) + Prisma (migrasi & seed). Deploy target: Docker
-Compose di VPS, Cloudflare di depan.
+Supabase (Postgres, Auth, Storage) + Prisma (migrasi & seed). Produksi berjalan di
+Vercel (region `sin1`, lihat `vercel.json`) di `https://vowed.web.id`.
 
 Acuan dokumen ada di vault Obsidian `Projects/Undangan Digital/`. Kalau ada konflik,
 **Skema Database** yang menang.
@@ -23,7 +23,7 @@ Acuan dokumen ada di vault Obsidian `Projects/Undangan Digital/`. Kalau ada konf
 
 | Item | Status |
 | --- | --- |
-| Halaman undangan + tamu (`/demo-undangan`) | selesai, fixture `npm run seed:demo` idempoten |
+| Halaman undangan + tamu (`/demo-undangan`) | selesai, fixture `npm run seed:demo` idempoten; contoh tamu `/demo-undangan/budi-santoso` |
 | `noindex`, tracking kunjungan, OG image | selesai, `app/api/track` + `opengraph-image` |
 | Verifikasi performa (Lighthouse-equivalent) | lulus: LCP 0.73–1.65 dtk, transfer 266–292 KB, CLS ≤ 0.043. Diukur via Chrome CDP dengan profil Lighthouse-equivalent (1.6 Mbps/150 ms/CPU 4x); elemen LCP yang terukur adalah teks quote di belakang overlay, bukan foto cover (Chrome tidak menjadikan `<img>` selebar viewport sebagai kandidat LCP) |
 
@@ -108,8 +108,10 @@ Aturan yang berlaku di Fase 4:
 - **Vendor bersifat internal dan global.** Semua user dashboard melihat dan menulis baris
   yang sama (RLS `vendors_*_authenticated`); tidak ada route publik. Hapus = soft delete
   (`deleted_at`).
-- **Rate limit in-memory satu instance.** `lib/http/rate-limit.ts` menyimpan hitungan di
-  `Map` per proses; cukup untuk satu container. Scale horizontal butuh Redis/DB.
+- **Rate limit terdistribusi bila Redis diisi.** `lib/http/rate-limit.ts` memakai Upstash
+  Redis REST (`UPSTASH_REDIS_REST_URL`/`TOKEN`) agar hitungan konsisten lintas instance
+  serverless; tanpa kredensial itu ia jatuh ke `Map` in-memory per proses yang hanya
+  cukup untuk satu instance.
 - **Pembuatan undangan tersedia di dashboard.** Form "Buat undangan" di `/dashboard`
   membuat draf baru; slug boleh dikosongkan (dibuat otomatis dari nama) dan trigger
   `handle_new_invitation` membuat membership owner + `invitation_settings`. Id dibuat di
@@ -230,7 +232,7 @@ lib/dashboard/           # server action, guard role, slug, util tamu/RSVP/vendo
 lib/auth/                # server action auth + validasi path redirect
 lib/invitation/          # loader (admin client), tipe/zod, format tanggal
 lib/vendors/seed-sql.ts  # parser CSV + builder upsert (dipakai seed & verifikasi)
-prisma/schema.prisma     # 14 model, mirror Skema Database
+prisma/schema.prisma     # 15 model, mirror Skema Database
 prisma/migrations/       # SQL sumber kebenaran DDL + RLS + storage
 prisma/seed.ts           # seed vendor via pg (DIRECT_URL)
 prisma/data/             # vendors_seed.csv (581 baris)

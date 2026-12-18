@@ -21,7 +21,6 @@ export default function robots(): MetadataRoute.Robots {
           "/update-password",
           "/auth",
           "/api",
-          "/preview",
         ],
       },
     ],

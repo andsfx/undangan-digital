@@ -25,6 +25,7 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   experimental: {
     serverActions: {
       // Upload dibatasi 4 MB di action (Vercel Functions menolak body > ~4,5 MB
