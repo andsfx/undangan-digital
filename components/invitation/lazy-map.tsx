@@ -27,6 +27,8 @@ export function LazyMap({ event }: { event: EventData }) {
     const element = containerRef.current;
     if (!element || visible) return;
 
+    // Cek di dalam effect, bukan saat render: nilai ini hanya ada di browser
+    // dan membaca saat render akan membuat HTML server berbeda dari klien.
     if (typeof IntersectionObserver === "undefined") {
       setVisible(true);
       return;

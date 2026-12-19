@@ -3,6 +3,9 @@ import { calendarUrl, formatEventDay } from "@/lib/invitation/format";
 import type { InvitationPageData } from "@/lib/invitation/types";
 
 export function CountdownSection({ data }: { data: InvitationPageData }) {
+  // Server Component, dirender per request (route dinamis): waktu baca saat
+  // render memang disengaja untuk memilih acara terdekat.
+  // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const upcoming = data.events.find((event) => Date.parse(event.startsAt) > now);
   const target = upcoming ?? data.events[0];

@@ -1,29 +1,29 @@
-import { dirname } from "path";
-import { fileURLToPath } from "url";
-import { FlatCompat } from "@eslint/eslintrc";
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
-
-const eslintConfig = [
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
   {
-    ignores: [
-      "node_modules/**",
-      ".next/**",
-      ".clone-ui/**",
-      "out/**",
-      "build/**",
-      ".probe-page.js",
-      "archive-v2/**",
-      "undangan-digital-*/**",
-      "next-env.d.ts",
-    ],
+    // eslint-config-next 16 mengaktifkan aturan React Compiler dari
+    // eslint-plugin-react-hooks v7. Pola lama `setState` di dalam effect
+    // (sinkronisasi useActionState ke state lokal, interval countdown,
+    // IntersectionObserver) ditandai, padahal perilakunya benar dan refaktornya
+    // di luar cakupan upgrade ini. Aturan lain tetap aktif.
+    rules: {
+      "react-hooks/set-state-in-effect": "off",
+    },
   },
-];
+  globalIgnores([
+    "node_modules/**",
+    ".next/**",
+    ".clone-ui/**",
+    "out/**",
+    "build/**",
+    ".probe-page.js",
+    "next-env.d.ts",
+  ]),
+]);
 
 export default eslintConfig;
