@@ -357,8 +357,10 @@ hanya membaca.
 
 ## 12. Vendor
 
-`/dashboard/vendors` — database vendor **global dan internal**, dipakai bersama semua user
-dashboard. Tidak ada route publik.
+`/dashboard/vendors` — database vendor **internal**. Katalog bawaan (581 baris seed,
+`created_by is null`) read-only untuk semua user; vendor tambahan dan catatan kontak CRM
+bersifat privat per akun pembuatnya (RLS `created_by = auth.uid()`). Tidak ada route
+publik.
 
 - Data awal 581 baris dari `npm run db:seed` (`prisma/data/vendors_seed.csv`).
 - Pencarian `q` mencocokkan nama, kota, dan Instagram. Filter kategori
@@ -368,8 +370,8 @@ dashboard. Tidak ada route publik.
 - Kontak dicatat per vendor: kanal (`whatsapp`, `telepon`, `email`, `instagram`,
   `lainnya`) + catatan maks 300 + hasil maks 200.
 - Hapus vendor = **soft delete** (`deleted_at`), bukan hapus permanen.
-- Halaman menampilkan peringatan: data dibagi antar semua pengguna dashboard, jangan
-  menyimpan kredensial atau data sensitif di kolom bebas.
+- Halaman menampilkan peringatan: katalog bawaan read-only, vendor tambahan dan catatan
+  kontak CRM privat untuk akun Anda.
 - Berbeda dari halaman undangan, action vendor hanya mensyaratkan login (`requireUser`),
   bukan keanggotaan undangan.
 
@@ -394,9 +396,10 @@ dashboard. Tidak ada route publik.
 - `uploadMedia` hanya menerima `kind = 'gallery'`; `updateMedia` menerima semua nilai enum
   `media_kind`. Pembatasan 4 MB hanya di action — bucket tidak punya `file_size_limit`
   maupun `allowed_mime_types`.
-- Rate limit in-memory per proses dipakai di tiga route publik (`/api/wishes`,
-  `/api/rsvp`, `/api/track`): cukup untuk satu container, tidak dibagi antar instance, dan
-  tidak membatasi percobaan login.
+- Rate limit memakai `checkRateLimitDistributed` di `/api/wishes`, `/api/rsvp`,
+  `/api/track`, serta login/daftar/reset password. Bila `UPSTASH_REDIS_REST_URL`/`TOKEN`
+  diisi, hitungan dibagi lintas instance; tanpa itu jatuh ke `Map` in-memory per proses
+  (maks 10.000 bucket).
 
 ## 14. Keterbatasan yang diketahui
 
@@ -404,7 +407,7 @@ dashboard. Tidak ada route publik.
 - **Hapus acara** permanen dan menghapus RSVP/tautan tamu acara tersebut.
 - **Musik** satu berkas per undangan, tanpa katalog kurasi dan tanpa validasi durasi.
 - **Moderasi ucapan manual**; auto-approve menunggu keputusan skema.
-- **Vendor** global: perubahan satu user terlihat oleh semua user dashboard.
+- **Katalog vendor bawaan read-only**; 581 baris seed tidak bisa diubah atau dihapus user.
 - **Galeri demo kosong.** `npm run seed:demo` menulis tiga baris `media` tanpa objek
   Storage, jadi tab Galeri menampilkan tiga baris dengan pratinjau gagal ("Berkas tidak
   tersedia") dan section `#gallery` publik tidak dirender sampai ada unggahan nyata.
@@ -413,9 +416,10 @@ dashboard. Tidak ada route publik.
 - **Galeri satu berkas per unggahan**: belum ada unggah massal, drag-and-drop, atau
   pengubahan dimensi. Unggahan baru selalu `gallery`; `story` hanya lewat ubah jenis.
   `couple`/`cover` tidak tersedia sebagai baris media.
-- **Hapus foto dan hapus hadiah langsung tanpa dialog konfirmasi** (berbeda dari hapus
-  acara). Hapus foto menghapus objek storage secara best-effort.
-- **Hadiah belum punya validasi format nomor** rekening/e-wallet, QR, atau tombol salin.
+- **Hapus foto dan hapus hadiah memakai dialog konfirmasi** (`ConfirmSubmit`). Hapus foto
+  menghapus objek storage secara best-effort.
+- **Hadiah belum punya validasi format nomor** rekening/e-wallet; tombol salin dan QRIS
+  sudah tersedia.
 - **Pratinjau tautan belum diuji.** `og:url`, `og:image` 1200×630 PNG, dan
   `twitter:card = summary_large_image` sudah dirender, tetapi pratinjau WhatsApp asli,
   konversi AVIF, dan perilaku saat `NEXT_PUBLIC_BASE_URL` masih `http://localhost:3000`

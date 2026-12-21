@@ -437,7 +437,8 @@ ucapan tetap tampil dengan `name`, tanpa kaitan tamu.
 - `wishes` tidak punya `updated_at` maupun `moderated_by`/`moderated_at` → tidak ada jejak
   siapa dan kapan memoderasi. Perlu kolom baru kalau audit dibutuhkan.
 - Tidak ada constraint frekuensi (rate limit) di DB; hanya `ip_hash` sebagai bahan.
-  Penegakannya di route `POST /api/wishes` (in-memory), bukan di DB.
+  Penegakannya di route `POST /api/wishes` (rate limiter terdistribusi Upstash bila
+  dikonfigurasi, fallback in-memory), bukan di DB.
 - ~~Pengiriman ucapan publik sudah ada; yang belum ada di dashboard hanyalah `moderateWish`
   dan pembacaan data.~~ **Update Fase 4 (selesai):** halaman `/dashboard/{id}/wishes`
   menyediakan keduanya. `moderateWish` hanya menerima `pending`/`approved`/`hidden` dan

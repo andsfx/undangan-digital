@@ -78,7 +78,7 @@ Route dashboard:
 | `/login`, `/register`, `/reset-password` | auth (Supabase email + password) |
 | `/auth/callback` | penukaran tautan email/recovery menjadi sesi |
 | `/dashboard` | daftar undangan yang bisa dikelola user |
-| `/dashboard/vendors` | database vendor internal (global) |
+| `/dashboard/vendors` | database vendor internal: katalog bawaan read-only, vendor buatan user privat |
 | `/dashboard/{invitationId}` | ringkasan undangan dan statistik kunjungan harian WIB |
 | `/dashboard/{invitationId}/edit` | editor mempelai, kutipan, slug, sampul, publish |
 | `/dashboard/{invitationId}/events` | acara |
@@ -108,8 +108,9 @@ Aturan yang berlaku di Fase 4:
   unggahan. `bodySizeLimit` server action diset `5mb` di `next.config.ts`; batas 4 MB
   dipilih karena Vercel Functions menolak body request di atas ~4,5 MB sebelum action
   berjalan.
-- **Vendor bersifat internal dan global.** Semua user dashboard melihat dan menulis baris
-  yang sama (RLS `vendors_*_authenticated`); tidak ada route publik. Hapus = soft delete
+- **Vendor bersifat internal.** Katalog bawaan (581 baris seed, `created_by is null`)
+  read-only untuk semua user; vendor tambahan dan catatan kontak CRM bersifat privat per
+  pembuatnya (RLS `created_by = auth.uid()`). Tidak ada route publik. Hapus = soft delete
   (`deleted_at`).
 - **Rate limit terdistribusi bila Redis diisi.** `lib/http/rate-limit.ts` memakai Upstash
   Redis REST (`UPSTASH_REDIS_REST_URL`/`TOKEN`) agar hitungan konsisten lintas instance
@@ -136,7 +137,7 @@ keputusan pemilik ke UI/action: [`docs/konfigurasi-dashboard.md`](docs/konfigura
 | Section publik `#gift` | selesai: kartu per baris `gifts`, semua jenis; section di-skip bila `gifts` kosong |
 | Audit mobile 360×800 & 390×844 | selesai untuk halaman yang diuji: tidak ada horizontal overflow; tap target `.inv-link` dan tautan "Vendor" diperbaiki |
 | Open Graph / Twitter | selesai: `og:url` + `og:image` 1200×630 PNG (`opengraph-image.tsx`, `contentType: image/png`), `twitter:card = summary_large_image`; `/_next/image` mengembalikan WebP saat `Accept: image/webp` |
-| Landing page `/` | selesai: hero dua kolom, specimen undangan, fitur, cara kerja, CTA; Cormorant + Inter, tanpa scaffold |
+| Landing page `/` | selesai: hero dua kolom, specimen undangan, fitur, cara kerja, CTA; Bodoni Moda + Public Sans (boarding pass), tanpa scaffold |
 
 Route baru: `/dashboard/{invitationId}/media` (tab **Galeri**) dan
 `/dashboard/{invitationId}/gifts` (tab **Hadiah**), keduanya di antara tab Tema dan
@@ -161,6 +162,19 @@ Batasan Fase 5:
 - **`NEXT_PUBLIC_BASE_URL` berbeda per lingkungan.** Di lokal masih
   `http://localhost:3000`; di Vercel production menggunakan `https://vowed.web.id`.
   Setelah mengubah nilainya, **redeploy** karena `NEXT_PUBLIC_*` di-inline saat build.
+
+## Status Fase 6 (pasca-Fase 5)
+
+| Item | Status |
+| --- | --- |
+| Redesign boarding pass | selesai: landing, undangan, dan dashboard memakai sistem boarding pass (Bodoni Moda + Public Sans + IBM Plex Mono); 4 preset tema (Paper Teal, Deep Teal, Stub Sand, Midnight) |
+| E-tiket personal | selesai: unduh PNG tiket berisi nama tamu, mempelai, jadwal, lokasi, kuota kursi, kode undangan; barcode visual (belum untuk check-in) |
+| QRIS hadiah | selesai: unggah/ganti/hapus gambar QRIS per hadiah (maks 2 MB, bucket privat), tamu bisa menyimpan QR |
+| Tim undangan | selesai: undangan bergabung per email (tabel `invitation_invites`, 14 hari), halaman tim khusus owner, penerimaan di `/dashboard/invite/{token}` |
+| Template WhatsApp | selesai: preset pesan per kategori tamu tersimpan di `invitation_settings.whatsapp_templates` |
+| Duplikasi & arsip | selesai: duplikasi atomik lewat RPC `duplicate_invitation` (objek Storage disalin), arsip/pulihkan khusus owner, trigger `guard_invitation_lifecycle` |
+| Keamanan | selesai: header CSP/HSTS, rate limiter terdistribusi (Upstash bila diisi) untuk auth dan API publik, isolasi vendor via RLS, `npm test` + CI GitHub Actions |
+| Next.js 16 | selesai: `middleware.ts` → `proxy.ts`, Turbopack default, `eslint-config-next` 16 |
 
 ## Deployment (Vercel)
 
@@ -213,6 +227,9 @@ npm run env:status  # cetak status env tanpa nilai secret (pakai ini, jangan `re
 npm run db:probe    # cek konsistensi env + hak role DB sebelum migrate
 npm run db:verify   # jalankan migrasi yang sama di Postgres WASM + uji RLS/trigger/seed
 npm run db:verify:remote  # uji skema + RLS di Supabase (butuh DIRECT_URL; SKIP kalau belum ada)
+npx tsc --noEmit    # typecheck
+npm run lint        # eslint
+npm test            # tes unit (node:test via tsx)
 npm run build
 ```
 
@@ -228,7 +245,7 @@ app/                     # Next.js App Router (halaman undangan + dashboard)
 app/(public)/            # halaman undangan publik + opengraph-image
 app/(auth)/              # login, register, reset password
 app/dashboard/           # dashboard: ringkasan, editor, acara, tamu, tema, galeri, hadiah, RSVP, ucapan, vendor
-app/api/track/           # pencatatan kunjungan (service role + rate limit memori)
+app/api/track/           # pencatatan kunjungan (service role + rate limiter terdistribusi)
 components/invitation/   # cover, section, theme, countdown, peta lazy
 components/dashboard/    # field/alert form bersama
 lib/dashboard/           # server action, guard role, slug, util tamu/RSVP/vendor, konversi WIB

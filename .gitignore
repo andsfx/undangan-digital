@@ -22,6 +22,7 @@
 
 # local design references
 /.clone-ui/
+/docs/previews/
 
 # arsip impor dari mesin lain (jangan commit: ratusan MB, duplikat repo)
 /archive-v2/
