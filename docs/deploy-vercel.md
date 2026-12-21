@@ -48,6 +48,15 @@ Dua nilai ini dipakai `resetPasswordForEmail` untuk tautan reset password; penda
 baru tidak lagi mengirim email konfirmasi (akun dibuat lewat admin API dengan
 `email_confirm: true`).
 
+**Konsekuensi keamanan.** Karena pendaftaran tidak membuktikan kepemilikan email, siapa
+pun bisa membuat akun dengan alamat email orang lain; `email_confirmed_at` ikut terisi
+oleh `email_confirm: true`, jadi memeriksa kolom itu tidak menutup celahnya. Penerimaan
+undangan tim (`/dashboard/invite/{token}`) hanya mencocokkan `sessionEmail === invite.email`,
+sehingga **tautan undangan tim harus dianggap rahasia** — kirim langsung ke penerima lewat
+kanal pribadi, jangan di grup/kanal publik. Sebelum go-live, putuskan apakah verifikasi
+email diaktifkan lagi untuk pendaftaran biasa atau penerimaan tim dipersyaratkan bukti
+kepemilikan email (mis. OTP).
+
 Project Supabase `piprmonhvpmlrijqfbho` aktif kembali: `/auth/v1/settings` menjawab 200
 (GoTrue v2.199.0) dan REST mengembalikan undangan `demo-undangan` berstatus `active`.
 Halaman produksi `https://vowed.web.id/demo-undangan/budi-santoso` menjawab 200.
@@ -99,6 +108,8 @@ reset password, undangan, RSVP, serta pratinjau WhatsApp sebelum go-live.
 - [ ] Rotasi `SUPABASE_SERVICE_ROLE_KEY` (ditunda sampai project final), lalu perbarui
       env Vercel dan redeploy.
 - [ ] Hapus baris kredensial plaintext di `.env` (baris 19–20) sebelum repo dibagikan.
+- [ ] Putuskan trade-off verifikasi email pendaftaran: tautan undangan tim dianggap
+      rahasia selama pendaftaran tidak memverifikasi email (lihat bagian Supabase Auth).
 - [ ] Kirim satu tautan ke WhatsApp dan cek preview OG di perangkat nyata.
 - [ ] Uji unggah sampul/galeri dengan foto ponsel (ingat batas 4 MB).
 
