@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { checkRateLimitDistributed } from "@/lib/http/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerClient } from "@/lib/supabase/server";
 
 const emailSchema = z
@@ -110,21 +111,28 @@ export async function signUp(_prevState: AuthFormState, formData: FormData): Pro
   if (!limit.allowed) return { error: RATE_LIMIT_ERROR };
 
   const next = safeNextPath(formData.get("next"));
-  const supabase = await createServerClient();
-  const { data, error } = await supabase.auth.signUp({
+
+  // Akun dibuat lewat admin API dengan email sudah dikonfirmasi: tidak ada
+  // langkah aktivasi, terlepas dari setelan "Confirm email" di Supabase.
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.createUser({
     ...parsed.data,
-    options: {
-      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
-    },
+    email_confirm: true,
   });
 
   // Jangan bedakan "email sudah dipakai" dari kegagalan lain.
   if (error) return { error: GENERIC_REGISTER_ERROR };
 
-  // Konfirmasi email dimatikan: Supabase langsung memberi sesi.
-  if (data.session) redirect(next);
+  // Masuk langsung setelah akun dibuat.
+  const supabase = await createServerClient();
+  const { error: signInError } = await supabase.auth.signInWithPassword(parsed.data);
+  if (signInError) {
+    // Akun tanpa sesi akan memblokir pendaftaran ulang dengan email yang sama.
+    if (data.user) await admin.auth.admin.deleteUser(data.user.id);
+    return { error: GENERIC_REGISTER_ERROR };
+  }
 
-  return { message: "Pendaftaran berhasil. Cek email untuk mengonfirmasi akun." };
+  redirect(next);
 }
 
 export async function requestPasswordReset(
