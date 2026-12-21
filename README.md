@@ -1,6 +1,6 @@
 # Undangan Digital
 
-Undangan pernikahan digital: Next.js 15 (App Router) + TypeScript + Tailwind CSS 4 +
+Undangan pernikahan digital: Next.js 16 (App Router) + TypeScript + Tailwind CSS 4 +
 Supabase (Postgres, Auth, Storage) + Prisma (migrasi & seed). Produksi berjalan di
 Vercel (region `sin1`, lihat `vercel.json`) di `https://vowed.web.id`.
 
@@ -11,11 +11,11 @@ Acuan dokumen ada di vault Obsidian `Projects/Undangan Digital/`. Kalau ada konf
 
 | Item | Status |
 | --- | --- |
-| Scaffold Next.js 15 + TS + Tailwind | selesai, `npm run build` lulus |
+| Scaffold Next.js + TS + Tailwind (upgrade ke Next.js 16, Des 2026) | selesai, `npm run build` lulus |
 | `prisma/schema.prisma` 15 model | selesai, `prisma validate` lulus |
 | SQL enum/index/RLS/trigger/storage | selesai, 15 tabel, 13 enum, RLS 15/15 |
 | Seed vendor 581 baris | selesai, idempoten, 0 duplikat |
-| Migrasi ke project Supabase | **selesai**, 6/6 migrasi applied |
+| Migrasi ke project Supabase | **selesai**, 9/9 migrasi applied |
 | Harness verifikasi lokal | lulus setelah memuat semua migrasi |
 | Harness verifikasi remote (Supabase) | lulus setelah memuat semua migrasi |
 
@@ -94,6 +94,9 @@ Route dashboard:
 
 Aturan yang berlaku di Fase 4:
 
+- **Pendaftaran langsung aktif.** `signUp` membuat akun lewat Supabase admin API
+  (`email_confirm: true`) lalu langsung `signInWithPassword`; tidak ada email aktivasi.
+  Bila sign-in gagal, akun dihapus ulang agar email bisa didaftarkan lagi.
 - **Slug hanya bisa diubah saat draf.** `updateInvitation` menolak perubahan slug bila
   `status != 'draft'`; fixture demo (`active`) karena itu read-only untuk slugnya. Format
   `^[a-z0-9-]{3,60}$` dan daftar slug terlarang ada di `lib/dashboard/slug.ts`.
@@ -214,7 +217,7 @@ npm run build
 ```
 
 `db:verify` membuat stub `auth.users`/`auth.uid()` dan `storage.*` (bagian milik
-Supabase), menjalankan kedua file migrasi apa adanya, lalu menguji: isolasi tenant,
+Supabase), menjalankan semua file migrasi apa adanya, lalu menguji: isolasi tenant,
 viewer/editor/owner, tabel deny (`rsvp`, `wishes`, `invitation_views`), upsert RSVP,
 soft delete, unique slug, cascade, RLS vendor, policy storage, dan seed idempoten.
 

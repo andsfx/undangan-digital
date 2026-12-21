@@ -17,9 +17,10 @@ tamu, pengaturan tema, dan beberapa ucapan. Jangan pakai kredensial ini di produ
 
 - **Masuk** — `/login`, email + password. Pesan gagal selalu generik ("Email atau password
   salah."), tidak membedakan email tidak terdaftar dari password salah.
-- **Daftar** — `/register`, email + password (8–72 karakter). Pendaftaran **tidak**
-  otomatis membuat undangan; setelah masuk, buat undangan pertama lewat formulir
-  "Buat undangan" di `/dashboard`.
+- **Daftar** — `/register`, email + password (8–72 karakter). Akun langsung aktif dan
+  langsung masuk (tanpa email konfirmasi); email yang sudah terdaftar mendapat pesan gagal
+  generik. Pendaftaran **tidak** otomatis membuat undangan; setelah masuk, buat undangan
+  pertama lewat formulir "Buat undangan" di `/dashboard`.
 - **Lupa password** — tautan "Lupa password?" di `/login` → `/reset-password`. Masukkan
   email; balasan selalu sama ("Jika email terdaftar, tautan reset password sudah dikirim.")
   agar tidak bisa dipakai menebak email terdaftar. Tautan email mengarah ke

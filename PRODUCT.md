@@ -39,7 +39,7 @@ Privacy and a personal link per guest are defaults, not premium features. Guests
 
 ## Capabilities and Constraints
 
-- Next.js 15 App Router + TypeScript, Supabase Postgres/Auth/Storage, Prisma for schema and migrations, Tailwind v4.
+- Next.js 16 App Router + TypeScript, Supabase Postgres/Auth/Storage, Prisma for schema and migrations, Tailwind v4.
 - Multi-tenant from the start: users → invitations → guests, with owner/editor/viewer membership.
 - Invitations have tokenised themes, section order and visibility, two events, gifts, media, music, RSVP deadline, dress code, and optional live streaming.
 - Guest links use `/{invitation}/{guest}`. RSVP is per guest and per event, and re-submitting updates the same row.

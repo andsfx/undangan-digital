@@ -185,6 +185,24 @@ async function main() {
     ),
   );
   await db.exec(
+    readFileSync(
+      path.join(process.cwd(), "prisma/migrations/20261211000000_gift_qris/migration.sql"),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      path.join(process.cwd(), "prisma/migrations/20261211001000_gift_qris_scope/migration.sql"),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      path.join(process.cwd(), "prisma/migrations/20261211010000_invitation_lifecycle/migration.sql"),
+      "utf8",
+    ),
+  );
+  await db.exec(
     "grant select, insert, delete on table public.invitation_invites to authenticated",
   );
   await db.exec(

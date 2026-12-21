@@ -44,13 +44,17 @@ Pastikan konfigurasi berikut di **Authentication → URL Configuration**:
 - Redirect URLs: `https://vowed.web.id/**`
 - Pertahankan `https://undangan-digital-orcin-zeta.vercel.app/**` selama masa transisi.
 
+Dua nilai ini dipakai `resetPasswordForEmail` untuk tautan reset password; pendaftaran
+baru tidak lagi mengirim email konfirmasi (akun dibuat lewat admin API dengan
+`email_confirm: true`).
+
 Project Supabase `piprmonhvpmlrijqfbho` aktif kembali: `/auth/v1/settings` menjawab 200
 (GoTrue v2.199.0) dan REST mengembalikan undangan `demo-undangan` berstatus `active`.
 Halaman produksi `https://vowed.web.id/demo-undangan/budi-santoso` menjawab 200.
 
 Nilai **Site URL** dan **Redirect URLs** belum diperiksa; keduanya hanya terbaca lewat
-dashboard atau Management API dengan token pemilik. Login, konfirmasi email, reset
-password, dan RSVP belum diuji end-to-end, jadi belum dinyatakan siap.
+dashboard atau Management API dengan token pemilik. Login, pendaftaran, reset password,
+dan RSVP belum diuji end-to-end, jadi belum dinyatakan siap.
 
 ## Deploy
 
@@ -82,14 +86,15 @@ dan diperbarui otomatis oleh Vercel. Jangan kembalikan apex ke host lama
 `143.20.199.50`.
 
 Setelah perubahan URL production, redeploy agar metadata dan tautan tamu
-menggunakan nilai `NEXT_PUBLIC_BASE_URL` terbaru. Uji halaman utama, login,
+menggunakan nilai `NEXT_PUBLIC_BASE_URL` terbaru. Uji halaman utama, pendaftaran, login,
 reset password, undangan, RSVP, serta pratinjau WhatsApp sebelum go-live.
 
 ## Checklist sebelum go-live
 
 - [ ] Ganti password akun demo `demo@undangan.local` atau hapus akun + undangan demo.
       **Ditunda selama development** (keputusan owner, 28 Okt 2026).
-- [ ] Daftarkan Site URL + Redirect URLs Vercel/custom domain di Supabase Auth.
+- [ ] Daftarkan Site URL + Redirect URLs Vercel/custom domain di Supabase Auth (tujuan
+      tautan reset password).
 - [x] Pasang `vowed.web.id`, atur `NEXT_PUBLIC_BASE_URL`, dan redeploy production.
 - [ ] Rotasi `SUPABASE_SERVICE_ROLE_KEY` (ditunda sampai project final), lalu perbarui
       env Vercel dan redeploy.

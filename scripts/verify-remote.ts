@@ -16,6 +16,8 @@
  * updated_at harus melompat ke waktu transaksi.
  */
 import "dotenv/config";
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { Client } from "pg";
 import type { QueryResultRow } from "pg";
@@ -305,7 +307,10 @@ async function checkStructure() {
           where finished_at is not null`,
       )
     : 0;
-  eq("6 migrasi tercatat sukses", applied, 6);
+  const expectedMigrations = readdirSync(path.join(process.cwd(), "prisma/migrations"), {
+    withFileTypes: true,
+  }).filter((entry) => entry.isDirectory()).length;
+  eq(`${expectedMigrations} migrasi tercatat sukses`, applied, expectedMigrations);
 }
 
 // ---------------------------------------------------------------- perilaku
