@@ -16,6 +16,7 @@
   --bp-light: rgba(248, 242, 231, 0.78);
   --bp-line-light: rgba(248, 242, 231, 0.22);
   --bp-shadow: 0 30px 70px -36px rgba(4, 18, 18, 0.68);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --font-display: var(--font-bodoni), Georgia, "Times New Roman", serif;
   --font-ui: var(--font-public), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-code: var(--font-plex), ui-monospace, "SFMono-Regular", Consolas, monospace;
@@ -123,9 +124,11 @@ body {
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
-.bp-button:hover {
-  border-color: var(--bp-ink);
-  background: var(--bp-ink);
+@media (hover: hover) and (pointer: fine) {
+  .bp-button:hover {
+    border-color: var(--bp-ink);
+    background: var(--bp-ink);
+  }
 }
 
 .bp-button--ghost {
@@ -134,9 +137,11 @@ body {
   color: var(--bp-ink);
 }
 
-.bp-button--ghost:hover {
-  border-color: var(--bp-ink);
-  background: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .bp-button--ghost:hover {
+    border-color: var(--bp-ink);
+    background: transparent;
+  }
 }
 
 .bp-button--light {
@@ -145,9 +150,11 @@ body {
   color: var(--bp-ink);
 }
 
-.bp-button--light:hover {
-  border-color: var(--bp-sage);
-  background: var(--bp-sage);
+@media (hover: hover) and (pointer: fine) {
+  .bp-button--light:hover {
+    border-color: var(--bp-sage);
+    background: var(--bp-sage);
+  }
 }
 
 .bp-button:disabled {

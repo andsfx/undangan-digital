@@ -11,6 +11,18 @@
   outline-color: var(--bp-sage);
 }
 
+.lp-page .bp-button {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.lp-page .bp-button:active {
+  transform: scale(0.97);
+}
+
 .lp-wrap {
   width: min(100% - clamp(2.5rem, 8vw, 8rem), 76rem);
   margin-inline: auto;
@@ -84,10 +96,13 @@
   text-decoration: none;
   text-transform: uppercase;
   white-space: nowrap;
+  transition: color 150ms ease;
 }
 
-.lp-nav a:hover {
-  color: var(--bp-paper);
+@media (hover: hover) and (pointer: fine) {
+  .lp-nav a:hover {
+    color: var(--bp-paper);
+  }
 }
 
 .lp-nav .lp-nav-cta {
@@ -95,12 +110,23 @@
   border-radius: 999px;
   color: var(--bp-paper);
   padding: 0.65rem 0.95rem;
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 
-.lp-nav .lp-nav-cta:hover {
-  border-color: var(--bp-sage);
-  background: var(--bp-paper);
-  color: var(--bp-ink);
+.lp-nav .lp-nav-cta:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lp-nav .lp-nav-cta:hover {
+    border-color: var(--bp-sage);
+    background: var(--bp-paper);
+    color: var(--bp-ink);
+  }
 }
 
 .lp-hero {
@@ -157,6 +183,13 @@
   text-decoration-color: var(--bp-sage);
   text-underline-offset: 0.45em;
   text-transform: uppercase;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lp-link:hover {
+    text-decoration-color: var(--bp-paper);
+  }
 }
 
 .lp-hero-note {
@@ -224,12 +257,18 @@
   padding: 0.45rem 0.7rem;
   text-transform: uppercase;
   white-space: nowrap;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
 }
 
-.lp-theme-pill:hover {
-  border-color: var(--bp-sage);
-  color: var(--bp-paper);
+@media (hover: hover) and (pointer: fine) {
+  .lp-theme-pill:hover {
+    border-color: var(--bp-sage);
+    color: var(--bp-paper);
+  }
 }
 
 .lp-theme-pill.is-active {
@@ -240,6 +279,10 @@
 
 .lp-theme-pill:focus-visible {
   outline-color: var(--bp-sage);
+}
+
+.lp-theme-pill:active {
+  transform: scale(0.97);
 }
 
 .lp-theme-swatch {
@@ -293,6 +336,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  transition: border-color 200ms ease, color 200ms ease;
 }
 
 .lp-route {
@@ -320,6 +364,7 @@
   font-style: italic;
   text-align: center;
   transform: translateY(0.3em);
+  transition: color 200ms ease;
 }
 
 .lp-route-mid span {
@@ -327,12 +372,14 @@
   z-index: 1;
   background: var(--lt-surface);
   padding-inline: 0.18rem;
+  transition: background-color 200ms ease;
 }
 
 .lp-passenger {
   margin-inline: 1.25rem;
   padding-block: 0.7rem;
   border-top: 1px solid var(--lt-border);
+  transition: border-color 200ms ease;
 }
 
 .lp-passenger strong {
@@ -349,6 +396,7 @@
   margin-inline: 1.25rem;
   padding-block: 0.8rem 1.1rem;
   border-top: 1px solid var(--lt-border);
+  transition: border-color 200ms ease;
 }
 
 .lp-fields strong {
@@ -361,6 +409,7 @@
 
 .lp-ticket .bp-label {
   color: var(--lt-muted);
+  transition: color 200ms ease;
 }
 
 .lp-stub {
@@ -369,6 +418,7 @@
   border-top: 1px dashed var(--lt-border);
   background: var(--lt-bg);
   text-align: center;
+  transition: background-color 200ms ease, border-color 200ms ease;
 }
 
 .lp-stub::before,
@@ -396,12 +446,19 @@
   border-color: var(--lt-fill);
   background: var(--lt-fill);
   color: var(--lt-on-fill);
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
 }
 
-.lp-stub .bp-button:hover {
-  border-color: var(--lt-text);
-  background: var(--lt-text);
-  color: var(--lt-bg);
+@media (hover: hover) and (pointer: fine) {
+  .lp-stub .bp-button:hover {
+    border-color: var(--lt-text);
+    background: var(--lt-text);
+    color: var(--lt-bg);
+  }
 }
 
 .lp-stub-note {
@@ -410,6 +467,7 @@
   font-family: var(--font-code);
   font-size: 0.75rem;
   letter-spacing: 0.04em;
+  transition: color 200ms ease;
 }
 
 /* --- Section dasar --- */
@@ -1131,10 +1189,13 @@
   align-items: center;
   justify-content: center;
   text-decoration: none;
+  transition: color 150ms ease;
 }
 
-.lp-footer a:hover {
-  color: var(--bp-paper);
+@media (hover: hover) and (pointer: fine) {
+  .lp-footer a:hover {
+    color: var(--bp-paper);
+  }
 }
 
 .lp-footer-contact a {
@@ -1226,10 +1287,12 @@
   color: var(--bp-paper);
 }
 
-.lp-legal-actions .bp-button:hover {
-  border-color: var(--bp-ink);
-  background: var(--bp-ink);
-  color: var(--bp-paper);
+@media (hover: hover) and (pointer: fine) {
+  .lp-legal-actions .bp-button:hover {
+    border-color: var(--bp-ink);
+    background: var(--bp-ink);
+    color: var(--bp-paper);
+  }
 }
 
 /* --- Responsif --- */
@@ -1354,8 +1417,24 @@
     scroll-behavior: auto;
   }
 
+  .lp-page .bp-button,
+  .lp-nav .lp-nav-cta,
+  .lp-theme-pill,
   .lp-ticket,
-  .lp-theme-pill {
+  .lp-ticket-head,
+  .lp-route-mid,
+  .lp-route-mid span,
+  .lp-passenger,
+  .lp-fields,
+  .lp-ticket .bp-label,
+  .lp-stub,
+  .lp-stub-note {
     transition: none;
+  }
+
+  .lp-page .bp-button:active,
+  .lp-nav .lp-nav-cta:active,
+  .lp-theme-pill:active {
+    transform: none;
   }
 }
