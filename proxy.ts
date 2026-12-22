@@ -18,6 +18,7 @@ const EXCLUDED_PREFIXES = [
   "/auth",
   "/api",
   "/_next",
+  "/privasi",
   "/opengraph-image",
   "/twitter-image",
 ];

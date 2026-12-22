@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 export const runtime = "nodejs";
-export const alt = "Undangan Digital — Satu tiket untuk satu tamu";
+export const alt = "Vowed — Satu tiket untuk satu tamu";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -43,7 +43,7 @@ export default async function OpengraphImage() {
               color: "#b9d3c6",
             }}
           >
-            UNDANGAN DIGITAL
+            VOWED · VOWED.WEB.ID
           </div>
 
           <div

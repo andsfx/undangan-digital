@@ -16,6 +16,7 @@ export const RESERVED_SLUGS: Record<string, true> = {
   demo: true,
   admin: true,
   undangan: true,
+  privasi: true,
   _next: true,
 };
 

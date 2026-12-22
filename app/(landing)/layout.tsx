@@ -13,9 +13,9 @@ function resolveBaseUrl(): URL {
   return new URL(configured);
 }
 
-const TITLE = "Undangan Digital — Undangan Pernikahan dengan RSVP per Acara";
+const TITLE = "Vowed - Undangan Pernikahan Digital Privat dengan RSVP per Acara";
 const DESCRIPTION =
-  "Satu tiket untuk satu tamu: undangan pernikahan digital privat dengan RSVP akad & resepsi, ucapan termoderasi, daftar tamu CSV, dan kirim WhatsApp.";
+  "Satu tiket untuk satu tamu. Undangan pernikahan digital privat dengan nama tamu personal, RSVP akad & resepsi, amplop digital QRIS, dan kirim WhatsApp satu klik.";
 
 export const metadata: Metadata = {
   metadataBase: resolveBaseUrl(),
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     title: TITLE,
     description: DESCRIPTION,
     url: "/",
-    siteName: "Undangan Digital",
+    siteName: "Vowed",
     type: "website",
     locale: "id_ID",
   },
