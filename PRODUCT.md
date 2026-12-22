@@ -12,6 +12,8 @@ web
 
 **Secondary:** a committee member with the viewer role, who needs the guest and RSVP picture without changing content.
 
+**Platform operator:** a global superadmin listed in `platform_admins` who manages every invitation (status, soft-delete/restore) and appoints or revokes other superadmins from `/dashboard/admin`, without being a member of those invitations.
+
 **Guests:** invited visitors who open one personal link, read the invitation, and answer RSVP without creating an account.
 
 ## Product Purpose
@@ -48,7 +50,7 @@ Privacy and a personal link per guest are defaults, not premium features. Guests
 - Upload caps are 4 MB per file because Vercel Functions reject larger request bodies before actions run.
 - The vendor directory contains 581 seeded rows (543 Weddingku + 38 Instagram) and is dashboard-only.
 - Explicitly out of scope: QR check-in, guest book, table seating, welcome screen, photobooth, payments, multilingual invitations, AI-written wishes, public vendor directory, automated WhatsApp blast.
-- The database schema is fixed at 14 tables; new tables or columns require an explicit product decision.
+- The database schema is fixed at 16 tables (including `invitation_invites` and `platform_admins`); new tables or columns require an explicit product decision.
 
 ## Brand Commitments
 

@@ -50,7 +50,7 @@ Batasan Fase 2:
 
 | Item | Status |
 | --- | --- |
-| Auth + guard | selesai: `/login`, `/register`, `/reset-password`, callback `/auth/callback`; guard `requireUser` / `requireMembership` / `requireRole` |
+| Auth + guard | selesai: `/login`, `/register`, `/reset-password`, callback `/auth/callback`; guard `requireUser` / `requireMembership` / `requireRole` / `requireSuperadmin` |
 | Editor + publish | selesai: `updateInvitation` (nama, orang tua, kutipan, slug, sampul), `publishInvitation` + `unpublishInvitation` (owner), guard perubahan belum disimpan |
 | Ringkasan pemilik | selesai: jumlah tamu, tamu sudah RSVP, ucapan pending, langkah berikutnya, acara aktif |
 | Acara | selesai: `upsertEvent` / `deleteEvent`; input `datetime-local` WIB dikonversi ke UTC |
@@ -79,6 +79,7 @@ Route dashboard:
 | `/auth/callback` | penukaran tautan email/recovery menjadi sesi |
 | `/dashboard` | daftar undangan yang bisa dikelola user |
 | `/dashboard/vendors` | database vendor internal: katalog bawaan read-only, vendor buatan user privat |
+| `/dashboard/admin` | panel superadmin platform: statistik global, kelola semua undangan, angkat/cabut superadmin (404 untuk non-superadmin) |
 | `/dashboard/{invitationId}` | ringkasan undangan dan statistik kunjungan harian WIB |
 | `/dashboard/{invitationId}/edit` | editor mempelai, kutipan, slug, sampul, publish |
 | `/dashboard/{invitationId}/events` | acara |
@@ -116,6 +117,15 @@ Aturan yang berlaku di Fase 4:
   Redis REST (`UPSTASH_REDIS_REST_URL`/`TOKEN`) agar hitungan konsisten lintas instance
   serverless; tanpa kredensial itu ia jatuh ke `Map` in-memory per proses yang hanya
   cukup untuk satu instance.
+- **Superadmin platform terpisah dari peran undangan.** Peran global dicatat di tabel
+  `platform_admins` (bukan kolom `profiles`); hanya service role yang membacanya dan
+  user terautentikasi tidak punya akses tabel sama sekali. Guard
+  `isCurrentUserSuperadmin` di-cache per request; saat aktif, superadmin mendapat akses
+  owner ke undangan mana pun dan menu **Admin** di header. Non-superadmin yang membuka
+  `/dashboard/admin` mendapat 404. Superadmin pertama diangkat lewat
+  `npx tsx scripts/grant-superadmin.ts email@contoh.com` (`--revoke` untuk mencabut);
+  dari halaman Admin, superadmin bisa mengangkat/mencabut pengguna lain tetapi tidak
+  akun sendiri.
 - **Pembuatan undangan tersedia di dashboard.** Form "Buat undangan" di `/dashboard`
   membuat draf baru; slug boleh dikosongkan (dibuat otomatis dari nama) dan trigger
   `handle_new_invitation` membuat membership owner + `invitation_settings`. Id dibuat di
@@ -173,6 +183,7 @@ Batasan Fase 5:
 | Tim undangan | selesai: undangan bergabung per email (tabel `invitation_invites`, 14 hari), halaman tim khusus owner, penerimaan di `/dashboard/invite/{token}` |
 | Template WhatsApp | selesai: preset pesan per kategori tamu tersimpan di `invitation_settings.whatsapp_templates` |
 | Duplikasi & arsip | selesai: duplikasi atomik lewat RPC `duplicate_invitation` (objek Storage disalin), arsip/pulihkan khusus owner, trigger `guard_invitation_lifecycle` |
+| Superadmin platform | selesai: tabel `platform_admins` (RLS deny total), helper `is_superadmin()` memperluas policy baca, halaman `/dashboard/admin`, skrip `scripts/grant-superadmin.ts` |
 | Keamanan | selesai: header CSP/HSTS, rate limiter terdistribusi (Upstash bila diisi) untuk auth dan API publik, isolasi vendor via RLS, `npm test` + CI GitHub Actions |
 | Next.js 16 | selesai: `middleware.ts` → `proxy.ts`, Turbopack default, `eslint-config-next` 16 |
 
@@ -245,6 +256,7 @@ app/                     # Next.js App Router (halaman undangan + dashboard)
 app/(public)/            # halaman undangan publik + opengraph-image
 app/(auth)/              # login, register, reset password
 app/dashboard/           # dashboard: ringkasan, editor, acara, tamu, tema, galeri, hadiah, RSVP, ucapan, vendor
+app/dashboard/admin/     # panel superadmin platform (hanya role global platform_admins)
 app/api/track/           # pencatatan kunjungan (service role + rate limiter terdistribusi)
 components/invitation/   # cover, section, theme, countdown, peta lazy
 components/dashboard/    # field/alert form bersama
@@ -252,7 +264,7 @@ lib/dashboard/           # server action, guard role, slug, util tamu/RSVP/vendo
 lib/auth/                # server action auth + validasi path redirect
 lib/invitation/          # loader (admin client), tipe/zod, format tanggal
 lib/vendors/seed-sql.ts  # parser CSV + builder upsert (dipakai seed & verifikasi)
-prisma/schema.prisma     # 15 model, mirror Skema Database
+prisma/schema.prisma     # 16 model, mirror Skema Database
 prisma/migrations/       # SQL sumber kebenaran DDL + RLS + storage
 prisma/seed.ts           # seed vendor via pg (DIRECT_URL)
 prisma/data/             # vendors_seed.csv (581 baris)
@@ -261,6 +273,7 @@ scripts/verify-schema.ts # harness RLS lokal (Postgres WASM, tanpa Supabase)
 scripts/verify-remote.ts # harness RLS ke Supabase, semua uji dalam transaksi rollback
 scripts/db-probe.ts      # preflight env + hak role DB sebelum migrate
 scripts/env-status.ts    # status env tanpa mencetak nilai secret
+scripts/grant-superadmin.ts # angkat/cabut superadmin lewat DIRECT_URL (service role)
 ```
 
 ## Keputusan implementasi
@@ -285,6 +298,8 @@ scripts/env-status.ts    # status env tanpa mencetak nilai secret
 
 - `service_role` hanya di server, tidak pernah di komponen client.
 - RLS wajib; `rsvp`/`wishes`/`invitation_views` deny untuk semua klien.
+- `platform_admins` deny total untuk klien (tanpa policy + privilege dicabut); hanya
+  service role dan skrip SQL yang boleh membaca/menulis peran superadmin.
 - Halaman undangan `noindex`.
 - Musik mulai saat klik "Buka Undangan", bukan autoplay.
 - Batch WA satu klik per tamu; tidak ada blast otomatis.

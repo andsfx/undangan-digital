@@ -49,9 +49,10 @@ perubahan dan penyimpanan template WhatsApp dinonaktifkan bagi peran hanya lihat
 Server tetap memeriksa peran setiap kali perubahan dikirim.
 
 **Superadmin platform.** Selain peran per undangan, ada peran global superadmin
-yang tercatat di tabel `platform_admins` (bukan kolom di `profiles`, dan RLS-nya
-menolak semua akses user biasa). Superadmin melihat menu **Admin** di header
-dashboard, membuka `/dashboard/admin`, lalu bisa:
+yang tercatat di tabel `platform_admins` (bukan kolom di `profiles`; tabel ini
+tanpa policy RLS dan privilege-nya dicabut dari user biasa, sehingga hanya service
+role yang bisa membacanya). Superadmin melihat menu **Admin** di header dashboard,
+membuka `/dashboard/admin`, lalu bisa:
 
 - melihat dan mengelola semua undangan (aktifkan, jadikan draf, arsipkan,
   pulihkan, hapus/pulihkan dari daftar hapus) tanpa menjadi anggota;
@@ -70,6 +71,15 @@ npx tsx scripts/grant-superadmin.ts email@contoh.com --revoke
 Login tetap sama seperti pengguna biasa di `/login`; tidak ada halaman login
 terpisah. Setelah login, superadmin diarahkan ke dashboard dan dapat memilih
 menu **Admin**.
+
+Batasan akses superadmin:
+- Non-superadmin yang membuka `/dashboard/admin` mendapat halaman 404, bukan 403.
+- Superadmin mendapat akses setara `owner` ke undangan mana pun yang datanya masih ada,
+  tanpa perlu baris di `invitation_members`.
+- Superadmin tidak dapat mencabut perannya sendiri dari halaman Admin. Untuk
+  mengembalikan akun menjadi pengguna biasa, pakai skrip `--revoke` di atas.
+- Status superadmin dibaca lewat service role dan di-cache per request; error query
+  tidak pernah menaikkan hak akses.
 
 ## 3. Membuat undangan dan ringkasan
 

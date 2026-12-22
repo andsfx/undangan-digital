@@ -68,6 +68,26 @@ Nilai **Site URL** dan **Redirect URLs** belum diperiksa; keduanya hanya terbaca
 dashboard atau Management API dengan token pemilik. Login, pendaftaran, reset password,
 dan RSVP belum diuji end-to-end, jadi belum dinyatakan siap.
 
+## Superadmin platform
+
+Peran superadmin global tersimpan di tabel `platform_admins` (migrasi
+`20261224000000_platform_admins`, sudah applied di Supabase production). Tabel ini
+tanpa policy RLS dan privilege-nya dicabut dari `anon`/`authenticated`; hanya service
+role dan skrip SQL yang boleh mengaksesnya.
+
+Mengangkat superadmin pertama setelah akunnya terdaftar lewat `/register`:
+
+```bash
+npx tsx scripts/grant-superadmin.ts email@contoh.com
+npx tsx scripts/grant-superadmin.ts email@contoh.com --revoke
+```
+
+Skrip memakai `DIRECT_URL` dari `.env` lokal (tidak mencetak password). Setelah itu
+login biasa di `/login`; menu **Admin** muncul di header dan membuka
+`/dashboard/admin`. Verifikasi skema remote dengan `npm run db:verify:remote`; bila
+PostgREST belum melihat tabel baru (menu Admin tidak muncul / REST membalas
+`PGRST205`), jalankan `notify pgrst, 'reload schema';` lewat SQL editor Supabase.
+
 ## Deploy
 
 ```bash
@@ -115,6 +135,9 @@ reset password, undangan, RSVP, serta pratinjau WhatsApp sebelum go-live.
       rahasia selama pendaftaran tidak memverifikasi email (lihat bagian Supabase Auth).
 - [ ] Kirim satu tautan ke WhatsApp dan cek preview OG di perangkat nyata.
 - [ ] Uji unggah sampul/galeri dengan foto ponsel (ingat batas 4 MB).
+- [ ] Angkat minimal satu superadmin lewat `npx tsx scripts/grant-superadmin.ts
+      email@contoh.com`, lalu pastikan menu Admin muncul dan `/dashboard/admin` bisa
+      dibuka; akun biasa tetap mendapat 404.
 
 ## Catatan keamanan
 
