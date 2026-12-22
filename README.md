@@ -12,10 +12,10 @@ Acuan dokumen ada di vault Obsidian `Projects/Undangan Digital/`. Kalau ada konf
 | Item | Status |
 | --- | --- |
 | Scaffold Next.js + TS + Tailwind (upgrade ke Next.js 16, Des 2026) | selesai, `npm run build` lulus |
-| `prisma/schema.prisma` 15 model | selesai, `prisma validate` lulus |
-| SQL enum/index/RLS/trigger/storage | selesai, 15 tabel, 13 enum, RLS 15/15 |
+| `prisma/schema.prisma` 16 model | selesai, `prisma validate` lulus |
+| SQL enum/index/RLS/trigger/storage | selesai, 16 tabel, 13 enum, RLS 16/16 |
 | Seed vendor 581 baris | selesai, idempoten, 0 duplikat |
-| Migrasi ke project Supabase | **selesai**, 9/9 migrasi applied |
+| Migrasi ke project Supabase | **selesai**, 12/12 migrasi applied |
 | Harness verifikasi lokal | lulus setelah memuat semua migrasi |
 | Harness verifikasi remote (Supabase) | lulus setelah memuat semua migrasi |
 
