@@ -137,6 +137,20 @@
   padding-block: clamp(3rem, 7vh, 6rem) clamp(3.5rem, 8vh, 6.5rem);
 }
 
+/* Hero sudah tersembunyi sejak HTML pertama, sebelum hidrasi memasang GSAP. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-title,
+  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-lede,
+  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-actions,
+  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-hero-note,
+  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-facts > div,
+  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-theme-switcher,
+  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-ticket {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 .lp-title {
   max-width: 10ch;
   margin: 0;
