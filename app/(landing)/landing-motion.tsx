@@ -37,6 +37,12 @@ export function LandingMotion() {
       ) => {
         if (!container) return;
 
+        // Section yang sudah terlihat saat hidrasi (misalnya karena scroll
+        // dipulihkan browser) dibiarkan apa adanya agar tidak berkedip.
+        if (container.getBoundingClientRect().top <= window.innerHeight) {
+          return;
+        }
+
         const timeline = gsap.timeline({
           defaults: {
             ease: "power3.out",
