@@ -52,6 +52,7 @@ export const GUEST_FILTERS = [
   { value: "terkirim", label: "Terkirim" },
   { value: "dibuka", label: "Dibuka" },
   { value: "belum_rsvp", label: "Belum RSVP" },
+  { value: "opened_no_rsvp", label: "Sudah buka, belum RSVP" },
 ];
 
 export type GuestFilterValue =
@@ -59,10 +60,30 @@ export type GuestFilterValue =
   | "belum_dikirim"
   | "terkirim"
   | "dibuka"
-  | "belum_rsvp";
+  | "belum_rsvp"
+  | "opened_no_rsvp";
 
 export function isGuestFilter(value: string | undefined): value is GuestFilterValue {
   return GUEST_FILTERS.some((filter) => filter.value === value);
+}
+
+export interface GuestFilterSubject {
+  delivery: string;
+  first_opened_at: string | null;
+  hasRsvp: boolean;
+}
+
+/** Filter daftar tamu berbasis data yang sudah dimuat (tanpa query kedua). */
+export function matchesGuestFilter(
+  guest: GuestFilterSubject,
+  filter: GuestFilterValue,
+): boolean {
+  if (filter === "belum_dikirim") return guest.delivery === "belum_dikirim";
+  if (filter === "terkirim") return guest.delivery === "terkirim";
+  if (filter === "dibuka") return guest.first_opened_at !== null;
+  if (filter === "belum_rsvp") return !guest.hasRsvp;
+  if (filter === "opened_no_rsvp") return guest.first_opened_at !== null && !guest.hasRsvp;
+  return true;
 }
 
 /**

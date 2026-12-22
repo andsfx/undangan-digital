@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { deleteMedia, moveMedia, updateMedia, uploadMedia } from "@/lib/dashboard/actions/media";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
+import { compressImageFile, PHOTO_UPLOAD_OPTIONS } from "@/lib/client/image-compress";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS, TextField } from "@/components/dashboard/form-ui";
 
@@ -28,44 +29,17 @@ const KIND_LABELS: Record<string, string> = {
   cover: "Sampul",
 };
 
-// Hanya jenis yang dirender section publik: galeri dan cerita. Sampul dikelola
-// lewat panel Foto sampul, bukan baris `media`.
+// Hanya jenis yang dirender section publik: galeri, mempelai, dan cerita.
+// Sampul dikelola lewat panel Foto sampul, bukan baris `media`.
 const KIND_OPTIONS = ["gallery", "couple", "story"];
+const MAX_UPLOAD_BATCH = 10;
 
-/**
- * Dimensi asli foto dikirim sebagai hidden field supaya `next/image` di halaman
- * undangan tidak perlu menebak rasio. Gagal membaca dimensi bukan alasan
- * membatalkan unggahan: field dibiarkan kosong dan server menyimpan null.
- */
-async function readImageSize(file: File): Promise<{ width: number; height: number } | null> {
-  if (typeof createImageBitmap === "function") {
-    try {
-      const bitmap = await createImageBitmap(file);
-      const size = { width: bitmap.width, height: bitmap.height };
-      bitmap.close();
-      if (size.width > 0 && size.height > 0) return size;
-    } catch {
-      // Fallback ke elemen Image di bawah (mis. format tidak didukung decoder).
-    }
-  }
+type UploadStatus = "antri" | "kompres" | "unggah" | "selesai" | "gagal";
 
-  const { promise, resolve } = Promise.withResolvers<{ width: number; height: number } | null>();
-  const objectUrl = URL.createObjectURL(file);
-  const image = new Image();
-  image.onload = () => {
-    resolve(
-      image.naturalWidth > 0 && image.naturalHeight > 0
-        ? { width: image.naturalWidth, height: image.naturalHeight }
-        : null,
-    );
-    URL.revokeObjectURL(objectUrl);
-  };
-  image.onerror = () => {
-    resolve(null);
-    URL.revokeObjectURL(objectUrl);
-  };
-  image.src = objectUrl;
-  return promise;
+interface UploadProgressRow {
+  name: string;
+  status: UploadStatus;
+  detail?: string;
 }
 
 export function MediaManager({
@@ -78,13 +52,9 @@ export function MediaManager({
   const router = useRouter();
   const [editing, setEditing] = useState<MediaRecord | "new" | null>(null);
   const [notice, setNotice] = useState<ActionState | null>(null);
-  const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
-  const [readingFile, setReadingFile] = useState(false);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgressRow[]>([]);
 
-  const [uploadState, uploadAction, uploading] = useActionState(
-    uploadMedia,
-    INITIAL_ACTION_STATE,
-  );
   const [updateState, updateAction, updating] = useActionState(
     updateMedia,
     INITIAL_ACTION_STATE,
@@ -94,16 +64,6 @@ export function MediaManager({
     INITIAL_ACTION_STATE,
   );
   const [moveState, moveAction, moving] = useActionState(moveMedia, INITIAL_ACTION_STATE);
-
-  useEffect(() => {
-    if (!uploadState.message) return;
-    setNotice(uploadState);
-    if (uploadState.ok) {
-      setEditing(null);
-      setDimensions(null);
-      router.refresh();
-    }
-  }, [uploadState, router]);
 
   useEffect(() => {
     if (!updateState.message) return;
@@ -128,20 +88,115 @@ export function MediaManager({
 
   const current = editing === "new" ? null : editing;
 
+  async function handleUpload(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (uploadBusy) return;
+
+    const form = event.currentTarget;
+    const fileInput = form.elements.namedItem("file");
+    if (!(fileInput instanceof HTMLInputElement)) return;
+
+    const files = Array.from(fileInput.files ?? []);
+    if (files.length === 0) {
+      setNotice({ ok: false, message: "Pilih foto terlebih dahulu." });
+      return;
+    }
+    if (files.length > MAX_UPLOAD_BATCH) {
+      setNotice({ ok: false, message: `Maksimal ${MAX_UPLOAD_BATCH} foto per unggahan.` });
+      return;
+    }
+
+    const formData = new FormData(form);
+    const kind = String(formData.get("kind") ?? "gallery");
+    const caption = String(formData.get("caption") ?? "");
+    const baseOrderRaw = Number(String(formData.get("sort_order") ?? "0"));
+    const baseOrder = Number.isFinite(baseOrderRaw) ? Math.max(0, Math.round(baseOrderRaw)) : 0;
+
+    setNotice(null);
+    setUploadBusy(true);
+    setUploadProgress(files.map((file) => ({ name: file.name, status: "antri" })));
+
+    let success = 0;
+    let failed = 0;
+    let lastError = "";
+
+    for (let index = 0; index < files.length; index += 1) {
+      const file = files[index];
+      const mark = (status: UploadStatus, detail?: string) => {
+        setUploadProgress((rows) =>
+          rows.map((row, rowIndex) =>
+            rowIndex === index ? { name: file.name, status, detail } : row,
+          ),
+        );
+      };
+
+      mark("kompres");
+      try {
+        const prepared = await compressImageFile(file, PHOTO_UPLOAD_OPTIONS);
+        mark("unggah");
+
+        const fd = new FormData();
+        fd.set("invitationId", invitationId);
+        fd.set("kind", kind);
+        fd.set("caption", caption);
+        fd.set("width", String(prepared.width));
+        fd.set("height", String(prepared.height));
+        fd.set("sort_order", String(Math.min(9999, baseOrder + index)));
+        fd.set("file", prepared.file, prepared.file.name);
+
+        const result = await uploadMedia(INITIAL_ACTION_STATE, fd);
+        if (result.ok) {
+          success += 1;
+          mark("selesai");
+        } else {
+          failed += 1;
+          lastError = result.message ?? "Gagal mengunggah foto.";
+          mark("gagal", lastError);
+        }
+      } catch (error) {
+        failed += 1;
+        lastError = error instanceof Error ? error.message : "Gagal mengompres foto.";
+        mark("gagal", lastError);
+      }
+    }
+
+    setUploadBusy(false);
+    if (failed === 0) {
+      setNotice({ ok: true, message: `${success} foto ditambahkan ke galeri.` });
+      setEditing(null);
+      setUploadProgress([]);
+      router.refresh();
+      return;
+    }
+
+    setNotice({
+      ok: success > 0,
+      message:
+        success > 0
+          ? `${success} foto berhasil, ${failed} gagal. ${lastError}`.trim()
+          : lastError,
+    });
+    if (success > 0) router.refresh();
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Galeri</h1>
-          <p className="mt-1 text-sm text-neutral-600">
-            Foto JPG, PNG, atau WebP, maksimal 4 MB per foto. Gunakan Naik/Turun untuk mengatur urutan.
+          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
+            Galeri
+          </h1>
+          <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
+            Foto JPG, PNG, atau WebP hingga 20 MB. Browser mengompres otomatis ke webp/jpeg
+            maksimal 1600 px dan di bawah 1 MB sebelum unggah. Maksimal {MAX_UPLOAD_BATCH} foto
+            per batch.
           </p>
         </div>
         <button
           type="button"
           onClick={() => {
             setNotice(null);
-            setDimensions(null);
+            setUploadProgress([]);
             setEditing("new");
           }}
           className="bp-button"
@@ -153,57 +208,45 @@ export function MediaManager({
       {notice ? <FormAlert state={notice} /> : null}
 
       {editing === "new" ? (
-        <form
-          action={uploadAction}
-          className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
-        >
+        <form onSubmit={handleUpload} className="bp-panel p-6">
           <input type="hidden" name="invitationId" value={invitationId} />
-          <input type="hidden" name="width" value={dimensions?.width ?? ""} />
-          <input type="hidden" name="height" value={dimensions?.height ?? ""} />
 
-          <h2 className="text-lg font-semibold tracking-tight">Unggah foto</h2>
+          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+            Unggah foto
+          </h2>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label htmlFor="media_file" className="block text-sm font-medium text-neutral-800">
-                Berkas foto
+              <label htmlFor="media_file" className="bp-label block">
+                Berkas foto (bisa pilih beberapa)
               </label>
               <input
                 id="media_file"
                 name="file"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
+                multiple
                 required
-                onChange={async (event) => {
-                  const file = event.currentTarget.files?.[0];
-                  setDimensions(null);
-                  if (!file) return;
-                  setReadingFile(true);
-                  const size = await readImageSize(file);
-                  setDimensions(size);
-                  setReadingFile(false);
-                }}
-                className="mt-1 block w-full text-sm text-neutral-700"
+                disabled={uploadBusy}
+                className="bp-field mt-1"
               />
-              <p className="mt-1 text-xs text-neutral-500">
-                JPG, PNG, atau WebP. Maksimal 4 MB.
-                {readingFile ? " Membaca dimensi…" : null}
-                {!readingFile && dimensions
-                  ? ` Dimensi terdeteksi ${dimensions.width} × ${dimensions.height} px.`
-                  : null}
+              <p className="mt-1 text-xs text-[var(--bp-muted)]">
+                JPG, PNG, atau WebP. Pilih hingga {MAX_UPLOAD_BATCH} foto sekaligus; tiap foto
+                dikompres di perangkat lalu diunggah satu per satu.
               </p>
-              <FieldError id="file" message={uploadState.fieldErrors?.file} />
+              <FieldError id="file" message={updateState.fieldErrors?.file} />
             </div>
 
             <div>
-              <label htmlFor="upload_kind" className="block text-sm font-medium text-neutral-800">
+              <label htmlFor="upload_kind" className="bp-label block">
                 Penempatan foto
               </label>
               <select
                 id="upload_kind"
                 name="kind"
                 defaultValue="gallery"
-                className={INPUT_CLASS}
+                disabled={uploadBusy}
+                className={`${INPUT_CLASS} mt-1`}
               >
                 {KIND_OPTIONS.map((option) => (
                   <option key={option} value={option}>
@@ -211,38 +254,73 @@ export function MediaManager({
                   </option>
                 ))}
               </select>
-              <FieldError id="kind" message={uploadState.fieldErrors?.kind} />
+              <p className="mt-1 text-xs text-[var(--bp-muted)]">
+                <strong>Galeri</strong> tampil di section galeri. <strong>Mempelai</strong>{" "}
+                mengisi kartu mempelai: foto pertama untuk mempelai pria, foto kedua untuk
+                mempelai wanita (bila hanya satu, kartu wanita tanpa foto).{" "}
+                <strong>Cerita</strong> tampil di section cerita.
+              </p>
+              <FieldError id="kind" message={updateState.fieldErrors?.kind} />
             </div>
 
             <TextField
               id="caption"
               label="Caption (opsional)"
               defaultValue=""
-              error={uploadState.fieldErrors?.caption}
+              error={updateState.fieldErrors?.caption}
               hint="Maksimal 200 karakter."
             />
             <TextField
               id="sort_order"
-              label="Urutan"
+              label="Urutan awal"
               type="number"
               defaultValue="0"
-              error={uploadState.fieldErrors?.sort_order}
-              hint="0–9999."
+              error={updateState.fieldErrors?.sort_order}
+              hint="0–9999. Foto berikutnya dalam batch memakai urutan +1."
             />
           </div>
 
+          {uploadProgress.length > 0 ? (
+            <ul aria-live="polite" className="mt-4 space-y-1 text-sm">
+              {uploadProgress.map((row, index) => (
+                <li key={`${row.name}-${index}`} className="flex flex-wrap justify-between gap-2 border-t border-[var(--bp-line)] py-1.5">
+                  <span className="min-w-0 truncate text-[var(--bp-ink)]">{row.name}</span>
+                  <span
+                    className={
+                      row.status === "gagal"
+                        ? "text-red-700"
+                        : row.status === "selesai"
+                          ? "text-[var(--bp-teal)]"
+                          : "text-[var(--bp-muted)]"
+                    }
+                  >
+                    {row.status === "antri"
+                      ? "Menunggu"
+                      : row.status === "kompres"
+                        ? "Mengompres…"
+                        : row.status === "unggah"
+                          ? "Mengunggah…"
+                          : row.status === "selesai"
+                            ? "Selesai"
+                            : `Gagal${row.detail ? ` — ${row.detail}` : ""}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
           <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="submit"
-              disabled={uploading}
-              className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {uploading ? "Mengunggah…" : "Unggah foto"}
+            <button type="submit" disabled={uploadBusy} className="bp-button">
+              {uploadBusy ? "Mengunggah…" : "Unggah foto"}
             </button>
             <button
               type="button"
-              onClick={() => setEditing(null)}
-              className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-800 transition hover:border-neutral-500"
+              disabled={uploadBusy}
+              onClick={() => {
+                setEditing(null);
+                setUploadProgress([]);
+              }}
+              className="bp-button bp-button--ghost"
             >
               Batal
             </button>
@@ -251,26 +329,24 @@ export function MediaManager({
       ) : null}
 
       {current ? (
-        <form
-          key={current.id}
-          action={updateAction}
-          className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
-        >
+        <form key={current.id} action={updateAction} className="bp-panel p-6">
           <input type="hidden" name="invitationId" value={invitationId} />
           <input type="hidden" name="media_id" value={current.id} />
 
-          <h2 className="text-lg font-semibold tracking-tight">Ubah foto</h2>
+          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+            Ubah foto
+          </h2>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="media_kind" className="block text-sm font-medium text-neutral-800">
-                Jenis
+              <label htmlFor="media_kind" className="bp-label block">
+                Penempatan foto
               </label>
               <select
                 id="media_kind"
                 name="kind"
                 defaultValue={current.kind}
-                className={INPUT_CLASS}
+                className={`${INPUT_CLASS} mt-1`}
               >
                 {KIND_OPTIONS.map((kind) => (
                   <option key={kind} value={kind}>
@@ -278,8 +354,9 @@ export function MediaManager({
                   </option>
                 ))}
               </select>
-              <p className="mt-1 text-xs text-neutral-500">
-                Hanya jenis Galeri yang tampil di section galeri undangan.
+              <p className="mt-1 text-xs text-[var(--bp-muted)]">
+                Galeri untuk section galeri, Mempelai untuk kartu kedua mempelai, Cerita untuk
+                section cerita.
               </p>
               <FieldError id="kind" message={updateState.fieldErrors?.kind} />
             </div>
@@ -303,17 +380,13 @@ export function MediaManager({
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="submit"
-              disabled={updating}
-              className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            <button type="submit" disabled={updating} className="bp-button">
               {updating ? "Menyimpan…" : "Simpan perubahan"}
             </button>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-800 transition hover:border-neutral-500"
+              className="bp-button bp-button--ghost"
             >
               Batal
             </button>
@@ -322,16 +395,13 @@ export function MediaManager({
       ) : null}
 
       {items.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-neutral-300 px-4 py-10 text-center text-sm text-neutral-500">
+        <p className="bp-panel px-4 py-10 text-center text-sm text-[var(--bp-muted)]">
           Belum ada foto galeri.
         </p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
-            <li
-              key={item.id}
-              className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
-            >
+            <li key={item.id} className="bp-panel overflow-hidden">
               {item.url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -340,16 +410,16 @@ export function MediaManager({
                   className="h-44 w-full object-cover"
                 />
               ) : (
-                <div className="flex h-44 w-full items-center justify-center bg-neutral-100 text-xs text-neutral-500">
+                <div className="flex h-44 w-full items-center justify-center bg-[var(--bp-stub)] text-xs text-[var(--bp-muted)]">
                   Berkas tidak tersedia
                 </div>
               )}
               <div className="space-y-3 p-4">
                 <div>
-                  <p className="text-sm font-medium text-neutral-900">
+                  <p className="text-sm font-medium text-[var(--bp-ink)]">
                     {item.caption ?? "Tanpa caption"}
                   </p>
-                  <p className="mt-1 text-xs text-neutral-500">
+                  <p className="mt-1 text-xs text-[var(--bp-muted)]">
                     Urutan {item.sort_order} · {KIND_LABELS[item.kind] ?? item.kind}
                     {item.width && item.height ? ` · ${item.width}×${item.height}` : ""}
                   </p>
@@ -362,7 +432,7 @@ export function MediaManager({
                     <button
                       type="submit"
                       disabled={moving}
-                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 disabled:opacity-60"
+                      className="bp-button bp-button--ghost min-h-11 px-3"
                     >
                       Naik
                     </button>
@@ -374,7 +444,7 @@ export function MediaManager({
                     <button
                       type="submit"
                       disabled={moving}
-                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 disabled:opacity-60"
+                      className="bp-button bp-button--ghost min-h-11 px-3"
                     >
                       Turun
                     </button>
@@ -385,7 +455,7 @@ export function MediaManager({
                       setNotice(null);
                       setEditing(item);
                     }}
-                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-800 transition hover:border-neutral-500"
+                    className="bp-button bp-button--ghost min-h-11 px-3"
                   >
                     Ubah
                   </button>
@@ -396,7 +466,7 @@ export function MediaManager({
                       title="Hapus foto?"
                       message="Foto dihapus dari galeri undangan. Tindakan ini tidak bisa dibatalkan."
                       disabled={deleting}
-                      className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 transition hover:border-red-400 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="bp-button bp-button--ghost min-h-11 border-red-300 px-3 text-red-700"
                     >
                       {deleting ? "Menghapus…" : "Hapus"}
                     </ConfirmSubmit>

@@ -66,8 +66,10 @@ export function EventsManager({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Acara</h1>
-          <p className="mt-1 text-sm text-neutral-600">
+          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
+            Acara
+          </h1>
+          <p className="mt-1 text-sm text-[var(--bp-muted)]">
             Waktu diisi dalam WIB (Asia/Jakarta), disimpan sebagai UTC.
           </p>
         </div>
@@ -86,28 +88,24 @@ export function EventsManager({
       {notice ? <FormAlert state={notice} /> : null}
 
       {editing !== null ? (
-        <form
-          key={formKey}
-          action={upsertAction}
-          className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
-        >
+        <form key={formKey} action={upsertAction} className="bp-panel p-6">
           <input type="hidden" name="invitationId" value={invitationId} />
           <input type="hidden" name="event_id" value={current?.id ?? ""} />
 
-          <h2 className="text-lg font-semibold tracking-tight">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
             {current ? "Ubah acara" : "Tambah acara"}
           </h2>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="kind" className="block text-sm font-medium text-neutral-800">
+              <label htmlFor="kind" className="bp-label block">
                 Jenis acara
               </label>
               <select
                 id="kind"
                 name="kind"
                 defaultValue={current?.kind ?? "resepsi"}
-                className={INPUT_CLASS}
+                className={`${INPUT_CLASS} mt-1`}
                 aria-invalid={upsertState.fieldErrors?.kind ? true : undefined}
                 aria-describedby={upsertState.fieldErrors?.kind ? "kind-error" : undefined}
               >
@@ -199,28 +197,24 @@ export function EventsManager({
             />
           </div>
 
-          <label className="mt-4 flex items-center gap-2 text-sm text-neutral-800">
+          <label className="mt-4 flex min-h-11 items-center gap-2 text-sm text-[var(--bp-ink)]">
             <input
               type="checkbox"
               name="is_active"
               defaultChecked={current ? current.is_active : true}
-              className="h-4 w-4 rounded border-neutral-300"
+              className="h-4 w-4 rounded border-[var(--bp-line-strong)]"
             />
             Tampilkan acara ini di halaman undangan
           </label>
 
-          <div className="mt-5 flex items-center gap-3">
-            <button
-              type="submit"
-              disabled={upsertPending}
-              className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button type="submit" disabled={upsertPending} className="bp-button">
               {upsertPending ? "Menyimpan…" : "Simpan acara"}
             </button>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+              className="bp-button bp-button--ghost"
             >
               Batal
             </button>
@@ -229,17 +223,13 @@ export function EventsManager({
       ) : null}
 
       {events.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
-          Belum ada acara. Tambahkan akad atau resepsi agar undangan bisa
-          dipublikasikan.
+        <p className="bp-panel border-dashed p-6 text-sm text-[var(--bp-muted)]">
+          Belum ada acara. Tambahkan akad atau resepsi agar undangan bisa dipublikasikan.
         </p>
       ) : (
         <ul className="space-y-3">
           {events.map((event) => (
-            <li
-              key={event.id}
-              className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
-            >
+            <li key={event.id} className="bp-panel p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   {event.is_active ? null : (
@@ -248,35 +238,35 @@ export function EventsManager({
                   <h2 className={event.is_active ? "font-medium" : "mt-1 font-medium"}>
                     {event.title}
                   </h2>
-                  <p className="mt-1 text-sm text-neutral-600">
+                  <p className="mt-1 text-sm text-[var(--bp-muted)]">
                     {formatEventDay(event.starts_at)} ·{" "}
                     {formatTimeRange(event.starts_at, event.ends_at)}
                   </p>
                   {event.venue_name ? (
-                    <p className="mt-1 text-sm text-neutral-600">{event.venue_name}</p>
+                    <p className="mt-1 text-sm text-[var(--bp-muted)]">{event.venue_name}</p>
                   ) : null}
                   {event.address ? (
-                    <p className="text-sm text-neutral-500">{event.address}</p>
+                    <p className="text-sm text-[var(--bp-muted)]">{event.address}</p>
                   ) : null}
                   {event.maps_url ? (
                     <a
                       href={event.maps_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1 inline-block text-sm underline underline-offset-4"
+                      className="mt-1 inline-flex min-h-11 items-center text-sm underline underline-offset-4"
                     >
                       Buka peta
                     </a>
                   ) : null}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setNotice(null);
                       setEditing(event);
                     }}
-                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+                    className="bp-button bp-button--ghost"
                   >
                     Ubah
                   </button>
@@ -287,7 +277,7 @@ export function EventsManager({
                       title="Hapus acara?"
                       message="RSVP dan jadwal tamu untuk acara ini ikut terhapus. Tindakan ini tidak bisa dibatalkan."
                       disabled={deletePending}
-                      className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                      className="bp-button bp-button--ghost border-red-300 text-red-700"
                     >
                       Hapus
                     </ConfirmSubmit>

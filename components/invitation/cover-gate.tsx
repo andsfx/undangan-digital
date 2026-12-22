@@ -100,7 +100,7 @@ export function CoverGate({
               <strong>{timeLabel}</strong>
             </div>
             <div>
-              <span className="inv-label">Gerbang</span>
+              <span className="inv-label">Lokasi</span>
               <strong>{venueLabel ?? "Menyusul"}</strong>
             </div>
             <div>

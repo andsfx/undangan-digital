@@ -58,15 +58,17 @@ export default async function WishesDashboardPage({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Ucapan &amp; doa</h1>
-          <p className="mt-1 text-sm text-neutral-600">
+          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
+            Ucapan &amp; doa
+          </h1>
+          <p className="mt-1 text-sm text-[var(--bp-muted)]">
             Moderasi manual: hanya ucapan berstatus disetujui yang tampil di halaman
             publik.
           </p>
         </div>
         <Link
           href={`/dashboard/${invitationId}/rsvp`}
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+          className="bp-button bp-button--ghost"
         >
           Kembali ke RSVP
         </Link>
@@ -92,8 +94,8 @@ export default async function WishesDashboardPage({
               aria-current={active ? "page" : undefined}
               className={
                 active
-                  ? "inline-flex min-h-11 items-center rounded-full bg-neutral-900 px-3 font-medium text-white"
-                  : "inline-flex min-h-11 items-center rounded-full border border-neutral-300 px-3 text-neutral-700 transition hover:bg-neutral-100"
+                  ? "bp-button"
+                  : "bp-button bp-button--ghost"
               }
             >
               {filterOption.label} ({counts[filterOption.value] ?? 0})

@@ -14,14 +14,18 @@ function firstIpFromHeader(value: string | null): string | null {
  * Prioritaskan header yang ditetapkan platform proxy (Vercel / Cloudflare)
  * sebelum `x-forwarded-for` agar klien tidak mudah memalsukan IP.
  */
-export function getClientIp(request: NextRequest): string {
+export function getClientIpFromHeaders(headers: { get(name: string): string | null }): string {
   return (
-    firstIpFromHeader(request.headers.get("x-vercel-forwarded-for")) ??
-    firstIpFromHeader(request.headers.get("cf-connecting-ip")) ??
-    firstIpFromHeader(request.headers.get("x-real-ip")) ??
-    firstIpFromHeader(request.headers.get("x-forwarded-for")) ??
+    firstIpFromHeader(headers.get("x-vercel-forwarded-for")) ??
+    firstIpFromHeader(headers.get("cf-connecting-ip")) ??
+    firstIpFromHeader(headers.get("x-real-ip")) ??
+    firstIpFromHeader(headers.get("x-forwarded-for")) ??
     "unknown"
   );
+}
+
+export function getClientIp(request: NextRequest): string {
+  return getClientIpFromHeaders(request.headers);
 }
 
 export function getIpHashSalt(): string | null {

@@ -42,6 +42,8 @@ export interface VendorRecord {
   price_note: string | null;
   status: string;
   source_url: string | null;
+  /** `null` berarti katalog bawaan (read-only bagi pengguna). */
+  createdBy: string | null;
   contacts: VendorContactRecord[];
 }
 
@@ -103,7 +105,7 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-[var(--bp-muted)]">
           {vendors.length} vendor pada halaman ini.
         </p>
         <button
@@ -112,7 +114,7 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
             setNotice(null);
             setEditing(editing === "new" ? null : "new");
           }}
-          className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700"
+          className="bp-button"
         >
           Tambah vendor
         </button>
@@ -121,13 +123,9 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
       {notice ? <FormAlert state={notice} /> : null}
 
       {editing !== null ? (
-        <form
-          key={current?.id ?? "new"}
-          action={upsertAction}
-          className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
-        >
+        <form key={current?.id ?? "new"} action={upsertAction} className="bp-panel space-y-4 p-6">
           <input type="hidden" name="vendor_id" value={current?.id ?? ""} />
-          <h2 className="text-lg font-semibold tracking-tight">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
             {current ? "Ubah vendor" : "Tambah vendor"}
           </h2>
 
@@ -141,7 +139,7 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
             />
 
             <div>
-              <label htmlFor="category" className="block text-sm font-medium text-neutral-800">
+              <label htmlFor="category" className="bp-label block">
                 Kategori
               </label>
               <select
@@ -188,7 +186,7 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
             />
 
             <div>
-              <label htmlFor="status" className="block text-sm font-medium text-neutral-800">
+              <label htmlFor="status" className="bp-label block">
                 Status
               </label>
               <select
@@ -249,18 +247,14 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="submit"
-              disabled={upsertPending}
-              className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="submit" disabled={upsertPending} className="bp-button">
               {upsertPending ? "Menyimpan…" : "Simpan vendor"}
             </button>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+              className="bp-button bp-button--ghost"
             >
               Batal
             </button>
@@ -269,31 +263,36 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
       ) : null}
 
       {vendors.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
+        <p className="bp-panel border-dashed p-6 text-sm text-[var(--bp-muted)]">
           Belum ada vendor yang bisa ditampilkan. Longgarkan filter atau tambahkan vendor baru.
         </p>
       ) : (
         <ul className="space-y-3">
           {vendors.map((vendor) => {
             const expanded = expandedId === vendor.id;
+            const isCatalog = vendor.createdBy === null;
             return (
-              <li
-                key={vendor.id}
-                className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
-              >
+              <li key={vendor.id} className="bp-panel p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-medium">{vendor.name}</p>
-                    <p className="text-sm text-neutral-600">
+                    <p className="font-medium">
+                      {vendor.name}
+                      {isCatalog ? (
+                        <span className="ml-2 rounded-full border border-[var(--bp-line-strong)] px-2 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.08em] text-[var(--bp-muted)]">
+                          Katalog
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="text-sm text-[var(--bp-muted)]">
                       {categoryLabel(vendor.category)}
                       {vendor.city ? ` · ${vendor.city}` : ""}
                     </p>
-                    <p className="mt-1 text-sm text-neutral-600">
+                    <p className="mt-1 text-sm text-[var(--bp-muted)]">
                       {[vendor.phone, vendor.email, vendor.instagram]
                         .filter(Boolean)
                         .join(" · ") || "Belum ada kontak"}
                     </p>
-                    <p className="mt-1 text-xs text-neutral-500">
+                    <p className="mt-1 text-xs text-[var(--bp-muted)]">
                       Status: {statusLabel(vendor.status)}
                       {vendor.rating !== null ? ` · Rating ${vendor.rating}` : ""}
                       {vendor.review_count > 0 ? ` (${vendor.review_count} ulasan)` : ""}
@@ -306,48 +305,52 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
                         setNotice(null);
                         setExpandedId(expanded ? null : vendor.id);
                       }}
-                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+                      className="bp-button bp-button--ghost"
                     >
                       {expanded ? "Tutup kontak" : `Kontak (${vendor.contacts.length})`}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNotice(null);
-                        setEditing(vendor);
-                      }}
-                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
-                    >
-                      Ubah
-                    </button>
-                    <form action={deleteAction}>
-                      <input type="hidden" name="vendor_id" value={vendor.id} />
-                      <ConfirmSubmit
-                        title="Hapus vendor?"
-                        message="Vendor dihapus dari direktori. Catatan kontak tetap tersimpan di database."
-                        disabled={deletePending}
-                        className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
-                      >
-                        Hapus
-                      </ConfirmSubmit>
-                    </form>
+                    {isCatalog ? null : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNotice(null);
+                            setEditing(vendor);
+                          }}
+                          className="bp-button bp-button--ghost"
+                        >
+                          Ubah
+                        </button>
+                        <form action={deleteAction}>
+                          <input type="hidden" name="vendor_id" value={vendor.id} />
+                          <ConfirmSubmit
+                            title="Hapus vendor?"
+                            message="Vendor dihapus dari direktori. Catatan kontak tetap tersimpan di database."
+                            disabled={deletePending}
+                            className="bp-button bp-button--ghost border-red-300 text-red-700"
+                          >
+                            Hapus
+                          </ConfirmSubmit>
+                        </form>
+                      </>
+                    )}
                   </div>
                 </div>
 
                 {expanded ? (
-                  <div className="mt-4 space-y-3 border-t border-neutral-100 pt-4">
+                  <div className="mt-4 space-y-3 border-t border-[var(--bp-line)] pt-4">
                     {vendor.contacts.length === 0 ? (
-                      <p className="text-sm text-neutral-500">Belum ada catatan kontak.</p>
+                      <p className="text-sm text-[var(--bp-muted)]">Belum ada catatan kontak.</p>
                     ) : (
                       <ul className="space-y-2">
                         {vendor.contacts.map((contact) => (
                           <li
                             key={contact.id}
-                            className="rounded-lg bg-neutral-50 px-3 py-2 text-sm"
+                            className="rounded-lg bg-[var(--bp-stub)] px-3 py-2 text-sm"
                           >
                             <p className="font-medium">
                               {channelLabel(contact.channel)}
-                              <span className="ml-2 text-xs font-normal text-neutral-500">
+                              <span className="ml-2 text-xs font-normal text-[var(--bp-muted)]">
                                 {formatJakartaDateTime(contact.contacted_at)}
                               </span>
                             </p>
@@ -355,7 +358,9 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
                               <p className="mt-1 whitespace-pre-wrap">{contact.note}</p>
                             ) : null}
                             {contact.outcome ? (
-                              <p className="text-xs text-neutral-500">Hasil: {contact.outcome}</p>
+                              <p className="text-xs text-[var(--bp-muted)]">
+                                Hasil: {contact.outcome}
+                              </p>
                             ) : null}
                           </li>
                         ))}
@@ -367,7 +372,7 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
                       <div>
                         <label
                           htmlFor={`channel-${vendor.id}`}
-                          className="block text-sm font-medium text-neutral-800"
+                          className="bp-label block"
                         >
                           Kanal
                         </label>
@@ -385,10 +390,7 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
                         </select>
                       </div>
                       <div>
-                        <label
-                          htmlFor={`note-${vendor.id}`}
-                          className="block text-sm font-medium text-neutral-800"
-                        >
+                        <label htmlFor={`note-${vendor.id}`} className="bp-label block">
                           Catatan
                         </label>
                         <input
@@ -400,10 +402,7 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
                         <FieldError id={`note-${vendor.id}`} message={contactState.fieldErrors?.note} />
                       </div>
                       <div>
-                        <label
-                          htmlFor={`outcome-${vendor.id}`}
-                          className="block text-sm font-medium text-neutral-800"
-                        >
+                        <label htmlFor={`outcome-${vendor.id}`} className="bp-label block">
                           Hasil
                         </label>
                         <input
@@ -421,7 +420,7 @@ export function VendorsManager({ vendors }: { vendors: VendorRecord[] }) {
                         <button
                           type="submit"
                           disabled={contactPending}
-                          className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="bp-button"
                         >
                           {contactPending ? "Menyimpan…" : "Catat kontak"}
                         </button>

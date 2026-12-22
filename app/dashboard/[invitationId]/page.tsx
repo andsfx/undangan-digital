@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMembership } from "@/lib/dashboard/guard";
 import { invitationStatusLabel, memberRoleLabel } from "@/lib/dashboard/labels";
-import { lastWibDays, viewDayLabel, wibDayStart } from "@/lib/dashboard/views";
+import { activeRsvpRows } from "@/lib/dashboard/rsvp-utils";
+import { lastWibDays, viewDayLabel } from "@/lib/dashboard/views";
 import { getIpHashSalt } from "@/lib/http/ip";
 import { formatShortDate } from "@/lib/invitation/format";
 import { createServerClient } from "@/lib/supabase/server";
@@ -28,6 +29,13 @@ interface EventRow {
 interface RsvpRow {
   guest_id: string;
   attendance: string;
+  guest?: { deleted_at: string | null } | { deleted_at: string | null }[] | null;
+}
+
+interface ViewStatsRow {
+  total_views: number | string;
+  recent_views: number | string;
+  daily_counts: { day: string; count: number | string }[] | null;
 }
 
 interface NextAction {
@@ -65,20 +73,8 @@ export default async function InvitationOverviewPage({
   }
 
   const viewDays = lastWibDays();
-  const viewsPromise = Promise.all([
-    supabase.from("invitation_views").select("id", { count: "exact", head: true })
-      .eq("invitation_id", invitationId),
-    ...viewDays.map((date) => {
-      const start = wibDayStart(date);
-      const end = new Date(start.getTime() + 86_400_000);
-      return supabase.from("invitation_views").select("id", { count: "exact", head: true })
-        .eq("invitation_id", invitationId)
-        .gte("viewed_at", start.toISOString())
-        .lt("viewed_at", end.toISOString());
-    }),
-  ]);
 
-  const [eventsResult, guestsResult, wishesResult, viewResults] = await Promise.all([
+  const [eventsResult, guestsResult, wishesResult, viewStatsResult] = await Promise.all([
     supabase
       .from("events")
       .select("id, title, kind, starts_at, is_active")
@@ -94,29 +90,57 @@ export default async function InvitationOverviewPage({
       .select("id", { count: "exact", head: true })
       .eq("invitation_id", invitationId)
       .eq("status", "pending"),
-    viewsPromise,
+    supabase.rpc("get_invitation_view_stats", { p_invitation: invitationId }),
   ]);
 
   const events = (eventsResult.data ?? []) as EventRow[];
   const activeEvents = events.filter((event) => event.is_active);
   const guestCount = guestsResult.count ?? 0;
   const pendingWishes = wishesResult.count ?? 0;
-  const viewsError = viewResults.some((result) => result.error || result.count === null);
-  const totalViews = viewResults[0].count ?? 0;
-  const dailyViews = viewDays.map((date, index) => ({
+  const viewStatsRows = (viewStatsResult.data ?? []) as ViewStatsRow[];
+  const viewStats = viewStatsRows[0];
+  const viewsError = Boolean(viewStatsResult.error) || !viewStats;
+  const totalViews = Number(viewStats?.total_views ?? 0);
+  const dailyCountByDay = new Map(
+    (viewStats?.daily_counts ?? []).map((entry) => [entry.day, Number(entry.count)]),
+  );
+  const dailyViews = viewDays.map((date) => ({
     date,
-    count: viewResults[index + 1].count ?? 0,
+    count: dailyCountByDay.get(date) ?? 0,
   }));
-  const recentViews = dailyViews.reduce((total, day) => total + day.count, 0);
+  const recentViews = Number(viewStats?.recent_views ?? 0);
   const maxDailyViews = Math.max(1, ...dailyViews.map((day) => day.count));
   const trackingEnabled = Boolean(getIpHashSalt());
 
   const eventIds = events.map((event) => event.id);
-  const rsvpResult = eventIds.length
-    ? await supabase.from("rsvp").select("guest_id, attendance").in("event_id", eventIds)
-    : { data: [] as RsvpRow[], error: null };
+  let rsvpData: RsvpRow[] = [];
+  let rsvpLoadError = false;
+  if (eventIds.length) {
+    const filtered = await supabase
+      .from("rsvp")
+      .select("guest_id, attendance, guest:guests!inner(deleted_at)")
+      .in("event_id", eventIds)
+      .is("guest.deleted_at", null);
+    if (!filtered.error) {
+      rsvpData = (filtered.data ?? []) as RsvpRow[];
+    } else {
+      // PostgREST bisa menolak filter embedded; muat ulang tanpa filter lalu
+      // saring di memori agar angka tetap akurat, bukan diam-diam 0.
+      console.error("[dashboard] filter rsvp soft-delete gagal:", filtered.error.message);
+      const fallback = await supabase
+        .from("rsvp")
+        .select("guest_id, attendance, guest:guests(deleted_at)")
+        .in("event_id", eventIds);
+      if (fallback.error) {
+        console.error("[dashboard] gagal memuat rsvp:", fallback.error.message);
+        rsvpLoadError = true;
+      }
+      rsvpData = (fallback.data ?? []) as RsvpRow[];
+    }
+  }
 
-  const rsvpRows = (rsvpResult.data ?? []) as RsvpRow[];
+  // Tamu soft-delete tidak ikut hitungan walau baris rsvp-nya tersisa.
+  const rsvpRows = activeRsvpRows(rsvpData);
   const rsvpGuests = new Set(rsvpRows.map((row) => row.guest_id)).size;
   const attendingGuests = new Set(
     rsvpRows.filter((row) => row.attendance === "hadir").map((row) => row.guest_id),
@@ -172,12 +196,18 @@ export default async function InvitationOverviewPage({
             </h1>
             <p className="mt-3 text-sm text-[var(--bp-muted)]">
               <Link
-                href={`/${invitation.slug}`}
+                href={
+                  invitation.status === "active"
+                    ? `/${invitation.slug}`
+                    : `/dashboard/${invitationId}/preview`
+                }
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium underline decoration-[var(--bp-sage)] underline-offset-4 hover:text-[var(--bp-ink)]"
+                className="inline-flex min-h-11 items-center font-medium underline decoration-[var(--bp-sage)] underline-offset-4 hover:text-[var(--bp-ink)]"
               >
-                /{invitation.slug}
+                {invitation.status === "active"
+                  ? `/${invitation.slug}`
+                  : "Pratinjau undangan"}
               </Link>
             </p>
           </div>
@@ -205,6 +235,11 @@ export default async function InvitationOverviewPage({
           <p className="mt-1 text-xs text-[var(--bp-muted)]">
             {attendingGuests} menyatakan hadir
           </p>
+          {rsvpLoadError ? (
+            <p role="alert" className="mt-1 text-xs text-red-800">
+              Data RSVP gagal dimuat. Muat ulang halaman.
+            </p>
+          ) : null}
         </div>
         <div className="p-5 sm:px-6">
           <dt className="bp-label">Ucapan menunggu</dt>

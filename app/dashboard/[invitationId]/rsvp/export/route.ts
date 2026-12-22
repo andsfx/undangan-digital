@@ -1,5 +1,6 @@
+import { csvCell, csvDocument } from "@/lib/dashboard/csv";
 import { requireMembership } from "@/lib/dashboard/guard";
-import { ATTENDANCE_LABELS, formatJakartaDateTime } from "@/lib/dashboard/rsvp-utils";
+import { ATTENDANCE_LABELS, activeRsvpRows, formatJakartaDateTime } from "@/lib/dashboard/rsvp-utils";
 import { guestDisplayName } from "@/lib/invitation/guest-name";
 import { createServerClient } from "@/lib/supabase/server";
 
@@ -9,23 +10,10 @@ interface RsvpRow {
   message: string | null;
   updated_at: string;
   event_id: string;
-  guest: { name: string; title: string } | { name: string; title: string }[] | null;
-}
-
-/**
- * Escaping RFC 4180 + netralisasi formula injection.
- *
- * Excel/Sheets mengeksekusi sel yang diawali `=`, `+`, `-`, `@`, TAB, atau CR.
- * Prefix apostrof membuat sel diperlakukan sebagai teks.
- */
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
-function csvCell(value: string): string {
-  const neutralized = FORMULA_PREFIX.test(value.trim()) ? `'${value}` : value;
-  if (/[",\r\n]/.test(neutralized)) {
-    return `"${neutralized.replaceAll('"', '""')}"`;
-  }
-  return neutralized;
+  guest:
+    | { name: string; title: string; deleted_at: string | null }
+    | { name: string; title: string; deleted_at: string | null }[]
+    | null;
 }
 
 export async function GET(
@@ -60,14 +48,15 @@ export async function GET(
   if (eventIds.length > 0) {
     const { data, error } = await supabase
       .from("rsvp")
-      .select("attendance, pax_count, message, updated_at, event_id, guest:guests(name, title)")
+      .select("attendance, pax_count, message, updated_at, event_id, guest:guests!inner(name, title, deleted_at)")
       .in("event_id", eventIds)
+      .is("guest.deleted_at", null)
       .order("updated_at", { ascending: false });
 
     if (error) {
       return new Response("Gagal membaca RSVP.", { status: 500 });
     }
-    rows = (data ?? []) as unknown as RsvpRow[];
+    rows = activeRsvpRows((data ?? []) as unknown as RsvpRow[]);
   }
 
   const lines = ["tamu,acara,kehadiran,jumlah,pesan,waktu"];
@@ -88,7 +77,7 @@ export async function GET(
     );
   }
 
-  return new Response(lines.join("\r\n"), {
+  return new Response(csvDocument(lines), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="rsvp-${invitation.slug}.csv"`,

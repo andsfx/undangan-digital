@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { OPENABLE_DELIVERY_STATUSES } from "@/lib/dashboard/delivery-utils";
 import { getClientIp, getIpHashSalt, hashIp } from "@/lib/http/ip";
 import { checkRateLimitDistributed } from "@/lib/http/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -116,26 +117,44 @@ export async function POST(request: NextRequest) {
     if (guestId) {
       const nowIso = new Date().toISOString();
 
-      // first_opened_at hanya diisi sekali.
+      // first_opened_at dan sent_at hanya diisi sekali; `sent_at` ikut diisi
+      // bila tamu langsung membuka tautan sebelum pasangan menandai terkirim.
       const { error: openError } = await admin
         .from("guests")
-        .update({ first_opened_at: nowIso })
+        .update({
+          first_opened_at: nowIso,
+          sent_at: nowIso,
+          delivery: "dibuka",
+        })
         .eq("id", guestId)
-        .is("first_opened_at", null);
+        .is("first_opened_at", null)
+        .in("delivery", [...OPENABLE_DELIVERY_STATUSES]);
 
       if (openError) {
         console.error("[track] gagal mengisi first_opened_at:", openError.message);
       }
 
-      // Hanya menaikkan status terkirim → dibuka; status lain tidak diturunkan.
+      // Bila first_opened_at sudah terisi tetapi delivery masih belum_dikirim
+      // (mis. data lama), tetap naikkan ke dibuka. sent_at diisi hanya jika null.
       const { error: deliveryError } = await admin
         .from("guests")
-        .update({ delivery: "dibuka" })
+        .update({ delivery: "dibuka", sent_at: nowIso })
         .eq("id", guestId)
-        .eq("delivery", "terkirim");
+        .in("delivery", [...OPENABLE_DELIVERY_STATUSES])
+        .is("sent_at", null);
 
       if (deliveryError) {
         console.error("[track] gagal memperbarui status kirim:", deliveryError.message);
+      }
+
+      const { error: deliveryFixError } = await admin
+        .from("guests")
+        .update({ delivery: "dibuka" })
+        .eq("id", guestId)
+        .in("delivery", [...OPENABLE_DELIVERY_STATUSES]);
+
+      if (deliveryFixError) {
+        console.error("[track] gagal menaikkan status kirim:", deliveryFixError.message);
       }
     }
   } catch (error) {

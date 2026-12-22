@@ -40,7 +40,8 @@ export class InvitationUnavailableError extends Error {
  */
 const MEDIA_BUCKET = "invitation-media";
 const COVERS_BUCKET = "covers";
-const SIGNED_URL_TTL_SECONDS = 60 * 60;
+/** 6 jam: cukup untuk satu sesi membaca undangan tanpa menandatangani ulang. */
+const SIGNED_URL_TTL_SECONDS = 6 * 60 * 60;
 
 interface InvitationRow {
   id: string;
@@ -129,6 +130,7 @@ interface WishRow {
 
 interface GuestRow {
   id: string;
+  invitation_id: string;
   slug: string;
   name: string;
   title: GuestTitle;
@@ -229,55 +231,39 @@ async function signPaths(paths: string[], label: string): Promise<Map<string, st
   return map;
 }
 
-function signMediaUrls(rows: MediaRow[]): Promise<Map<string, string>> {
-  return signPaths(
-    rows.map((row) => row.storage_path),
-    "media",
-  );
+export interface LoadInvitationOptions {
+  /** Pratinjau dashboard boleh memuat undangan berstatus draft/archived. */
+  includeInactive?: boolean;
 }
 
-async function signMusicUrl(path: string | null, enabled: boolean): Promise<string | null> {
-  if (!enabled || !path) return null;
-  const admin = createAdminClient();
-  const { data, error } = await admin.storage
-    .from(MEDIA_BUCKET)
-    .createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
-  if (error || !data?.signedUrl) {
-    console.warn("[invitation] trek musik belum tersedia di storage");
-    return null;
-  }
-  return data.signedUrl;
-}
+const loadInvitationCached = cache(
+  async (slug: string, includeInactive: boolean): Promise<InvitationPageData | null> => {
+    const admin = createAdminClient();
 
-/**
- * Satu round-trip PostgREST: undangan + settings/events/gifts/media/wishes
- * di-embed dalam satu request. Filter & urutan anak diekspresikan sebagai
- * filter embedded (bukan `!inner`), jadi undangan tanpa acara/ucapan tetap
- * ditemukan. Signed URL media menyusul satu kali setelah data masuk.
- */
-export const loadInvitation = cache(async (slug: string): Promise<InvitationPageData | null> => {
-  const admin = createAdminClient();
+    const baseQuery = admin
+      .from("invitations")
+      .select(
+        "id, slug, groom_nickname, groom_full_name, groom_parents, bride_nickname, bride_full_name, bride_parents, quote_text, quote_source, cover_photo_path, published_at, " +
+          "invitation_settings(theme_key, design_tokens, section_order, section_visibility, dress_code_enabled, dress_code_text, dress_code_colors, live_stream_enabled, live_stream_url, music_enabled, music_track_path, allow_guest_message, rsvp_deadline), " +
+          "events(id, kind, title, starts_at, ends_at, venue_name, address, maps_url, maps_lat, maps_lng, sort_order, is_active), " +
+          "gifts(id, kind, provider, account_number, account_name, address, qris_path, sort_order), " +
+          "media(id, kind, storage_path, caption, width, height, sort_order), " +
+          "wishes(id, name, message, status, created_at)",
+      )
+      .eq("slug", slug);
 
-  const { data: invitation, error } = await admin
-    .from("invitations")
-    .select(
-      "id, slug, groom_nickname, groom_full_name, groom_parents, bride_nickname, bride_full_name, bride_parents, quote_text, quote_source, cover_photo_path, published_at, " +
-        "invitation_settings(theme_key, design_tokens, section_order, section_visibility, dress_code_enabled, dress_code_text, dress_code_colors, live_stream_enabled, live_stream_url, music_enabled, music_track_path, allow_guest_message, rsvp_deadline), " +
-        "events(id, kind, title, starts_at, ends_at, venue_name, address, maps_url, maps_lat, maps_lng, sort_order, is_active), " +
-        "gifts(id, kind, provider, account_number, account_name, address, qris_path, sort_order), " +
-        "media(id, kind, storage_path, caption, width, height, sort_order), " +
-        "wishes(id, name, message, status, created_at)",
+    const { data: invitation, error } = await (includeInactive
+      ? baseQuery
+      : baseQuery.eq("status", "active")
     )
-    .eq("slug", slug)
-    .eq("status", "active")
-    .is("deleted_at", null)
-    .eq("events.is_active", true)
-    .eq("wishes.status", "approved")
-    .order("sort_order", { referencedTable: "events", ascending: true })
-    .order("sort_order", { referencedTable: "gifts", ascending: true })
-    .order("sort_order", { referencedTable: "media", ascending: true })
-    .order("created_at", { referencedTable: "wishes", ascending: false })
-    .maybeSingle();
+      .is("deleted_at", null)
+      .eq("events.is_active", true)
+      .eq("wishes.status", "approved")
+      .order("sort_order", { referencedTable: "events", ascending: true })
+      .order("sort_order", { referencedTable: "gifts", ascending: true })
+      .order("sort_order", { referencedTable: "media", ascending: true })
+      .order("created_at", { referencedTable: "wishes", ascending: false })
+      .maybeSingle();
 
   if (error) {
     console.error("[invitation] gagal memuat undangan:", error.message);
@@ -299,19 +285,36 @@ export const loadInvitation = cache(async (slug: string): Promise<InvitationPage
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
     .slice(0, 50);
 
-  const signedMedia = await signMediaUrls(mediaRows);
+  const musicPath = settingsRow?.music_track_path ?? null;
+  const musicPathToSign = settings.musicEnabled && musicPath ? musicPath : null;
+  const qrisPaths = giftRows.flatMap((row) =>
+    row.qris_path && isInvitationQrisPath(row.qris_path, inv.id) ? [row.qris_path] : [],
+  );
+
+  // Satu round-trip Storage untuk media, musik, dan QRIS di bucket yang sama.
+  const signedPaths = await signPaths(
+    [
+      ...mediaRows.map((row) => row.storage_path),
+      ...(musicPathToSign ? [musicPathToSign] : []),
+      ...qrisPaths,
+    ],
+    "media, musik, dan QRIS",
+  );
 
   const media: MediaItem[] = mediaRows.map((row) => ({
     id: row.id,
     kind: row.kind,
     storagePath: row.storage_path,
-    url: signedMedia.get(row.storage_path) ?? null,
+    url: signedPaths.get(row.storage_path) ?? null,
     caption: row.caption,
     width: row.width,
     height: row.height,
   }));
 
-  settings.musicUrl = await signMusicUrl(settingsRow?.music_track_path ?? null, settings.musicEnabled);
+  if (musicPathToSign && !signedPaths.has(musicPathToSign)) {
+    console.warn("[invitation] trek musik belum tersedia di storage");
+  }
+  settings.musicUrl = musicPathToSign ? (signedPaths.get(musicPathToSign) ?? null) : null;
 
   const events: EventData[] = eventRows.map((row) => ({
     id: row.id,
@@ -326,11 +329,6 @@ export const loadInvitation = cache(async (slug: string): Promise<InvitationPage
     mapsLng: toNumber(row.maps_lng),
   }));
 
-  const signedQris = await signPaths(
-    giftRows.flatMap((row) => isInvitationQrisPath(row.qris_path, inv.id) ? [row.qris_path] : []),
-    "QRIS",
-  );
-
   const gifts: GiftData[] = giftRows.map((row) => ({
     id: row.id,
     kind: row.kind,
@@ -338,8 +336,8 @@ export const loadInvitation = cache(async (slug: string): Promise<InvitationPage
     accountNumber: row.account_number,
     accountName: row.account_name,
     address: row.address,
-    qrisUrl: row.qris_path ? (signedQris.get(row.qris_path) ?? null) : null,
-    qrisUnavailable: Boolean(row.qris_path && !signedQris.has(row.qris_path)),
+    qrisUrl: row.qris_path ? (signedPaths.get(row.qris_path) ?? null) : null,
+    qrisUnavailable: Boolean(row.qris_path && !signedPaths.has(row.qris_path)),
   }));
 
   const wishes: WishData[] = wishRows.map((row) => ({
@@ -349,26 +347,34 @@ export const loadInvitation = cache(async (slug: string): Promise<InvitationPage
     createdAt: new Date(row.created_at).toISOString(),
   }));
 
-  return {
-    id: inv.id,
-    slug: inv.slug,
-    groomNickname: inv.groom_nickname,
-    groomFullName: inv.groom_full_name,
-    groomParents: inv.groom_parents,
-    brideNickname: inv.bride_nickname,
-    brideFullName: inv.bride_full_name,
-    brideParents: inv.bride_parents,
-    quoteText: inv.quote_text,
-    quoteSource: inv.quote_source,
-    coverUrl: inv.cover_photo_path ? publicUrlForCover(inv.cover_photo_path) : null,
-    publishedAt: inv.published_at,
-    settings,
-    events,
-    gifts,
-    media,
-    wishes,
-  };
-});
+    return {
+      id: inv.id,
+      slug: inv.slug,
+      groomNickname: inv.groom_nickname,
+      groomFullName: inv.groom_full_name,
+      groomParents: inv.groom_parents,
+      brideNickname: inv.bride_nickname,
+      brideFullName: inv.bride_full_name,
+      brideParents: inv.bride_parents,
+      quoteText: inv.quote_text,
+      quoteSource: inv.quote_source,
+      coverUrl: inv.cover_photo_path ? publicUrlForCover(inv.cover_photo_path) : null,
+      publishedAt: inv.published_at,
+      settings,
+      events,
+      gifts,
+      media,
+      wishes,
+    };
+  },
+);
+
+export function loadInvitation(
+  slug: string,
+  options?: LoadInvitationOptions,
+): Promise<InvitationPageData | null> {
+  return loadInvitationCached(slug, options?.includeInactive === true);
+}
 
 /**
  * Guest slug tidak dikenal BUKAN 404: halaman harus tetap 200 dengan pesan
@@ -377,25 +383,34 @@ export const loadInvitation = cache(async (slug: string): Promise<InvitationPage
  *
  * Tamu + tautan guest_events diambil dalam satu query ter-embed.
  */
-export const loadGuestInvitation = cache(
-  async (slug: string, guestSlug: string): Promise<GuestInvitationResult | null> => {
-    const invitation = await loadInvitation(slug);
+const loadGuestInvitationCached = cache(
+  async (
+    slug: string,
+    guestSlug: string,
+    includeInactive: boolean,
+  ): Promise<GuestInvitationResult | null> => {
+    const admin = createAdminClient();
+    // Tamu diambil paralel dengan undangan; undangan di-embed lewat slug agar
+    // query tamu tidak perlu menunggu invitation.id.
+    const [invitation, guestResult] = await Promise.all([
+      loadInvitationCached(slug, includeInactive),
+      admin
+        .from("guests")
+        .select("id, invitation_id, slug, name, title, category, seats, guest_events(event_id), rsvp(event_id, attendance, pax_count, message), invitations!inner(slug, deleted_at)")
+        .eq("invitations.slug", slug)
+        .is("invitations.deleted_at", null)
+        .eq("slug", guestSlug)
+        .is("deleted_at", null)
+        .maybeSingle(),
+    ]);
     if (!invitation) return null;
 
-    const admin = createAdminClient();
-    const { data, error } = await admin
-      .from("guests")
-      .select("id, slug, name, title, category, seats, guest_events(event_id), rsvp(event_id, attendance, pax_count, message)")
-      .eq("invitation_id", invitation.id)
-      .eq("slug", guestSlug)
-      .is("deleted_at", null)
-      .maybeSingle();
-
+    const { data, error } = guestResult;
     if (error) {
       console.error("[invitation] gagal memuat tamu:", error.message);
       throw new InvitationUnavailableError("Gagal memuat tamu dari Supabase", { cause: error });
     }
-    if (!data) return { invitation, guest: null };
+    if (!data || data.invitation_id !== invitation.id) return { invitation, guest: null };
 
     const row = data as GuestRow;
     const guest: GuestData = {
@@ -424,3 +439,11 @@ export const loadGuestInvitation = cache(
     return { invitation: { ...invitation, events, guest }, guest };
   },
 );
+
+export function loadGuestInvitation(
+  slug: string,
+  guestSlug: string,
+  options?: LoadInvitationOptions,
+): Promise<GuestInvitationResult | null> {
+  return loadGuestInvitationCached(slug, guestSlug, options?.includeInactive === true);
+}

@@ -4,8 +4,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { AuthFormState } from "@/lib/auth/form-state";
+import { checkAuthRateLimits } from "@/lib/auth/rate-limit";
 import { safeNextPath } from "@/lib/auth/next-path";
-import { checkRateLimitDistributed } from "@/lib/http/rate-limit";
+import { getClientIpFromHeaders, getIpHashSalt, hashIp } from "@/lib/http/ip";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerClient } from "@/lib/supabase/server";
 
@@ -35,7 +36,15 @@ const GENERIC_REGISTER_ERROR = "Pendaftaran gagal. Coba lagi beberapa saat lagi.
 const GENERIC_RESET_MESSAGE = "Jika email terdaftar, tautan reset password sudah dikirim.";
 const RATE_LIMIT_ERROR = "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.";
 
-const AUTH_RATE_WINDOW_MS = 15 * 60_000;
+/**
+ * IP klien di-hash dengan salt sebelum dipakai sebagai key rate limit;
+ * IP mentah tidak pernah disimpan.
+ */
+async function currentIpHash(): Promise<string> {
+  const headerStore = await headers();
+  const ip = getClientIpFromHeaders(headerStore);
+  return hashIp(ip, getIpHashSalt() ?? "vowed-fallback-salt");
+}
 
 /**
  * Kontrol akses pendaftaran publik.
@@ -76,12 +85,12 @@ export async function signIn(_prevState: AuthFormState, formData: FormData): Pro
   });
   if (!parsed.success) return { error: GENERIC_LOGIN_ERROR };
 
-  const limit = await checkRateLimitDistributed({
-    key: `auth:login:${parsed.data.email}`,
-    limit: 10,
-    windowMs: AUTH_RATE_WINDOW_MS,
-  });
-  if (!limit.allowed) return { error: RATE_LIMIT_ERROR };
+  const allowed = await checkAuthRateLimits(
+    "login",
+    parsed.data.email,
+    await currentIpHash(),
+  );
+  if (!allowed) return { error: RATE_LIMIT_ERROR };
 
   const supabase = await createServerClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -103,12 +112,12 @@ export async function signUp(_prevState: AuthFormState, formData: FormData): Pro
     return { error: "Pendaftaran akun baru saat ini dibatasi untuk pengguna undangan." };
   }
 
-  const limit = await checkRateLimitDistributed({
-    key: `auth:register:${parsed.data.email}`,
-    limit: 5,
-    windowMs: AUTH_RATE_WINDOW_MS,
-  });
-  if (!limit.allowed) return { error: RATE_LIMIT_ERROR };
+  const allowed = await checkAuthRateLimits(
+    "register",
+    parsed.data.email,
+    await currentIpHash(),
+  );
+  if (!allowed) return { error: RATE_LIMIT_ERROR };
 
   const next = safeNextPath(formData.get("next"));
 
@@ -142,12 +151,12 @@ export async function requestPasswordReset(
   const parsed = resetSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { error: "Masukkan email yang valid." };
 
-  const limit = await checkRateLimitDistributed({
-    key: `auth:reset:${parsed.data.email}`,
-    limit: 5,
-    windowMs: AUTH_RATE_WINDOW_MS,
-  });
-  if (!limit.allowed) return { error: RATE_LIMIT_ERROR };
+  const allowed = await checkAuthRateLimits(
+    "reset",
+    parsed.data.email,
+    await currentIpHash(),
+  );
+  if (!allowed) return { error: RATE_LIMIT_ERROR };
 
   const supabase = await createServerClient();
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {

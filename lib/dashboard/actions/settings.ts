@@ -231,13 +231,17 @@ export async function updateWhatsappTemplates(
     }
     bodies[option.key] = body;
   }
+  const reminder = field(formData, "reminder").trim();
+  if (!reminder || reminder.length > WHATSAPP_MAX_LENGTH) {
+    fieldErrors.reminder = `Isi pesan sepanjang 1 sampai ${WHATSAPP_MAX_LENGTH} karakter.`;
+  }
   if (Object.keys(fieldErrors).length > 0) {
     return { ok: false, message: "Periksa kembali pesan yang ditandai.", fieldErrors };
   }
 
   const supabase = await createServerClient();
   const { data, error } = await supabase.from("invitation_settings")
-    .update({ whatsapp_templates: { preset, bodies } })
+    .update({ whatsapp_templates: { preset, bodies, reminder } })
     .eq("invitation_id", invitationId)
     .select("invitation_id")
     .maybeSingle();

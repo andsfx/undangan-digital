@@ -13,7 +13,7 @@ import type { VendorContactRecord, VendorRecord } from "./vendors-manager";
 import { VendorsManager } from "./vendors-manager";
 
 const VENDOR_FIELDS =
-  "id, name, category, city, address, phone, email, instagram, rating, review_count, description, price_note, status, source_url, vendor_contacts(id, channel, note, outcome, contacted_at)";
+  "id, name, category, city, address, phone, email, instagram, rating, review_count, description, price_note, status, source_url, created_by, vendor_contacts(id, channel, note, outcome, contacted_at)";
 
 interface RawVendor {
   id: string;
@@ -30,6 +30,7 @@ interface RawVendor {
   price_note: string | null;
   status: string;
   source_url: string | null;
+  created_by: string | null;
   vendor_contacts: VendorContactRecord[] | null;
 }
 
@@ -88,11 +89,14 @@ export default async function VendorsPage({
   if (city) query = query.eq("city", city);
 
   const from = (page - 1) * VENDOR_PAGE_SIZE;
-  const { data, count, error } = await query
-    .order("name", { ascending: true })
-    .order("id", { ascending: true })
-    .order("contacted_at", { referencedTable: "vendor_contacts", ascending: false })
-    .range(from, from + VENDOR_PAGE_SIZE - 1);
+  const [{ data, count, error }, cityResult] = await Promise.all([
+    query
+      .order("name", { ascending: true })
+      .order("id", { ascending: true })
+      .order("contacted_at", { referencedTable: "vendor_contacts", ascending: false })
+      .range(from, from + VENDOR_PAGE_SIZE - 1),
+    supabase.rpc("get_vendor_cities"),
+  ]);
 
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / VENDOR_PAGE_SIZE));
@@ -116,16 +120,12 @@ export default async function VendorsPage({
     price_note: row.price_note,
     status: row.status,
     source_url: row.source_url,
+    createdBy: row.created_by,
     contacts: row.vendor_contacts ?? [],
   }));
 
-  const { data: cityData } = await supabase
-    .from("vendors")
-    .select("city")
-    .is("deleted_at", null)
-    .not("city", "is", null);
-
-  const cities = [...new Set(((cityData ?? []) as { city: string | null }[]).map((row) => row.city))]
+  const cities = ((cityResult.data ?? []) as { city: string | null }[])
+    .map((row) => row.city)
     .filter((value): value is string => Boolean(value))
     .sort((a, b) => a.localeCompare(b, "id-ID"));
 
@@ -134,8 +134,10 @@ export default async function VendorsPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Vendor</h1>
-        <p className="mt-1 text-sm text-neutral-600">
+        <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
+          Vendor
+        </h1>
+        <p className="mt-1 text-sm text-[var(--bp-muted)]">
           Database vendor internal: {total} baris cocok.
         </p>
       </div>
@@ -148,12 +150,9 @@ export default async function VendorsPage({
         yang Anda buat bersifat privat untuk akun Anda.
       </p>
 
-      <form
-        method="get"
-        className="flex flex-wrap items-end gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm"
-      >
+      <form method="get" className="bp-panel flex flex-wrap items-end gap-3 p-4">
         <div className="min-w-[12rem] flex-1">
-          <label htmlFor="vendor-q" className="block text-sm font-medium text-neutral-800">
+          <label htmlFor="vendor-q" className="bp-label block">
             Cari nama / kota / Instagram
           </label>
           <input
@@ -161,18 +160,18 @@ export default async function VendorsPage({
             name="q"
             type="search"
             defaultValue={q}
-            className="mt-1 block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+            className="bp-field mt-1 block w-full"
           />
         </div>
         <div>
-          <label htmlFor="vendor-category" className="block text-sm font-medium text-neutral-800">
+          <label htmlFor="vendor-category" className="bp-label block">
             Kategori
           </label>
           <select
             id="vendor-category"
             name="category"
             defaultValue={category}
-            className="mt-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+            className="bp-field mt-1"
           >
             <option value="semua">Semua kategori</option>
             {VENDOR_CATEGORIES.map((option) => (
@@ -183,14 +182,14 @@ export default async function VendorsPage({
           </select>
         </div>
         <div>
-          <label htmlFor="vendor-status" className="block text-sm font-medium text-neutral-800">
+          <label htmlFor="vendor-status" className="bp-label block">
             Status
           </label>
           <select
             id="vendor-status"
             name="status"
             defaultValue={status}
-            className="mt-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+            className="bp-field mt-1"
           >
             <option value="semua">Semua status</option>
             {VENDOR_STATUSES.map((option) => (
@@ -201,14 +200,14 @@ export default async function VendorsPage({
           </select>
         </div>
         <div>
-          <label htmlFor="vendor-city" className="block text-sm font-medium text-neutral-800">
+          <label htmlFor="vendor-city" className="bp-label block">
             Kota
           </label>
           <select
             id="vendor-city"
             name="city"
             defaultValue={city}
-            className="mt-1 max-w-[12rem] rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+            className="bp-field mt-1 max-w-[12rem]"
           >
             <option value="">Semua kota</option>
             {cities.map((cityName) => (
@@ -218,13 +217,13 @@ export default async function VendorsPage({
             ))}
           </select>
         </div>
-        <button
-          type="submit"
-          className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700"
-        >
+        <button type="submit" className="bp-button">
           Terapkan
         </button>
-        <Link href="/dashboard/vendors" className="text-sm text-neutral-600 underline underline-offset-4">
+        <Link
+          href="/dashboard/vendors"
+          className="inline-flex min-h-11 items-center text-sm text-[var(--bp-muted)] underline underline-offset-4"
+        >
           Reset
         </Link>
       </form>
@@ -238,31 +237,31 @@ export default async function VendorsPage({
       <VendorsManager vendors={vendors} />
 
       <nav aria-label="Paginasi vendor" className="flex items-center justify-between gap-3 text-sm">
-        <span className="text-neutral-600">
+        <span className="text-[var(--bp-muted)]">
           Halaman {page} dari {totalPages}
         </span>
         <div className="flex gap-2">
           {page > 1 ? (
             <Link
               href={vendorHref({ ...filters, page: page - 1 })}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 font-medium text-neutral-700 transition hover:bg-neutral-100"
+              className="bp-button bp-button--ghost"
             >
               Sebelumnya
             </Link>
           ) : (
-            <span className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-200 px-3 text-neutral-500">
+            <span className="bp-button bp-button--ghost opacity-50">
               Sebelumnya
             </span>
           )}
           {page < totalPages ? (
             <Link
               href={vendorHref({ ...filters, page: page + 1 })}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 font-medium text-neutral-700 transition hover:bg-neutral-100"
+              className="bp-button bp-button--ghost"
             >
               Berikutnya
             </Link>
           ) : (
-            <span className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-200 px-3 text-neutral-500">
+            <span className="bp-button bp-button--ghost opacity-50">
               Berikutnya
             </span>
           )}

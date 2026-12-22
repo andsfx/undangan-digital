@@ -25,6 +25,8 @@ interface RsvpFormProps {
   seats: number;
   initialResponses: RsvpAnswer[];
   closed?: boolean;
+  /** Checkbox "tampilkan juga sebagai ucapan" hanya muncul bila ini true. */
+  allowGuestMessage?: boolean;
 }
 
 interface Answer {
@@ -45,6 +47,8 @@ function errorMessageFor(code: string | null): string {
   if (code === "seats") return "Jumlah orang melebihi kursi yang diundang. Periksa kembali.";
   if (code === "event") return "Acara ini tidak tersedia untuk tautan Anda. Muat ulang halaman.";
   if (code === "invalid") return "Periksa kembali pilihan kehadiran dan jumlah orang.";
+  if (code === "closed") return "Ucapan di halaman undangan sedang ditutup.";
+  if (code === "url") return "Pesan tidak boleh berisi tautan bila ditampilkan sebagai ucapan.";
   if (code === "not_found") return "Undangan atau tamu tidak ditemukan. Periksa tautan Anda.";
   return "Jawaban belum terkirim. Periksa koneksi lalu coba lagi.";
 }
@@ -56,6 +60,7 @@ export function RsvpForm({
   seats,
   initialResponses,
   closed = false,
+  allowGuestMessage = false,
 }: RsvpFormProps) {
   const id = useId();
   const seatCap = Math.min(Math.max(seats, 1), 20);
@@ -78,6 +83,9 @@ export function RsvpForm({
   const [message, setMessage] = useState(
     initialResponses.find((answer) => answer.message)?.message ?? "",
   );
+  // Sesuai PRD, berbagi pesan sebagai ucapan aktif secara default.
+  const [shareAsWish, setShareAsWish] = useState(allowGuestMessage);
+  const singleSeat = seatCap === 1;
   const [saved, setSaved] = useState<RsvpAnswer[] | null>(
     initialResponses.length > 0 ? initialResponses : null,
   );
@@ -96,15 +104,15 @@ export function RsvpForm({
     setError(null);
   }
 
-  function changePax(eventId: string, raw: string) {
-    const next = Number(raw);
-    const clamped = Number.isFinite(next)
-      ? Math.min(Math.max(Math.trunc(next), 1), seatCap)
-      : 1;
-    setAnswers((current) => ({
-      ...current,
-      [eventId]: { ...current[eventId], pax: clamped },
-    }));
+  function stepPax(eventId: string, direction: -1 | 1) {
+    setAnswers((current) => {
+      const previous = current[eventId]?.pax ?? 1;
+      const next = Math.min(Math.max(previous + direction, 1), seatCap);
+      return {
+        ...current,
+        [eventId]: { ...current[eventId], pax: next },
+      };
+    });
   }
 
   async function onSubmit(formEvent: SyntheticEvent<HTMLFormElement>) {
@@ -123,14 +131,17 @@ export function RsvpForm({
     const responses = events.map((event) => {
       const answer = answers[event.id];
       const attendance = answer.attendance as Attendance;
+      const pax = singleSeat ? 1 : answer.pax;
       return {
         eventId: event.id,
         attendance,
-        paxCount: attendance === "tidak_hadir" ? 0 : Math.min(answer.pax, seatCap),
+        paxCount: attendance === "tidak_hadir" ? 0 : Math.min(pax, seatCap),
       };
     });
 
     const trimmedMessage = message.trim();
+    const shouldShareWish =
+      allowGuestMessage && shareAsWish && trimmedMessage.length > 0;
 
     try {
       const response = await fetch("/api/rsvp", {
@@ -141,6 +152,7 @@ export function RsvpForm({
           guest,
           responses,
           ...(trimmedMessage.length > 0 ? { message: trimmedMessage } : {}),
+          ...(shouldShareWish ? { shareAsWish: true } : {}),
         }),
       });
       const body: unknown = await response.json().catch(() => null);
@@ -184,7 +196,9 @@ export function RsvpForm({
               <span className="inv-rsvp__summary-event">{event.title}</span>
               <span className="inv-rsvp__summary-value">
                 {ATTENDANCE_LABEL[answer.attendance]}
-                {answer.attendance === "hadir" ? ` · ${answer.paxCount} orang` : ""}
+                {answer.attendance === "hadir" || answer.attendance === "ragu"
+                  ? ` · ${answer.paxCount} orang`
+                  : ""}
               </span>
             </li>
           ))}
@@ -236,22 +250,51 @@ export function RsvpForm({
               </div>
 
               {answer.attendance === "hadir" || answer.attendance === "ragu" ? (
-                <label className="inv-field inv-rsvp__pax" htmlFor={`${id}-${event.id}-pax`}>
-                  <span className="inv-field__label">Jumlah orang</span>
-                  <input
-                    id={`${id}-${event.id}-pax`}
-                    className="inv-input"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={seatCap}
-                    value={answer.pax}
-                    onChange={(changeEvent) => changePax(event.id, changeEvent.target.value)}
-                  />
-                  <span className="inv-field__hint">
-                    Kursi Anda: {seatCap} orang, termasuk Anda.
-                  </span>
-                </label>
+                singleSeat ? (
+                  <p className="inv-field__hint">
+                    Kursi Anda 1 orang; jumlah tamu otomatis 1.
+                  </p>
+                ) : (
+                  <div className="inv-field inv-rsvp__pax">
+                    <span className="inv-field__label" id={`${id}-${event.id}-pax`}>
+                      Jumlah orang
+                    </span>
+                    <div
+                      className="inv-stepper"
+                      role="group"
+                      aria-labelledby={`${id}-${event.id}-pax`}
+                    >
+                      <button
+                        type="button"
+                        className="inv-stepper__button"
+                        onClick={() => stepPax(event.id, -1)}
+                        disabled={answer.pax <= 1}
+                        aria-label="Kurangi jumlah orang"
+                      >
+                        −
+                      </button>
+                      <output
+                        className="inv-stepper__value"
+                        aria-live="polite"
+                        aria-label={`Jumlah orang: ${answer.pax}`}
+                      >
+                        {answer.pax}
+                      </output>
+                      <button
+                        type="button"
+                        className="inv-stepper__button"
+                        onClick={() => stepPax(event.id, 1)}
+                        disabled={answer.pax >= seatCap}
+                        aria-label="Tambah jumlah orang"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <span className="inv-field__hint">
+                      Kursi Anda: {seatCap} orang, termasuk Anda.
+                    </span>
+                  </div>
+                )
               ) : null}
             </fieldset>
           );
@@ -270,6 +313,18 @@ export function RsvpForm({
         />
         <span className="inv-form__counter">{message.length}/500</span>
       </label>
+
+      {allowGuestMessage ? (
+        <label className="inv-check" htmlFor={`${id}-share-wish`}>
+          <input
+            id={`${id}-share-wish`}
+            type="checkbox"
+            checked={shareAsWish}
+            onChange={(changeEvent) => setShareAsWish(changeEvent.target.checked)}
+          />
+          <span>Tampilkan juga pesan ini sebagai ucapan di halaman undangan</span>
+        </label>
+      ) : null}
 
       {error ? (
         <p className="inv-form__error" role="alert">

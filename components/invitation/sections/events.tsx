@@ -38,9 +38,8 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
   return (
     <section className="inv-section inv-events" id="events">
       <header className="inv-section__head">
-        <span className="inv-label">Itinerary</span>
-        <h2 className="inv-section__title">Jadwal keberangkatan</h2>
-        <p className="inv-section__lead">Mohon hadir 30 menit sebelum boarding.</p>
+        <span className="inv-label">Rangkaian acara</span>
+        <h2 className="inv-section__title">Rangkaian acara</h2>
       </header>
 
       <div className="inv-events__list">
@@ -49,7 +48,7 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
             <div className="inv-event__body">
               <div className="inv-event__meta">
                 <span className="inv-label">
-                  Penerbangan {String(index + 1).padStart(2, "0")}
+                  Rangkaian {String(index + 1).padStart(2, "0")}
                 </span>
               </div>
               <h3 className="inv-event__title">{event.title}</h3>
@@ -94,7 +93,7 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
               <span className="inv-event__glyph">
                 <EventGlyph kind={event.kind} />
               </span>
-              <span className="inv-label">Gerbang</span>
+              <span className="inv-label">Lokasi</span>
               <strong className="inv-event__gate">
                 {event.venueName ?? eventKindLabel(event.kind)}
               </strong>

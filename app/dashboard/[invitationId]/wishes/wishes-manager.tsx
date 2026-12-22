@@ -35,10 +35,10 @@ function WishButton({
       disabled={pending}
       className={
         tone === "approve"
-          ? "rounded-lg border border-emerald-300 px-3 py-1.5 text-sm font-medium text-emerald-800 transition hover:bg-emerald-50 disabled:opacity-60"
+          ? "bp-button border-emerald-300 bg-emerald-50 text-emerald-900"
           : tone === "hide"
-            ? "rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
-            : "rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-60"
+            ? "bp-button border-red-300 bg-red-50 text-red-700"
+            : "bp-button bp-button--ghost"
       }
     >
       {pending ? "Menyimpan…" : label}
@@ -112,8 +112,8 @@ export function WishesManager({
       {notice ? <FormAlert state={notice} /> : null}
 
       {wishes.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
+        <div className="bp-panel flex flex-wrap items-center justify-between gap-2 p-3">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-[var(--bp-ink)]">
             <input
               type="checkbox"
               checked={allSelected}
@@ -136,7 +136,7 @@ export function WishesManager({
                 name="status"
                 value="approved"
                 disabled={bulkPending}
-                className="rounded-lg border border-emerald-300 px-3 py-1.5 text-sm font-medium text-emerald-800 disabled:opacity-60"
+                className="bp-button border-emerald-300 bg-emerald-50 text-emerald-900"
               >
                 Setujui
               </button>
@@ -145,7 +145,7 @@ export function WishesManager({
                 name="status"
                 value="hidden"
                 disabled={bulkPending}
-                className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 disabled:opacity-60"
+                className="bp-button border-red-300 bg-red-50 text-red-700"
               >
                 Sembunyikan
               </button>
@@ -155,35 +155,34 @@ export function WishesManager({
       ) : null}
 
       {wishes.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
+        <p className="bp-panel border-dashed p-6 text-sm text-[var(--bp-muted)]">
           Belum ada ucapan pada filter ini.
         </p>
       ) : (
         <ul className="space-y-3">
           {wishes.map((wish) => (
-            <li
-              key={wish.id}
-              className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
-            >
+            <li key={wish.id} className="bp-panel p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-medium">{wish.name}</p>
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-neutral-700">
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[var(--bp-ink)]">
                     {wish.message}
                   </p>
-                  <p className="mt-2 text-xs text-neutral-500">
+                  <p className="mt-2 text-xs text-[var(--bp-muted)]">
                     {formatJakartaDateTime(wish.created_at)} ·{" "}
                     {WISH_STATUS_LABELS[wish.status] ?? wish.status}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-start gap-2">
-                  <input
-                    type="checkbox"
-                    checked={selected.has(wish.id)}
-                    onChange={() => toggleWish(wish.id)}
-                    aria-label={`Pilih ucapan dari ${wish.name}`}
-                    className="mt-2 h-4 w-4"
-                  />
+                  <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(wish.id)}
+                      onChange={() => toggleWish(wish.id)}
+                      aria-label={`Pilih ucapan dari ${wish.name}`}
+                      className="h-4 w-4"
+                    />
+                  </label>
                   {actionsFor(wish.status).map((wishAction) => (
                     <form key={wishAction.status} action={action}>
                       <input type="hidden" name="invitationId" value={invitationId} />

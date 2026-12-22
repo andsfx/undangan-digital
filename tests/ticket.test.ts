@@ -15,13 +15,13 @@ describe("e-tiket personal", () => {
       { label: "Tanggal", value: "29 Januari 2027" },
       { label: "Waktu", value: "08.00 WIB" },
       { label: "Acara", value: "Akad Nikah" },
-      { label: "Gerbang", value: "Balai Kartini" },
+      { label: "Lokasi", value: "Balai Kartini" },
       { label: "Kursi", value: "4 orang" },
     ]);
   });
   it("tidak mencetak null untuk lokasi dan kursi yang belum diisi", () => {
     assert.deepEqual(ticketLines({ ...ticket, venueLabel: null, seats: null }).slice(-2), [
-      { label: "Gerbang", value: "Menyusul" }, { label: "Kursi", value: "Menyusul" },
+      { label: "Lokasi", value: "Menyusul" }, { label: "Kursi", value: "Menyusul" },
     ]);
   });
   it("membuat nama PNG aman untuk nama panjang, karakter path, dan non-Latin", () => {

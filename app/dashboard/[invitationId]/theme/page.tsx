@@ -48,6 +48,7 @@ interface SettingsRow {
 interface InvitationRow {
   id: string;
   slug: string;
+  status: string;
   groom_nickname: string;
   bride_nickname: string;
   deleted_at: string | null;
@@ -65,7 +66,7 @@ export default async function ThemePage({
   const [invitationResult, settingsResult] = await Promise.all([
     supabase
       .from("invitations")
-      .select("id, slug, groom_nickname, bride_nickname, deleted_at")
+      .select("id, slug, status, groom_nickname, bride_nickname, deleted_at")
       .eq("id", invitationId)
       .maybeSingle(),
     supabase
@@ -111,6 +112,7 @@ export default async function ThemePage({
     <ThemeForm
       invitationId={invitationId}
       slug={invitation.slug}
+      status={invitation.status}
       couple={`${invitation.groom_nickname} & ${invitation.bride_nickname}`}
       themeKey={themeKey}
       colors={themeColors}

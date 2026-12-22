@@ -14,7 +14,7 @@ export function CountdownSection({ data }: { data: InvitationPageData }) {
   return (
     <section className="inv-board" id="countdown">
       <div className="inv-board__panel">
-        <span className="inv-label inv-board__label">Papan keberangkatan</span>
+        <span className="inv-label inv-board__label">Menuju hari bahagia</span>
         <h2 className="inv-board__title">Menuju hari bahagia</h2>
         <hr className="inv-board__rule" />
 
@@ -44,7 +44,7 @@ export function CountdownSection({ data }: { data: InvitationPageData }) {
           Simpan ke kalender
         </a>
 
-        <p className="inv-script inv-board__note">sampai jumpa di gerbang keberangkatan</p>
+        <p className="inv-script inv-board__note">sampai jumpa di hari bahagia kami</p>
       </div>
     </section>
   );

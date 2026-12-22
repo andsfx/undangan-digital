@@ -36,7 +36,7 @@ export function ticketLines(fields: TicketFields): TicketLine[] {
     { label: "Tanggal", value: fields.dateLabel },
     { label: "Waktu", value: fields.timeLabel },
     { label: "Acara", value: fields.eventLabel },
-    { label: "Gerbang", value: fields.venueLabel ?? "Menyusul" },
+    { label: "Lokasi", value: fields.venueLabel ?? "Menyusul" },
     { label: "Kursi", value: fields.seats ? `${fields.seats} orang` : "Menyusul" },
   ];
 }

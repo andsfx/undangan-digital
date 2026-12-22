@@ -39,17 +39,17 @@ function Toggle({
   hint?: string;
 }) {
   return (
-    <label htmlFor={id} className="flex items-start gap-2 text-sm text-neutral-800">
+    <label htmlFor={id} className="flex min-h-11 items-start gap-2 py-1 text-sm text-[var(--bp-ink)]">
       <input
         id={id}
         name={id}
         type="checkbox"
         defaultChecked={defaultChecked}
-        className="mt-0.5 h-4 w-4 rounded border-neutral-300"
+        className="mt-0.5 h-4 w-4 rounded border-[var(--bp-line-strong)]"
       />
       <span>
         {label}
-        {hint ? <span className="block text-xs text-neutral-500">{hint}</span> : null}
+        {hint ? <span className="block text-xs text-[var(--bp-muted)]">{hint}</span> : null}
       </span>
     </label>
   );
@@ -58,6 +58,7 @@ function Toggle({
 export function ThemeForm({
   invitationId,
   slug,
+  status,
   couple,
   themeKey: initialThemeKey,
   colors: initialColors,
@@ -78,6 +79,7 @@ export function ThemeForm({
 }: {
   invitationId: string;
   slug: string;
+  status: string;
   couple: string;
   themeKey: string;
   colors: ThemeColors;
@@ -166,13 +168,37 @@ export function ThemeForm({
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Tema &amp; pengaturan</h1>
-        <p className="mt-1 text-sm text-neutral-600">
-          Perubahan langsung berlaku di halaman publik{" "}
-          <a href={`/${slug}`} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-            /{slug}
-          </a>
-          .
+        <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
+          Tema &amp; pengaturan
+        </h1>
+        <p className="mt-1 text-sm text-[var(--bp-muted)]">
+          {status === "active" ? (
+            <>
+              Perubahan langsung berlaku di halaman publik{" "}
+              <a
+                href={`/${slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center underline underline-offset-4"
+              >
+                /{slug}
+              </a>
+              .
+            </>
+          ) : (
+            <>
+              Undangan belum aktif.{" "}
+              <a
+                href={`/dashboard/${invitationId}/preview`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center underline underline-offset-4"
+              >
+                Buka pratinjau
+              </a>{" "}
+              untuk melihat hasilnya sebelum dipublikasikan.
+            </>
+          )}
         </p>
       </div>
 
@@ -186,21 +212,21 @@ export function ThemeForm({
         <input type="hidden" name="invitationId" value={invitationId} />
         <FormAlert state={settingsState} />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-neutral-600">
+          <p className="text-xs text-[var(--bp-muted)]">
             Semua bagian disimpan bersama. Pengaturan lanjutan bisa dibuka satu per satu.
           </p>
           <button
             type="submit"
             disabled={settingsPending}
-            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="bp-button"
           >
             {settingsPending ? "Menyimpan…" : "Simpan pengaturan"}
           </button>
         </div>
 
-        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold tracking-tight">Tema</h2>
-          <p className="mt-1 text-sm text-neutral-600">
+        <section className="bp-panel p-6 sm:p-8">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">Tema</h2>
+          <p className="mt-1 text-sm text-[var(--bp-muted)]">
             Pilih preset sebagai titik awal, lalu sesuaikan warnanya.
           </p>
 
@@ -258,7 +284,7 @@ export function ThemeForm({
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {COLOR_FIELDS.map((colorField) => (
               <div key={colorField.name}>
-                <label htmlFor={colorField.name} className="block text-sm font-medium text-neutral-800">
+                <label htmlFor={colorField.name} className="bp-label block">
                   {colorField.label}
                 </label>
                 <div className="mt-1 flex items-center gap-2">
@@ -277,9 +303,9 @@ export function ThemeForm({
                     aria-describedby={
                       errors[colorField.name] ? `${colorField.name}-error` : undefined
                     }
-                    className="h-11 w-12 cursor-pointer rounded border border-neutral-300"
+                    className="h-11 w-12 cursor-pointer rounded border border-[var(--bp-line-strong)]"
                   />
-                  <code className="text-xs text-neutral-600">{colors[colorField.token]}</code>
+                  <code className="text-xs text-[var(--bp-muted)]">{colors[colorField.token]}</code>
                 </div>
                 <FieldError id={colorField.name} message={errors[colorField.name]} />
               </div>
@@ -366,12 +392,12 @@ export function ThemeForm({
           </figure>
         </section>
 
-        <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
-          <summary className="cursor-pointer p-6 text-lg font-semibold tracking-tight">
+        <details className="bp-panel">
+          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
             Urutan &amp; visibilitas section
           </summary>
           <div className="px-6 pb-6">
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-[var(--bp-muted)]">
             Sampul selalu tampil dan tidak bisa dipindah. Section lain bisa diurutkan
             dan disembunyikan.
           </p>
@@ -380,8 +406,8 @@ export function ThemeForm({
             const index = order.indexOf(key);
             const section = sectionsByKey.get(key);
             return (
-              <div key={key} className="flex flex-wrap items-center gap-3 border-b border-neutral-100 py-2">
-                <label className="flex min-w-[12rem] items-center gap-2 text-sm">
+              <div key={key} className="flex flex-wrap items-center gap-3 border-b border-[var(--bp-line)] py-2">
+                <label className="flex min-h-11 min-w-[12rem] items-center gap-2 text-sm text-[var(--bp-ink)]">
                   <input
                     type="checkbox"
                     name={`visible_${key}`}
@@ -393,12 +419,12 @@ export function ThemeForm({
                         [key]: changeEvent.target.checked,
                       }))
                     }
-                    className="h-4 w-4 rounded border-neutral-300"
+                    className="h-4 w-4 rounded border-[var(--bp-line-strong)]"
                   />
                   {section?.label ?? key}
                 </label>
                 {key === "cover" ? (
-                  <span className="text-xs text-neutral-600">selalu tampil</span>
+                  <span className="text-xs text-[var(--bp-muted)]">selalu tampil</span>
                 ) : (
                   <div className="flex gap-1">
                     <button
@@ -406,7 +432,7 @@ export function ThemeForm({
                       onClick={() => moveSection(key, -1)}
                       disabled={index <= 1}
                       aria-label={`Naikkan ${section?.label ?? key}`}
-                      className="rounded border border-neutral-300 px-2 py-0.5 text-xs disabled:opacity-40"
+                      className="bp-button bp-button--ghost min-h-11 min-w-11 px-0"
                     >
                       ↑
                     </button>
@@ -415,7 +441,7 @@ export function ThemeForm({
                       onClick={() => moveSection(key, 1)}
                       disabled={index === order.length - 1}
                       aria-label={`Turunkan ${section?.label ?? key}`}
-                      className="rounded border border-neutral-300 px-2 py-0.5 text-xs disabled:opacity-40"
+                      className="bp-button bp-button--ghost min-h-11 min-w-11 px-0"
                     >
                       ↓
                     </button>
@@ -431,8 +457,8 @@ export function ThemeForm({
           </div>
         </details>
 
-        <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
-          <summary className="cursor-pointer p-6 text-lg font-semibold tracking-tight">
+        <details className="bp-panel">
+          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
             Dress code
           </summary>
           <div className="px-6 pb-6">
@@ -444,7 +470,7 @@ export function ThemeForm({
             />
           </div>
           <div className="mt-4">
-            <label htmlFor="dress_code_text" className="block text-sm font-medium text-neutral-800">
+            <label htmlFor="dress_code_text" className="bp-label block">
               Catatan dress code
             </label>
             <textarea
@@ -459,12 +485,12 @@ export function ThemeForm({
           </div>
 
           <div className="mt-4">
-            <p className="text-sm font-medium text-neutral-800">Warna dress code (maks. 6)</p>
+            <p className="text-sm font-medium text-[var(--bp-ink)]">Warna dress code (maks. 6)</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {dressColors.map((color, index) => (
                 <span
                   key={`${color}-${index}`}
-                  className="flex items-center gap-1 rounded-full border border-neutral-200 py-1 pl-2 pr-1"
+                  className="flex items-center gap-1 rounded-full border border-[var(--bp-line)] py-1 pl-2 pr-1"
                 >
                   <span
                     className="h-4 w-4 rounded-full border border-black/10"
@@ -477,7 +503,7 @@ export function ThemeForm({
                       setDressColors((previous) => previous.filter((_, position) => position !== index))
                     }
                     aria-label={`Hapus warna ${color}`}
-                    className="rounded-full px-1 text-xs text-neutral-500 hover:bg-neutral-100"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-xs text-[var(--bp-muted)] hover:bg-[var(--bp-stub)]"
                   >
                     ×
                   </button>
@@ -491,13 +517,13 @@ export function ThemeForm({
                 aria-label="Warna dress code baru"
                 value={dressColorDraft}
                 onChange={(changeEvent) => setDressColorDraft(changeEvent.target.value)}
-                className="h-11 w-12 cursor-pointer rounded border border-neutral-300"
+                className="h-11 w-12 cursor-pointer rounded border border-[var(--bp-line-strong)]"
               />
               <button
                 type="button"
                 onClick={addDressColor}
                 disabled={dressColors.length >= 6}
-                className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50"
+                className="bp-button bp-button--ghost"
               >
                 Tambah warna
               </button>
@@ -507,8 +533,8 @@ export function ThemeForm({
           </div>
         </details>
 
-        <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
-          <summary className="cursor-pointer p-6 text-lg font-semibold tracking-tight">
+        <details className="bp-panel">
+          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
             Live streaming
           </summary>
           <div className="px-6 pb-6">
@@ -520,7 +546,7 @@ export function ThemeForm({
             />
           </div>
           <div className="mt-4">
-            <label htmlFor="live_stream_url" className="block text-sm font-medium text-neutral-800">
+            <label htmlFor="live_stream_url" className="bp-label block">
               URL live streaming
             </label>
             <input
@@ -538,14 +564,14 @@ export function ThemeForm({
           </div>
         </details>
 
-        <details className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
-          <summary className="cursor-pointer p-6 text-lg font-semibold tracking-tight">
+        <details className="bp-panel">
+          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
             RSVP &amp; ucapan
           </summary>
           <div className="px-6 pb-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="rsvp_deadline" className="block text-sm font-medium text-neutral-800">
+              <label htmlFor="rsvp_deadline" className="bp-label block">
                 Batas RSVP
               </label>
               <input
@@ -557,14 +583,14 @@ export function ThemeForm({
                 aria-describedby={errors.rsvp_deadline ? "rsvp_deadline-error" : undefined}
                 className={INPUT_CLASS}
               />
-              <p className="mt-1 text-xs text-neutral-500">
+              <p className="mt-1 text-xs text-[var(--bp-muted)]">
                 Kosongkan bila tidak ada batas. Berlaku sampai akhir hari (WIB).
               </p>
               <FieldError id="rsvp_deadline" message={errors.rsvp_deadline} />
             </div>
 
             <div>
-              <label htmlFor="guest_title_default" className="block text-sm font-medium text-neutral-800">
+              <label htmlFor="guest_title_default" className="bp-label block">
                 Gelar default tamu baru
               </label>
               <select
@@ -605,15 +631,15 @@ export function ThemeForm({
         <button
           type="submit"
           disabled={settingsPending}
-          className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="bp-button"
         >
           {settingsPending ? "Menyimpan…" : "Simpan pengaturan"}
         </button>
       </form>
 
-      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold tracking-tight">Berkas musik</h2>
-        <p className="mt-1 text-sm text-neutral-600">
+      <section className="bp-panel p-6 sm:p-8">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">Berkas musik</h2>
+        <p className="mt-1 text-sm text-[var(--bp-muted)]">
           {activeMusicName ? (
             <>
               Berkas aktif: <code className="text-xs">{activeMusicName}</code>
@@ -628,7 +654,7 @@ export function ThemeForm({
           <input type="hidden" name="invitationId" value={invitationId} />
           <FormAlert state={uploadState} />
           <div>
-            <label htmlFor="music-file" className="block text-sm font-medium text-neutral-800">
+            <label htmlFor="music-file" className="bp-label block">
               Unggah berkas audio
             </label>
             <input
@@ -637,14 +663,14 @@ export function ThemeForm({
               type="file"
               accept="audio/*"
               required
-              className="mt-1 block w-full text-sm"
+              className="bp-field mt-1 block w-full"
             />
-            <p className="mt-1 text-xs text-neutral-500">Maksimal 4 MB, hanya audio/*.</p>
+            <p className="mt-1 text-xs text-[var(--bp-muted)]">Maksimal 4 MB, hanya audio/*.</p>
           </div>
           <button
             type="submit"
             disabled={uploadPending}
-            className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="bp-button"
           >
             {uploadPending ? "Mengunggah…" : "Unggah musik"}
           </button>
@@ -652,7 +678,7 @@ export function ThemeForm({
 
         <form
           action={removeAction}
-          className="mt-4 space-y-2 border-t border-neutral-100 pt-4"
+          className="mt-4 space-y-2 border-t border-[var(--bp-line)] pt-4"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
           <FormAlert state={removeState} />
@@ -660,7 +686,7 @@ export function ThemeForm({
             title="Hapus musik?"
             message="Berkas musik dilepas dari undangan. Unggah ulang bila ingin memakainya lagi."
             disabled={removePending || !musicTrackPath}
-            className="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+            className="bp-button bp-button--ghost border-red-300 text-red-700"
           >
             {removePending ? "Menghapus…" : "Hapus musik"}
           </ConfirmSubmit>

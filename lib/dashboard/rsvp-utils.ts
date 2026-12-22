@@ -36,6 +36,26 @@ export function isAttendanceFilter(value: string | undefined): boolean {
   return ATTENDANCE_FILTERS.some((filter) => filter.value === value);
 }
 
+export interface RsvpGuestRef {
+  deleted_at?: string | null;
+}
+
+export type RsvpGuestJoin = RsvpGuestRef | RsvpGuestRef[] | null;
+
+/**
+ * Tamu yang sudah di-soft-delete tidak boleh ikut agregasi RSVP walau baris
+ * `rsvp`-nya masih tersimpan. Query sudah memakai `!inner` + filter
+ * `deleted_at is null`; filter ini jaring pengaman untuk hasil yang terlanjur
+ * termuat.
+ */
+export function activeRsvpRows<T extends { guest?: RsvpGuestJoin }>(rows: T[]): T[] {
+  return rows.filter((row) => {
+    const guest = Array.isArray(row.guest) ? (row.guest[0] ?? null) : row.guest;
+    if (guest && (guest.deleted_at ?? null) !== null) return false;
+    return true;
+  });
+}
+
 export function isWishFilter(value: string | undefined): boolean {
   return WISH_FILTERS.some((filter) => filter.value === value);
 }

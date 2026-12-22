@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getClientIp, getIpHashSalt, hashIp } from "@/lib/http/ip";
 import { checkRateLimitDistributed } from "@/lib/http/rate-limit";
 import { isRsvpClosed } from "@/lib/invitation/deadline";
+import { decideRsvpWish } from "@/lib/invitation/rsvp-wish";
+import { guestDisplayName } from "@/lib/invitation/guest-name";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -26,6 +28,7 @@ const bodySchema = z
     guest: slug,
     responses: z.array(responseSchema).min(1).max(20),
     message: z.string().trim().max(500).optional(),
+    shareAsWish: z.boolean().optional(),
   })
   .refine(
     (value) => new Set(value.responses.map((response) => response.eventId)).size === value.responses.length,
@@ -40,6 +43,7 @@ function fail(code: string, status: number) {
 
 interface SettingsRelation {
   rsvp_deadline: string | null;
+  allow_guest_message: boolean | null;
 }
 
 interface EventRelation {
@@ -59,6 +63,8 @@ interface InvitationWithEventsRow {
 
 interface GuestWithLinksRow {
   id: string;
+  name: string;
+  title: string;
   seats: number;
   guest_events: GuestEventRow[] | null;
 }
@@ -74,16 +80,17 @@ export async function POST(request: NextRequest) {
   const parsed = bodySchema.safeParse(payload);
   if (!parsed.success) return fail("invalid", 400);
 
-  const { invitation, guest, responses, message } = parsed.data;
+  const { invitation, guest, responses, message, shareAsWish } = parsed.data;
 
   const salt = getIpHashSalt();
+  let ipHash: string | null = null;
   if (!salt) {
     console.error("[rsvp] IP_HASH_SALT belum diisi");
     if (process.env.NODE_ENV === "production") {
       return fail("server", 500);
     }
   } else {
-    const ipHash = hashIp(getClientIp(request), salt);
+    ipHash = hashIp(getClientIp(request), salt);
     const limit = await checkRateLimitDistributed({
       key: `rsvp:${ipHash}:${guest}`,
       limit: 10,
@@ -98,7 +105,7 @@ export async function POST(request: NextRequest) {
     // Query 1: undangan + settings + acara aktif dalam satu round-trip.
     const { data: invitationData, error: invitationError } = await admin
       .from("invitations")
-      .select("id, invitation_settings(rsvp_deadline), events(id, is_active)")
+      .select("id, invitation_settings(rsvp_deadline, allow_guest_message), events(id, is_active)")
       .eq("slug", invitation)
       .eq("status", "active")
       .is("deleted_at", null)
@@ -126,7 +133,7 @@ export async function POST(request: NextRequest) {
     // Query 2: tamu + tautan guest_events dalam satu round-trip.
     const { data: guestData, error: guestError } = await admin
       .from("guests")
-      .select("id, seats, guest_events(event_id)")
+      .select("id, name, title, seats, guest_events(event_id)")
       .eq("invitation_id", invitationRow.id)
       .eq("slug", guest)
       .is("deleted_at", null)
@@ -162,6 +169,16 @@ export async function POST(request: NextRequest) {
     }
 
     const trimmedMessage = message && message.length > 0 ? message : null;
+    const wishDecision = decideRsvpWish({
+      shareAsWish: shareAsWish === true,
+      allowGuestMessage: settings?.allow_guest_message !== false,
+      message: trimmedMessage ?? "",
+    });
+    if (wishDecision.action === "reject") {
+      return wishDecision.code === "closed"
+        ? fail("closed", 403)
+        : fail("url", 400);
+    }
 
     // Satu upsert untuk semua acara: unique (guest_id, event_id) membuat
     // jawaban ulang mengubah baris yang sama, bukan menambah baris baru.
@@ -180,6 +197,39 @@ export async function POST(request: NextRequest) {
     if (upsertError) {
       console.error("[rsvp] gagal menyimpan jawaban:", upsertError.message);
       return fail("server", 500);
+    }
+
+    if (wishDecision.action === "create" && trimmedMessage) {
+      // Idempoten untuk "Ubah jawaban": jangan buat ucapan duplikat bila tamu
+      // mengirim ulang pesan yang sama.
+      const { data: existingWish, error: wishLookupError } = await admin
+        .from("wishes")
+        .select("id")
+        .eq("invitation_id", invitationRow.id)
+        .eq("guest_id", guestId)
+        .eq("message", trimmedMessage)
+        .limit(1)
+        .maybeSingle();
+
+      if (wishLookupError) {
+        console.error("[rsvp] gagal memeriksa ucapan lama:", wishLookupError.message);
+        return fail("server", 500);
+      }
+
+      if (!existingWish) {
+        const { error: wishError } = await admin.from("wishes").insert({
+          invitation_id: invitationRow.id,
+          guest_id: guestId,
+          name: guestDisplayName(guestRow.title, guestRow.name),
+          message: trimmedMessage,
+          status: "pending",
+          ip_hash: ipHash,
+        });
+        if (wishError) {
+          console.error("[rsvp] gagal menyimpan ucapan dari RSVP:", wishError.message);
+          return fail("server", 500);
+        }
+      }
     }
 
     return NextResponse.json({ ok: true });

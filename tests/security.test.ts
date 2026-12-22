@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { safeNextPath } from "../lib/auth/next-path";
+import {
+  authRateLimitScopes,
+  checkAuthRateLimits,
+} from "../lib/auth/rate-limit";
 import { detectAudioFormat, detectImageFormat } from "../lib/http/file-signature";
 import { getClientIp, hashIp } from "../lib/http/ip";
 import { checkRateLimit, resetRateLimitBuckets } from "../lib/http/rate-limit";
@@ -102,6 +106,52 @@ describe("getClientIp & hashIp", () => {
     assert.equal(a.length, 64);
     assert.equal(a, b);
     assert.notEqual(a, c);
+  });
+});
+
+describe("authRateLimitScopes", () => {
+  it("login memberi batas per-IP+email, per-IP, dan per-email tanpa lockout satu IP", () => {
+    const scopes = authRateLimitScopes("login", "a@example.com", "iphash");
+    const byKey = new Map(scopes.map((scope) => [scope.key, scope]));
+
+    assert.deepEqual(
+      scopes.map((scope) => scope.key),
+      [
+        "auth:login:ip:iphash:a@example.com",
+        "auth:login:ip:iphash",
+        "auth:login:a@example.com",
+      ],
+    );
+    const ipEmail = byKey.get("auth:login:ip:iphash:a@example.com");
+    const ipOnly = byKey.get("auth:login:ip:iphash");
+    const emailOnly = byKey.get("auth:login:a@example.com");
+    assert.ok(ipEmail && ipOnly && emailOnly);
+    // Batas global per akun harus lebih longgar dari batas satu IP+email agar
+    // satu IP tidak bisa mengunci akun korban dari IP lain.
+    assert.ok(emailOnly.limit > ipEmail.limit);
+    assert.ok(ipOnly.limit > ipEmail.limit);
+  });
+
+  it("register dan reset membatasi per email sekaligus per IP hash", () => {
+    for (const kind of ["register", "reset"] as const) {
+      const scopes = authRateLimitScopes(kind, "b@example.com", "hash2");
+      assert.deepEqual(
+        scopes.map((scope) => scope.key),
+        [`auth:${kind}:b@example.com`, `auth:${kind}:ip:hash2`],
+      );
+    }
+  });
+
+  it("satu IP yang menghabiskan kuota tidak memblokir IP lain", async () => {
+    resetRateLimitBuckets();
+    for (let index = 0; index < 10; index += 1) {
+      assert.equal(
+        await checkAuthRateLimits("register", `user${index}@example.com`, "ip-a"),
+        true,
+      );
+    }
+    assert.equal(await checkAuthRateLimits("register", "user10@example.com", "ip-a"), false);
+    assert.equal(await checkAuthRateLimits("register", "user11@example.com", "ip-b"), true);
   });
 });
 

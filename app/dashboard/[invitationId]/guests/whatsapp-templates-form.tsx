@@ -59,6 +59,35 @@ export function WhatsappTemplatesForm({
           </div>
           <FieldError id="wa-preset" message={state.fieldErrors?.preset} />
         </fieldset>
+        <div>
+          <label htmlFor="wa-reminder" className="block text-sm font-medium">
+            Pengingat tamu yang belum RSVP (wajib)
+          </label>
+          <p id="wa-reminder-hint" className="mt-1 text-xs text-[var(--bp-muted)]">
+            Dipakai tombol “Ingatkan via WhatsApp” di halaman RSVP. Placeholder yang tersedia:{" "}
+            {"{nama}"}, {"{mempelai}"}, {"{link}"}. Maksimal {WHATSAPP_MAX_LENGTH} karakter.
+          </p>
+          <textarea
+            id="wa-reminder"
+            name="reminder"
+            rows={3}
+            required
+            value={draft.reminder}
+            readOnly={!canEdit}
+            disabled={pending || unavailable}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, reminder: event.target.value }))
+            }
+            aria-invalid={Boolean(state.fieldErrors?.reminder)}
+            aria-describedby={`wa-reminder-hint${state.fieldErrors?.reminder ? " wa-reminder-error" : ""}`}
+            className={INPUT_CLASS}
+          />
+          <p className="mt-1 text-xs text-[var(--bp-muted)]">
+            {draft.reminder.length.toLocaleString("id-ID")} /{" "}
+            {WHATSAPP_MAX_LENGTH.toLocaleString("id-ID")} karakter
+          </p>
+          <FieldError id="wa-reminder" message={state.fieldErrors?.reminder} />
+        </div>
         {WHATSAPP_PRESETS.map((preset) => {
           const id = `wa-${preset.key}`;
           const error = state.fieldErrors?.[`body_${preset.key}`];

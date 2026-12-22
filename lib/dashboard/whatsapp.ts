@@ -39,9 +39,14 @@ export const WHATSAPP_PRESETS: WhatsappPreset[] = [
   },
 ];
 
+export const DEFAULT_REMINDER_BODY =
+  "Halo {nama}, terima kasih sudah membuka undangan pernikahan kami. Mohon kesediaannya mengonfirmasi kehadiran (RSVP) melalui tautan berikut agar kami bisa menyiapkan kursi dengan baik: {link}";
+
 export interface WhatsappTemplates {
   preset: WhatsappPresetKey;
   bodies: Record<WhatsappPresetKey, string>;
+  /** Template pengingat untuk tamu yang sudah membuka undangan tapi belum RSVP. */
+  reminder: string;
 }
 
 export function isWhatsappPresetKey(value: string): value is WhatsappPresetKey {
@@ -60,6 +65,7 @@ export function defaultWhatsappTemplates(): WhatsappTemplates {
     bodies: Object.fromEntries(
       WHATSAPP_PRESETS.map((preset) => [preset.key, preset.body]),
     ) as Record<WhatsappPresetKey, string>,
+    reminder: DEFAULT_REMINDER_BODY,
   };
 }
 
@@ -89,7 +95,15 @@ export function parseWhatsappTemplates(raw: unknown): WhatsappTemplates {
     }
   }
 
-  return { preset, bodies };
+  let reminder = fallback.reminder;
+  if ("reminder" in source) {
+    const value = source.reminder;
+    if (typeof value === "string" && value.trim().length > 0) {
+      reminder = value.slice(0, WHATSAPP_MAX_LENGTH);
+    }
+  }
+
+  return { preset, bodies, reminder };
 }
 
 export type WhatsappValues = Partial<

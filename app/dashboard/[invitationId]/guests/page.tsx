@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation";
 import { requireMembership } from "@/lib/dashboard/guard";
-import { isGuestFilter, type GuestFilterValue } from "@/lib/dashboard/guest-utils";
+import {
+  isGuestFilter,
+  matchesGuestFilter,
+  type GuestFilterValue,
+} from "@/lib/dashboard/guest-utils";
 import { parseWhatsappTemplates } from "@/lib/dashboard/whatsapp";
 import { createServerClient } from "@/lib/supabase/server";
 import type { EventOption } from "./guest-fields";
@@ -97,13 +101,7 @@ export default async function GuestsPage({
   }));
 
   // Data tamu satu undangan kecil; filter di sini menghindari query kedua.
-  const guests = allGuests.filter((guest) => {
-    if (filter === "belum_dikirim") return guest.delivery === "belum_dikirim";
-    if (filter === "terkirim") return guest.delivery === "terkirim";
-    if (filter === "dibuka") return guest.first_opened_at !== null;
-    if (filter === "belum_rsvp") return !guest.hasRsvp;
-    return true;
-  });
+  const guests = allGuests.filter((guest) => matchesGuestFilter(guest, filter));
 
   const settings = settingsResult.data as { guest_title_default: string | null; whatsapp_templates: unknown } | null;
 
@@ -115,6 +113,7 @@ export default async function GuestsPage({
         </p>
       ) : null}
       <GuestsManager
+        allGuests={allGuests}
         invitationId={invitationId}
         invitationSlug={invitation.slug}
         couple={`${invitation.groom_nickname} & ${invitation.bride_nickname}`}

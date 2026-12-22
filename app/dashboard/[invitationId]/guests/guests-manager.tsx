@@ -11,6 +11,7 @@ import {
   markSent,
   updateGuest,
 } from "@/lib/dashboard/actions/guests";
+import { csvCell, csvDocument } from "@/lib/dashboard/csv";
 import {
   INITIAL_ACTION_STATE,
   INITIAL_GUEST_IMPORT_STATE,
@@ -25,6 +26,7 @@ import {
   type GuestFilterValue,
 } from "@/lib/dashboard/guest-utils";
 import { presetForCategory, renderTemplate, type WhatsappTemplates } from "@/lib/dashboard/whatsapp";
+import { SendQueue } from "./send-queue";
 import { WhatsappTemplatesForm } from "./whatsapp-templates-form";
 import { formatShortDate } from "@/lib/invitation/format";
 import { guestDisplayName } from "@/lib/invitation/guest-name";
@@ -50,6 +52,7 @@ export function GuestsManager({
   defaultTitle,
   events,
   guests,
+  allGuests,
   filter,
   canEdit,
   templates,
@@ -62,6 +65,7 @@ export function GuestsManager({
   defaultTitle: string;
   events: EventOption[];
   guests: GuestRecord[];
+  allGuests: GuestRecord[];
   filter: GuestFilterValue;
   canEdit: boolean;
   templates: WhatsappTemplates;
@@ -76,6 +80,7 @@ export function GuestsManager({
   const [category, setCategory] = useState("semua");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [queueOpen, setQueueOpen] = useState(false);
 
   const [createState, createAction, createPending] = useActionState(
     createGuest,
@@ -226,19 +231,33 @@ export function GuestsManager({
     }
   }
 
+  function downloadSampleCsv() {
+    const csv = csvDocument([
+      "nama,gelar,telepon,kategori,kursi,acara",
+      "Budi Santoso,bapak,081234567890,vip,2,akad;resepsi",
+      "Siti Aminah,ibu,081298765432,keluarga,4,",
+    ]);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "contoh-import-tamu.csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   function downloadLinks() {
     const rows = selectedGuests.length > 0 ? selectedGuests : visibleGuests;
     if (rows.length === 0) {
       setNotice({ ok: false, message: "Tidak ada tamu yang bisa diunduh." });
       return;
     }
-    const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
-    const csv = [
+    const csv = csvDocument([
       "nama,tautan",
       ...rows.map((guest) =>
-        [escape(guestDisplayName(guest.title, guest.name)), escape(guestLink(guest.slug))].join(","),
+        [csvCell(guestDisplayName(guest.title, guest.name)), csvCell(guestLink(guest.slug))].join(","),
       ),
-    ].join("\n");
+    ]);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -282,6 +301,17 @@ export function GuestsManager({
           >
             Import CSV
           </button>
+          <button
+            type="button"
+            disabled={!canEdit}
+            onClick={() => {
+              setNotice(null);
+              setQueueOpen((current) => !current);
+            }}
+            className="bp-button bp-button--ghost"
+          >
+            {queueOpen ? "Sembunyikan Sebar Cepat" : "Mode Sebar Cepat"}
+          </button>
         </div>
       </div>
 
@@ -320,19 +350,43 @@ export function GuestsManager({
         </form>
       ) : null}
 
+      {queueOpen ? (
+        <SendQueue
+          invitationId={invitationId}
+          invitationSlug={invitationSlug}
+          couple={couple}
+          baseUrl={baseUrl}
+          events={events}
+          guests={allGuests}
+          templates={templates}
+          templatesUnavailable={templatesUnavailable}
+          canEdit={canEdit}
+          onCloseAction={() => setQueueOpen(false)}
+        />
+      ) : null}
+
       {mode === "import" ? (
         <form
           action={importAction}
           className="bp-panel space-y-3 p-6"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
-          <div>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
             <h2 className="text-lg font-semibold tracking-tight">Import CSV</h2>
             <p className="mt-1 text-sm text-[var(--bp-muted)]">
               Header wajib: <code>nama,gelar,telepon,kategori,kursi,acara</code>. Kolom
               <code> acara </code> berisi jenis acara dipisah <code>;</code> (mis.
               <code> akad;resepsi</code>); kosong berarti semua acara aktif.
             </p>
+            </div>
+            <button
+              type="button"
+              onClick={downloadSampleCsv}
+              className="bp-button bp-button--ghost"
+            >
+              Unduh Contoh CSV
+            </button>
           </div>
 
           <div>

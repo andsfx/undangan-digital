@@ -4,9 +4,15 @@ import { requireMembership } from "@/lib/dashboard/guard";
 import {
   ATTENDANCE_FILTERS,
   ATTENDANCE_LABELS,
+  activeRsvpRows,
   formatJakartaDateTime,
   isAttendanceFilter,
 } from "@/lib/dashboard/rsvp-utils";
+import {
+  parseWhatsappTemplates,
+  renderTemplate,
+  type WhatsappTemplates,
+} from "@/lib/dashboard/whatsapp";
 import { eventKindLabel } from "@/lib/invitation/format";
 import { guestDisplayName } from "@/lib/invitation/guest-name";
 import { createServerClient } from "@/lib/supabase/server";
@@ -37,7 +43,10 @@ interface RsvpRow {
   pax_count: number;
   message: string | null;
   updated_at: string;
-  guest: { name: string; title: string } | { name: string; title: string }[] | null;
+  guest:
+    | { name: string; title: string; deleted_at: string | null }
+    | { name: string; title: string; deleted_at: string | null }[]
+    | null;
 }
 
 interface EventStat {
@@ -45,12 +54,19 @@ interface EventStat {
   pax: number;
   tidakHadir: number;
   ragu: number;
+  raguPax: number;
   total: number;
 }
 
-function firstGuest(
-  value: RsvpRow["guest"],
-): { name: string; title: string } | null {
+interface FollowUpSectionProps {
+  guests: GuestSummaryRow[];
+  invitationSlug: string;
+  baseUrl: string;
+  templates: WhatsappTemplates;
+  couple: string;
+}
+
+function firstGuest(value: RsvpRow["guest"]): { name: string; title: string } | null {
   if (!value) return null;
   return Array.isArray(value) ? (value[0] ?? null) : value;
 }
@@ -67,13 +83,68 @@ function reminderWhatsappUrl(
   guest: GuestSummaryRow,
   invitationSlug: string,
   baseUrl: string,
+  templates: WhatsappTemplates,
+  couple: string,
 ): string | null {
   const waNumber = normalizeWhatsappNumber(guest.phone);
   if (!waNumber) return null;
-  const name = guestDisplayName(guest.title, guest.name);
   const link = `${baseUrl.replace(/\/+$/, "")}/${invitationSlug}/${guest.slug}`;
-  const text = `Halo ${name}, terima kasih sudah membuka undangan pernikahan kami. Mohon kesediaannya mengonfirmasi kehadiran (RSVP) melalui tautan berikut agar kami bisa menyiapkan kursi dengan baik: ${link}`;
+  const text = renderTemplate(templates.reminder, {
+    nama: guestDisplayName(guest.title, guest.name),
+    mempelai: couple,
+    link,
+  });
   return `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
+}
+
+function FollowUpList({
+  guests,
+  invitationSlug,
+  baseUrl,
+  templates,
+  couple,
+}: FollowUpSectionProps) {
+  return (
+    <ul className="mt-3 divide-y divide-[var(--bp-line)] text-sm">
+      {guests.map((guest) => {
+        const waHref = reminderWhatsappUrl(
+          guest,
+          invitationSlug,
+          baseUrl,
+          templates,
+          couple,
+        );
+        return (
+          <li
+            key={guest.id}
+            className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+          >
+            <div>
+              <p className="font-medium text-[var(--bp-ink)]">
+                {guestDisplayName(guest.title, guest.name)}
+              </p>
+              <p className="text-xs text-[var(--bp-muted)]">
+                Kuota {guest.seats} kursi · dibuka{" "}
+                {guest.first_opened_at ? formatJakartaDateTime(guest.first_opened_at) : "—"}
+              </p>
+            </div>
+            {waHref ? (
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bp-button bp-button--ghost"
+              >
+                Ingatkan via WhatsApp
+              </a>
+            ) : (
+              <span className="text-xs text-[var(--bp-muted)]">Tanpa nomor WA</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 export default async function RsvpDashboardPage({
@@ -81,7 +152,7 @@ export default async function RsvpDashboardPage({
   searchParams,
 }: {
   params: Promise<{ invitationId: string }>;
-  searchParams: Promise<{ event?: string; attendance?: string }>;
+  searchParams: Promise<{ event?: string; attendance?: string; followup?: string }>;
 }) {
   const { invitationId } = await params;
   await requireMembership(invitationId);
@@ -92,12 +163,13 @@ export default async function RsvpDashboardPage({
   const attendanceFilter = isAttendanceFilter(search.attendance)
     ? (search.attendance as string)
     : "semua";
+  const showAllFollowUp = search.followup === "semua";
 
   const supabase = await createServerClient();
-  const [invitationResult, eventsResult, guestsResult] = await Promise.all([
+  const [invitationResult, eventsResult, guestsResult, settingsResult] = await Promise.all([
     supabase
       .from("invitations")
-      .select("id, slug, deleted_at")
+      .select("id, slug, groom_nickname, bride_nickname, deleted_at")
       .eq("id", invitationId)
       .maybeSingle(),
     supabase
@@ -112,10 +184,21 @@ export default async function RsvpDashboardPage({
       .eq("invitation_id", invitationId)
       .is("deleted_at", null)
       .order("first_opened_at", { ascending: false }),
+    supabase
+      .from("invitation_settings")
+      .select("whatsapp_templates")
+      .eq("invitation_id", invitationId)
+      .maybeSingle(),
   ]);
 
   const invitation = invitationResult.data as
-    | { id: string; slug: string; deleted_at: string | null }
+    | {
+        id: string;
+        slug: string;
+        groom_nickname: string;
+        bride_nickname: string;
+        deleted_at: string | null;
+      }
     | null;
   if (invitationResult.error || !invitation || invitation.deleted_at !== null) {
     notFound();
@@ -124,6 +207,10 @@ export default async function RsvpDashboardPage({
   const events = (eventsResult.data ?? []) as EventInfo[];
   const guests = (guestsResult.data ?? []) as GuestSummaryRow[];
   const eventIds = events.map((event) => event.id);
+  const couple = `${invitation.groom_nickname} & ${invitation.bride_nickname}`;
+  const templates = parseWhatsappTemplates(
+    (settingsResult.data as { whatsapp_templates: unknown } | null)?.whatsapp_templates,
+  );
 
   let rows: RsvpRow[] = [];
   let rowsError: string | null = null;
@@ -131,17 +218,27 @@ export default async function RsvpDashboardPage({
   if (eventIds.length > 0) {
     const result = await supabase
       .from("rsvp")
-      .select("id, guest_id, event_id, attendance, pax_count, message, updated_at, guest:guests(name, title)")
+      .select(
+        "id, guest_id, event_id, attendance, pax_count, message, updated_at, guest:guests!inner(name, title, deleted_at)",
+      )
       .in("event_id", eventIds)
+      .is("guest.deleted_at", null)
       .order("updated_at", { ascending: false });
 
     if (result.error) rowsError = result.error.message;
-    else rows = (result.data ?? []) as unknown as RsvpRow[];
+    else rows = activeRsvpRows((result.data ?? []) as unknown as RsvpRow[]);
   }
 
   const statsByEvent = new Map<string, EventStat>();
   for (const event of events) {
-    statsByEvent.set(event.id, { hadir: 0, pax: 0, tidakHadir: 0, ragu: 0, total: 0 });
+    statsByEvent.set(event.id, {
+      hadir: 0,
+      pax: 0,
+      tidakHadir: 0,
+      ragu: 0,
+      raguPax: 0,
+      total: 0,
+    });
   }
   const respondedGuestIds = new Set<string>();
   for (const row of rows) {
@@ -156,6 +253,7 @@ export default async function RsvpDashboardPage({
       stat.tidakHadir += 1;
     } else if (row.attendance === "ragu") {
       stat.ragu += 1;
+      stat.raguPax += row.pax_count;
     }
   }
 
@@ -173,6 +271,7 @@ export default async function RsvpDashboardPage({
   const followUpGuests = guests.filter(
     (guest) => guest.first_opened_at !== null && !respondedGuestIds.has(guest.id),
   );
+  const visibleFollowUp = showAllFollowUp ? followUpGuests : followUpGuests.slice(0, 15);
 
   const baseUrl =
     process.env.NEXT_PUBLIC_BASE_URL ||
@@ -191,21 +290,23 @@ export default async function RsvpDashboardPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">RSVP</h1>
-          <p className="mt-1 text-sm text-neutral-600">
+          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
+            RSVP
+          </h1>
+          <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
             Ringkasan konfirmasi kehadiran per acara dan kesiapan katering.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
           <Link
             href={`/dashboard/${invitationId}/wishes`}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 font-medium text-neutral-700 transition hover:bg-neutral-100"
+            className="bp-button bp-button--ghost"
           >
             Moderasi ucapan
           </Link>
           <a
             href={`/dashboard/${invitationId}/rsvp/export`}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 font-medium text-neutral-700 transition hover:bg-neutral-100"
+            className="bp-button bp-button--ghost"
           >
             Export CSV
           </a>
@@ -219,39 +320,38 @@ export default async function RsvpDashboardPage({
       ) : null}
 
       {totalGuests > 0 ? (
-        <section
-          aria-label="Corong konversi tamu"
-          className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
-        >
+        <section aria-label="Corong konversi tamu" className="bp-panel p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-base font-medium">Corong konversi tamu</h2>
-            <span className="text-xs font-medium text-neutral-600">
+            <h2 className="font-[family-name:var(--font-display)] text-xl tracking-[-0.02em]">
+              Corong konversi tamu
+            </h2>
+            <span className="text-xs font-medium text-[var(--bp-muted)]">
               Tingkat respons: {responseRate}% ({respondedCount} dari {totalGuests} tamu)
             </span>
           </div>
           <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-            <div className="rounded-xl bg-neutral-50 p-3">
-              <dt className="text-xs text-neutral-600">Total tamu</dt>
-              <dd className="mt-1 text-lg font-semibold">{totalGuests}</dd>
+            <div className="rounded-xl bg-[var(--bp-stub)] p-3">
+              <dt className="bp-label">Total tamu</dt>
+              <dd className="mt-1 text-lg font-semibold tabular-nums">{totalGuests}</dd>
             </div>
-            <div className="rounded-xl bg-neutral-50 p-3">
-              <dt className="text-xs text-neutral-600">Sudah dikirim</dt>
-              <dd className="mt-1 text-lg font-semibold">{sentGuests}</dd>
+            <div className="rounded-xl bg-[var(--bp-stub)] p-3">
+              <dt className="bp-label">Sudah dikirim</dt>
+              <dd className="mt-1 text-lg font-semibold tabular-nums">{sentGuests}</dd>
             </div>
-            <div className="rounded-xl bg-neutral-50 p-3">
-              <dt className="text-xs text-neutral-600">Sudah dibuka</dt>
-              <dd className="mt-1 text-lg font-semibold">{openedGuests}</dd>
+            <div className="rounded-xl bg-[var(--bp-stub)] p-3">
+              <dt className="bp-label">Sudah dibuka</dt>
+              <dd className="mt-1 text-lg font-semibold tabular-nums">{openedGuests}</dd>
             </div>
-            <div className="rounded-xl bg-neutral-50 p-3">
-              <dt className="text-xs text-neutral-600">Sudah RSVP</dt>
-              <dd className="mt-1 text-lg font-semibold">{respondedCount}</dd>
+            <div className="rounded-xl bg-[var(--bp-stub)] p-3">
+              <dt className="bp-label">Sudah RSVP</dt>
+              <dd className="mt-1 text-lg font-semibold tabular-nums">{respondedCount}</dd>
             </div>
           </dl>
         </section>
       ) : null}
 
       {events.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
+        <p className="bp-panel p-6 text-sm text-[var(--bp-muted)]">
           Belum ada acara. RSVP muncul setelah acara dibuat dan tamu mengisi formulir.
         </p>
       ) : (
@@ -262,14 +362,12 @@ export default async function RsvpDashboardPage({
               pax: 0,
               tidakHadir: 0,
               ragu: 0,
+              raguPax: 0,
               total: 0,
             };
             return (
-              <li
-                key={event.id}
-                className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
-              >
-                <p className="text-xs uppercase tracking-wide text-neutral-600">
+              <li key={event.id} className="bp-panel p-5">
+                <p className="bp-label">
                   {eventKindLabel(
                     event.kind === "akad" || event.kind === "lainnya" ? event.kind : "resepsi",
                   )}
@@ -277,24 +375,30 @@ export default async function RsvpDashboardPage({
                 <h2 className="mt-1 font-medium">{event.title}</h2>
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                   <div>
-                    <dt className="text-neutral-500">Hadir</dt>
+                    <dt className="text-[var(--bp-muted)]">Hadir</dt>
                     <dd className="font-medium">
                       {stat.hadir} tamu · {stat.pax} pax
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-neutral-500">Tidak hadir</dt>
+                    <dt className="text-[var(--bp-muted)]">Ragu</dt>
+                    <dd className="font-medium">
+                      {stat.ragu} tamu · estimasi {stat.raguPax} pax
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--bp-muted)]">Tidak hadir</dt>
                     <dd className="font-medium">{stat.tidakHadir}</dd>
                   </div>
                   <div>
-                    <dt className="text-neutral-500">Ragu</dt>
-                    <dd className="font-medium">{stat.ragu}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-neutral-500">Total respons</dt>
+                    <dt className="text-[var(--bp-muted)]">Total respons</dt>
                     <dd className="font-medium">{stat.total}</dd>
                   </div>
                 </dl>
+                <p className="mt-2 text-xs text-[var(--bp-muted)]">
+                  Potensi katering: {stat.pax + stat.raguPax} pax ({stat.pax} pasti +{" "}
+                  {stat.raguPax} estimasi ragu).
+                </p>
               </li>
             );
           })}
@@ -304,72 +408,66 @@ export default async function RsvpDashboardPage({
       {followUpGuests.length > 0 ? (
         <section
           aria-label="Tamu sudah membuka undangan namun belum RSVP"
-          className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
+          className="bp-panel p-5"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <h2 className="text-base font-medium">
+              <h2 className="font-[family-name:var(--font-display)] text-xl tracking-[-0.02em]">
                 Sudah buka tapi belum RSVP ({followUpGuests.length})
               </h2>
-              <p className="mt-0.5 text-xs text-neutral-600">
+              <p className="mt-0.5 text-xs text-[var(--bp-muted)]">
                 Prioritas follow-up menjelang H-3 agar jumlah kursi dan katering akurat.
               </p>
             </div>
+            <Link
+              href={`/dashboard/${invitationId}/guests?status=opened_no_rsvp`}
+              className="bp-button bp-button--ghost"
+            >
+              Lihat di tab Tamu
+            </Link>
           </div>
-          <ul className="mt-3 divide-y divide-neutral-100 text-sm">
-            {followUpGuests.slice(0, 15).map((guest) => {
-              const waHref = reminderWhatsappUrl(guest, invitation.slug, baseUrl);
-              return (
-                <li
-                  key={guest.id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2.5"
-                >
-                  <div>
-                    <p className="font-medium">
-                      {guestDisplayName(guest.title, guest.name)}
-                    </p>
-                    <p className="text-xs text-neutral-600">
-                      Kuota {guest.seats} kursi · dibuka{" "}
-                      {guest.first_opened_at ? formatJakartaDateTime(guest.first_opened_at) : "—"}
-                    </p>
-                  </div>
-                  {waHref ? (
-                    <a
-                      href={waHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center rounded-lg border border-neutral-300 px-3 text-xs font-medium text-neutral-800 transition hover:bg-neutral-100"
-                    >
-                      Ingatkan via WhatsApp
-                    </a>
-                  ) : (
-                    <span className="text-xs text-neutral-500">Tanpa nomor WA</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <FollowUpList
+            guests={visibleFollowUp}
+            invitationSlug={invitation.slug}
+            baseUrl={baseUrl}
+            templates={templates}
+            couple={couple}
+          />
           {followUpGuests.length > 15 ? (
-            <p className="mt-2 text-xs text-neutral-600">
-              Menampilkan 15 tamu terbaru dari {followUpGuests.length} tamu yang belum RSVP.
-            </p>
+            <div className="mt-3">
+              {showAllFollowUp ? (
+                <Link
+                  href={`/dashboard/${invitationId}/rsvp`}
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-teal)] underline underline-offset-4"
+                >
+                  Tampilkan lebih sedikit
+                </Link>
+              ) : (
+                <Link
+                  href={`/dashboard/${invitationId}/rsvp?followup=semua`}
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-teal)] underline underline-offset-4"
+                >
+                  Tampilkan semua {followUpGuests.length} tamu
+                </Link>
+              )}
+            </div>
           ) : null}
         </section>
       ) : null}
 
       <form
         method="get"
-        className="flex flex-wrap items-end gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm"
+        className="bp-panel flex flex-wrap items-end gap-3 p-4"
       >
         <div>
-          <label htmlFor="filter-event" className="block text-sm font-medium text-neutral-800">
+          <label htmlFor="filter-event" className="bp-label block">
             Acara
           </label>
           <select
             id="filter-event"
             name="event"
             defaultValue={eventFilter}
-            className="mt-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+            className="bp-field mt-1"
           >
             <option value="semua">Semua acara</option>
             {events.map((event) => (
@@ -380,14 +478,14 @@ export default async function RsvpDashboardPage({
           </select>
         </div>
         <div>
-          <label htmlFor="filter-attendance" className="block text-sm font-medium text-neutral-800">
+          <label htmlFor="filter-attendance" className="bp-label block">
             Kehadiran
           </label>
           <select
             id="filter-attendance"
             name="attendance"
             defaultValue={attendanceFilter}
-            className="mt-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+            className="bp-field mt-1"
           >
             {ATTENDANCE_FILTERS.map((filter) => (
               <option key={filter.value} value={filter.value}>
@@ -396,30 +494,27 @@ export default async function RsvpDashboardPage({
             ))}
           </select>
         </div>
-        <button
-          type="submit"
-          className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700"
-        >
+        <button type="submit" className="bp-button">
           Terapkan
         </button>
         <Link
           href={`/dashboard/${invitationId}/rsvp`}
-          className="text-sm text-neutral-600 underline underline-offset-4"
+          className="bp-button bp-button--ghost"
         >
           Reset
         </Link>
       </form>
 
       {filteredRows.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
+        <p className="bp-panel p-6 text-sm text-[var(--bp-muted)]">
           {rows.length === 0
             ? "Belum ada respons RSVP untuk undangan ini."
             : "Tidak ada respons yang cocok dengan filter ini."}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        <div className="bp-panel overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wide text-neutral-500">
+            <thead className="bg-[var(--bp-stub)] text-left text-xs uppercase tracking-wide text-[var(--bp-muted)]">
               <tr>
                 <th scope="col" className="px-3 py-2">Tamu</th>
                 <th scope="col" className="px-3 py-2">Acara</th>
@@ -429,7 +524,7 @@ export default async function RsvpDashboardPage({
                 <th scope="col" className="px-3 py-2">Waktu (WIB)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody className="divide-y divide-[var(--bp-line)]">
               {filteredRows.map((row) => {
                 const guest = firstGuest(row.guest);
                 const event = eventById.get(row.event_id);
@@ -443,10 +538,10 @@ export default async function RsvpDashboardPage({
                       {ATTENDANCE_LABELS[row.attendance] ?? row.attendance}
                     </td>
                     <td className="px-3 py-2">{row.pax_count}</td>
-                    <td className="max-w-xs px-3 py-2 whitespace-pre-wrap break-words text-neutral-700">
+                    <td className="max-w-xs px-3 py-2 whitespace-pre-wrap break-words text-[var(--bp-muted)]">
                       {row.message ?? "—"}
                     </td>
-                    <td className="px-3 py-2 text-neutral-600">
+                    <td className="px-3 py-2 text-[var(--bp-muted)]">
                       {formatJakartaDateTime(row.updated_at)}
                     </td>
                   </tr>

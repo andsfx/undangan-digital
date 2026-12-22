@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { couplePhotos } from "@/lib/invitation/couple-media";
 import type { InvitationPageData, MediaItem } from "@/lib/invitation/types";
 
 interface Person {
@@ -13,7 +14,7 @@ function PassengerCard({ person, index }: { person: Person; index: number }) {
   return (
     <article className="inv-passenger">
       <div className="inv-passenger__head">
-        <span className="inv-label">Penumpang {String(index).padStart(2, "0")}</span>
+        <span className="inv-label">Mempelai {String(index).padStart(2, "0")}</span>
         <span className="inv-label">{person.role}</span>
       </div>
 
@@ -40,27 +41,29 @@ function PassengerCard({ person, index }: { person: Person; index: number }) {
 }
 
 export function CoupleSection({ data }: { data: InvitationPageData }) {
-  const coupleMedia = data.media.filter((item) => item.kind === "couple" && item.url);
+  const photos = couplePhotos(data.media);
 
   const groom: Person = {
     role: "Mempelai pria",
     nickname: data.groomNickname,
     fullName: data.groomFullName,
     parents: data.groomParents,
-    photo: coupleMedia[0],
+    photo: photos.groom,
   };
+  // Slot kedua sengaja tidak fallback ke foto pertama: satu foto couple hanya
+  // untuk mempelai pria, kartu wanita tampil tanpa foto sampai foto keduanya ada.
   const bride: Person = {
     role: "Mempelai wanita",
     nickname: data.brideNickname,
     fullName: data.brideFullName,
     parents: data.brideParents,
-    photo: coupleMedia[1] ?? coupleMedia[0],
+    photo: photos.bride,
   };
 
   return (
     <section className="inv-section inv-couple" id="couple">
       <header className="inv-section__head">
-        <span className="inv-label">Daftar penumpang</span>
+        <span className="inv-label">Mempelai</span>
         <h2 className="inv-section__title">Kedua mempelai</h2>
       </header>
 

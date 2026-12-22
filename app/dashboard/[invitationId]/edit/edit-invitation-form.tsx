@@ -54,8 +54,10 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
       <input type="hidden" name="invitationId" value={invitation.id} />
       <FormAlert state={state} />
 
-      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold tracking-tight">Mempelai</h2>
+      <section className="bp-panel p-6">
+        <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          Mempelai
+        </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <TextField
             id="groom_nickname"
@@ -100,8 +102,10 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
         </div>
       </section>
 
-      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold tracking-tight">Kutipan</h2>
+      <section className="bp-panel p-6">
+        <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          Kutipan
+        </h2>
         <div className="mt-4 space-y-4">
           <TextAreaField
             id="quote_text"
@@ -120,8 +124,10 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
         </div>
       </section>
 
-      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold tracking-tight">Tautan publik</h2>
+      <section className="bp-panel p-6">
+        <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          Tautan publik
+        </h2>
         <div className="mt-4 space-y-4">
           <TextField
             id="slug"
@@ -136,27 +142,35 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
             }
           />
           {invitation.status === "active" ? (
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-[var(--bp-muted)]">
               Halaman publik:{" "}
               <Link
                 href={`/${invitation.slug}`}
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium underline underline-offset-4"
+                className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
               >
                 /{invitation.slug}
               </Link>
             </p>
-          ) : null}
+          ) : (
+            <p className="text-sm text-[var(--bp-muted)]">
+              Undangan masih draf.{" "}
+              <Link
+                href={`/dashboard/${invitation.id}/preview`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+              >
+                Buka pratinjau
+              </Link>
+            </p>
+          )}
         </div>
       </section>
 
       <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <button type="submit" disabled={pending} className="bp-button">
           {pending ? "Menyimpan…" : "Simpan perubahan"}
         </button>
       </div>

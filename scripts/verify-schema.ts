@@ -100,6 +100,8 @@ create table storage.buckets (
   id text primary key,
   name text not null,
   public boolean not null default false,
+  file_size_limit bigint,
+  allowed_mime_types text[],
   created_at timestamptz not null default now()
 );
 create table storage.objects (
@@ -199,6 +201,18 @@ async function main() {
   await db.exec(
     readFileSync(
       path.join(process.cwd(), "prisma/migrations/20261211010000_invitation_lifecycle/migration.sql"),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      path.join(process.cwd(), "prisma/migrations/20261222000000_storage_bucket_limits/migration.sql"),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      path.join(process.cwd(), "prisma/migrations/20261223000000_read_rpcs/migration.sql"),
       "utf8",
     ),
   );
@@ -449,6 +463,38 @@ async function main() {
     [invId],
   ), 1);
 
+  // ---------- RPC statistik kunjungan ----------
+  await actAs(B, "authenticated");
+  const viewStats = await db.query<{
+    total_views: number | string;
+    recent_views: number | string;
+    daily_counts: { day: string; count: number | string }[];
+  }>("select * from public.get_invitation_view_stats($1)", [invId]);
+  eq("rpc view stats total", Number(viewStats.rows[0]?.total_views), 1);
+  eq("rpc view stats recent", Number(viewStats.rows[0]?.recent_views), 1);
+  eq("rpc view stats 7 hari", viewStats.rows[0]?.daily_counts.length, 7);
+  eq(
+    "rpc view stats hari ini",
+    Number(viewStats.rows[0]?.daily_counts.at(-1)?.count),
+    1,
+  );
+  await actAs(null, "anon");
+  await expectDenied("anon tidak bisa panggil rpc view stats", () =>
+    db.query("select * from public.get_invitation_view_stats($1)", [invId]),
+  );
+  // Non-member terautentikasi tidak boleh membaca statistik undangan orang lain.
+  await db.exec("reset role");
+  const D = "44444444-4444-4444-8444-444444444444";
+  await db.query(
+    "insert into auth.users (id, raw_user_meta_data) values ($1, '{\"full_name\":\"User D\"}')",
+    [D],
+  );
+  await actAs(D, "authenticated");
+  await expectDenied("non-member tidak bisa panggil rpc view stats", () =>
+    db.query("select * from public.get_invitation_view_stats($1)", [invId]),
+  );
+  await actAs(null, "service_role");
+
   await db.query("update guests set first_opened_at = now() where id = $1", [guestId]);
   eq("first_opened_at terisi", await count(
     "select count(*)::int as count from guests where id = $1 and first_opened_at is not null",
@@ -497,9 +543,15 @@ async function main() {
   await actAs(A, "authenticated");
   eq("authenticated baca katalog vendors", await count("select count(*)::int as count from vendors"), 581);
   await db.query(
-    "insert into vendors (name, category, source_url, created_by) values ('Test Vendor A','lainnya','https://example.test/v-a', $1)",
+    "insert into vendors (name, category, city, source_url, created_by) values ('Test Vendor A','lainnya','Kota Unik A','https://example.test/v-a', $1)",
     [A],
   );
+  const citiesA = await db.query<{ city: string }>("select * from public.get_vendor_cities()");
+  eq("rpc kota memuat kota katalog + milik sendiri", citiesA.rows.some((row) => row.city === "Kota Unik A"), true);
+  await actAs(B, "authenticated");
+  const citiesB = await db.query<{ city: string }>("select * from public.get_vendor_cities()");
+  eq("rpc kota tidak bocor ke user lain", citiesB.rows.some((row) => row.city === "Kota Unik A"), false);
+  await actAs(A, "authenticated");
   eq("user A baca vendor buatannya sendiri", await count(
     "select count(*)::int as count from vendors where source_url = 'https://example.test/v-a'",
   ), 1);
@@ -525,12 +577,29 @@ async function main() {
 
   // ---------- Storage policy ----------
   await actAs(null, "service_role");
-  const buckets = await db.query<{ id: string; public: boolean }>(
-    "select id, public from storage.buckets order by id",
+  const buckets = await db.query<{
+    id: string;
+    public: boolean;
+    file_size_limit: number | string | null;
+    allowed_mime_types: string[] | null;
+  }>(
+    "select id, public, file_size_limit, allowed_mime_types from storage.buckets order by id",
   );
   eq("2 bucket", buckets.rows.length, 2);
   eq("covers public", buckets.rows.find((b) => b.id === "covers")?.public, true);
   eq("invitation-media private", buckets.rows.find((b) => b.id === "invitation-media")?.public, false);
+  eq("covers size limit 4 MB", Number(buckets.rows.find((b) => b.id === "covers")?.file_size_limit), 4194304);
+  eq("invitation-media size limit 4 MB", Number(buckets.rows.find((b) => b.id === "invitation-media")?.file_size_limit), 4194304);
+  eq(
+    "covers mime dibatasi",
+    buckets.rows.find((b) => b.id === "covers")?.allowed_mime_types?.join(","),
+    "image/jpeg,image/png,image/webp",
+  );
+  eq(
+    "invitation-media mime mencakup audio",
+    buckets.rows.find((b) => b.id === "invitation-media")?.allowed_mime_types?.includes("audio/mpeg"),
+    true,
+  );
 
   await db.query(
     "insert into storage.objects (bucket_id, name) values ('covers', $1), ('invitation-media', $2)",

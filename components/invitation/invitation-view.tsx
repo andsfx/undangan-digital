@@ -36,11 +36,22 @@ function buildQuickNav(data: InvitationPageData): QuickJumpItem[] {
   return items;
 }
 
-export function InvitationView({ data }: { data: InvitationPageData }) {
+export function InvitationView({
+  data,
+  disableTracking = false,
+}: {
+  data: InvitationPageData;
+  disableTracking?: boolean;
+}) {
   const primaryEvent = data.events[0];
   const primaryDate = primaryEvent?.startsAt;
   const guestSlug = data.guest?.slug;
   const quickNav = buildQuickNav(data);
+  const track = disableTracking
+    ? null
+    : guestSlug
+      ? { invitation: data.slug, guest: guestSlug }
+      : { invitation: data.slug };
 
   return (
     <InvitationTheme tokens={data.settings.designTokens} themeKey={data.settings.themeKey}>
@@ -64,7 +75,7 @@ export function InvitationView({ data }: { data: InvitationPageData }) {
         quickNav={quickNav}
         isDemo={data.slug === "demo-undangan"}
         initialThemeKey={data.settings.themeKey}
-        track={guestSlug ? { invitation: data.slug, guest: guestSlug } : { invitation: data.slug }}
+        track={track}
       >
         <InvitationSections data={data} />
       </InvitationShell>

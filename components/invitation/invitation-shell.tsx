@@ -36,7 +36,8 @@ interface InvitationShellProps {
   quickNav: QuickJumpItem[];
   isDemo?: boolean;
   initialThemeKey?: string;
-  track: { invitation: string; guest?: string };
+  /** `null` mematikan tracking (dipakai pratinjau dashboard). */
+  track: { invitation: string; guest?: string } | null;
 }
 
 /**
@@ -110,7 +111,7 @@ export function InvitationShell({
 
     setOpened(true);
 
-    if (!trackedRef.current) {
+    if (track && !trackedRef.current) {
       trackedRef.current = true;
       void fetch("/api/track", {
         method: "POST",

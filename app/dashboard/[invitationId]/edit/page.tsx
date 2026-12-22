@@ -33,8 +33,10 @@ export default async function EditInvitationPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Editor undangan</h1>
-        <p className="mt-1 text-sm text-neutral-600">
+        <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
+          Editor undangan
+        </h1>
+        <p className="mt-1 text-sm text-[var(--bp-muted)]">
           Data ini tampil di halaman publik undangan Anda.
         </p>
       </div>
@@ -44,9 +46,11 @@ export default async function EditInvitationPage({
       <CoverForm invitationId={invitationId} coverPath={invitation.cover_photo_path} />
 
       {role === "owner" ? (
-        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold tracking-tight">Publikasi</h2>
-          <p className="mt-1 mb-4 text-sm text-neutral-600">
+        <section className="bp-panel p-6">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+            Publikasi
+          </h2>
+          <p className="mt-1 mb-4 text-sm text-[var(--bp-muted)]">
             Setelah aktif, slug tidak bisa diubah lagi.
           </p>
           <PublishForm invitationId={invitationId} status={invitation.status} />

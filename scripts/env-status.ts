@@ -11,6 +11,7 @@ const SECRET_KEYS: Record<string, true> = {
   IP_HASH_SALT: true,
   DATABASE_URL: true,
   DIRECT_URL: true,
+  UPSTASH_REDIS_REST_TOKEN: true,
 };
 
 const KEYS = [
@@ -25,6 +26,8 @@ const KEYS = [
   "IP_HASH_SALT",
   "DATABASE_URL",
   "DIRECT_URL",
+  "UPSTASH_REDIS_REST_URL",
+  "UPSTASH_REDIS_REST_TOKEN",
 ];
 
 function describe(key: string, value: string | undefined): string {
@@ -59,6 +62,18 @@ function main() {
   if (salt.length < 32) problems.push(`IP_HASH_SALT terlalu pendek (${salt.length})`);
   if (process.env.DIRECT_URL?.includes("CHANGE_ME")) problems.push("DIRECT_URL masih placeholder");
   if (process.env.DATABASE_URL?.includes("CHANGE_ME")) problems.push("DATABASE_URL masih placeholder");
+
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL ?? "";
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
+  if (process.env.NODE_ENV === "production" && (!upstashUrl || !upstashToken)) {
+    problems.push(
+      "UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN kosong di production — rate limit hanya in-memory per instance",
+    );
+  } else if (!upstashUrl || !upstashToken) {
+    console.warn(
+      "\nPERINGATAN: UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN kosong; rate limit memakai fallback in-memory (tidak terdistribusi).",
+    );
+  }
 
   if (problems.length > 0) {
     console.error(`\nMASALAH: ${problems.join("; ")}`);

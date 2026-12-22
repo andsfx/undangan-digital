@@ -18,14 +18,14 @@ export function RsvpSection({ data }: { data: InvitationPageData }) {
   return (
     <section className="inv-section inv-rsvp" id="rsvp">
       <header className="inv-section__head">
-        <span className="inv-label">Check-in</span>
+        <span className="inv-label">Konfirmasi</span>
         <h2 className="inv-section__title">
           {guest ? "Konfirmasi kehadiran" : "Ucapan & doa"}
         </h2>
         <p className="inv-section__lead">
           {guest
-            ? "Mohon lakukan check-in sebelum hari keberangkatan agar kami dapat menyiapkan tempat terbaik untuk Anda."
-            : "Titipkan pesan dan doa terbaik untuk perjalanan baru kami."}
+            ? "Mohon konfirmasi kehadiran Anda sebelum acara agar kami dapat menyiapkan tempat terbaik untuk Anda."
+            : "Titipkan pesan dan doa terbaik untuk hari bahagia kami."}
         </p>
       </header>
 
@@ -51,6 +51,7 @@ export function RsvpSection({ data }: { data: InvitationPageData }) {
               seats={guest.seats}
               initialResponses={guest.rsvps}
               closed={closed}
+              allowGuestMessage={data.settings.allowGuestMessage}
             />
           ) : (
             <p className="inv-rsvp__empty">Belum ada acara yang bisa dikonfirmasi.</p>

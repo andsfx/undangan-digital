@@ -18,6 +18,8 @@ export interface TeamMemberRow {
   userId: string;
   role: TeamRole;
   fullName: string | null;
+  /** Email akun sebagai identitas ramah bila nama profil kosong. */
+  email: string | null;
   joinedAt: string;
 }
 
@@ -166,9 +168,11 @@ export function TeamManager({
 
         <ul className="divide-y divide-[var(--bp-line)]">
           {[...owners, ...others].map((member) => {
-            // Nama bisa kosong bila query profil gagal; ID mencegah dua anggota
-            // tampak identik sehingga owner mencabut akses orang yang salah.
-            const name = member.fullName?.trim() || `Akun ${member.userId.slice(0, 8)}`;
+            // Nama bisa kosong bila query profil gagal; email lalu peran
+            // menjadi identitas ramah, bukan UUID mentah.
+            const trimmedName = member.fullName?.trim() || "";
+            const name = trimmedName || member.email || "Anggota tim";
+            const secondary = trimmedName && member.email ? member.email : null;
             const isSelf = member.userId === currentUserId;
             const isOwner = member.role === "owner";
 
@@ -179,9 +183,9 @@ export function TeamManager({
                     {name}
                     {isSelf ? <span className="text-[var(--bp-muted)]"> (Anda)</span> : null}
                   </p>
-                  <p className="break-words font-[family-name:var(--font-code)] text-[0.6875rem] text-[var(--bp-muted)]">
-                    {member.userId}
-                  </p>
+                  {secondary ? (
+                    <p className="break-all text-xs text-[var(--bp-muted)]">{secondary}</p>
+                  ) : null}
                   <p className="mt-1 text-xs text-[var(--bp-muted)]">
                     {memberRoleLabel(member.role)} · bergabung {formatEventDay(member.joinedAt)}
                   </p>

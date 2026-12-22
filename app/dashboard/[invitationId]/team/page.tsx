@@ -88,37 +88,41 @@ export default async function TeamPage({
   const profileIds = memberRows.map((row) => row.user_id);
 
   // Lewat service role: `profiles` tidak membuka profil orang lain ke sesi
-  // user biasa. Kegagalan di sini ditampilkan, bukan disembunyikan: tanpa nama,
-  // dua anggota bisa tampak identik dan owner salah mencabut akses.
+  // user biasa. Email diambil dari Auth sebagai identitas ramah bila nama
+  // profil kosong; kegagalan ditampilkan, bukan disembunyikan.
   const names = new Map<string, string>();
+  const emails = new Map<string, string>();
   let profileError: string | null = null;
   if (profileIds.length > 0) {
     try {
       const admin = createAdminClient();
-      const { data, error } = await admin
-        .from("profiles")
-        .select("id, full_name")
-        .in("id", profileIds);
+      const [profilesResult, usersResult] = await Promise.all([
+        admin.from("profiles").select("id, full_name").in("id", profileIds),
+        Promise.all(profileIds.map((id) => admin.auth.admin.getUserById(id))),
+      ]);
 
-      if (error) {
-        profileError = "Nama anggota gagal dimuat. Daftar di bawah memakai ID akun.";
+      if (profilesResult.error) {
+        profileError = "Nama anggota gagal dimuat; email atau peran tetap ditampilkan.";
       } else {
-        for (const profile of (data ?? []) as ProfileRow[]) {
+        for (const profile of (profilesResult.data ?? []) as ProfileRow[]) {
           if (profile.full_name) names.set(profile.id, profile.full_name);
         }
       }
+      usersResult.forEach((result, index) => {
+        const email = result.data.user?.email;
+        if (!result.error && email) emails.set(profileIds[index], email);
+      });
     } catch {
       profileError =
-        "Layanan profil belum dikonfigurasi di lingkungan ini. Daftar di bawah memakai ID akun.";
+        "Layanan profil belum dikonfigurasi di lingkungan ini; email atau peran tetap ditampilkan.";
     }
   }
 
   const members: TeamMemberRow[] = memberRows.map((row) => ({
-    // ID dipakai sebagai pengganti nama supaya setiap anggota tetap bisa
-    // dibedakan saat nama profil tidak tersedia.
     userId: row.user_id,
     role: asTeamRole(row.role, "viewer"),
     fullName: names.get(row.user_id) ?? null,
+    email: emails.get(row.user_id) ?? null,
     joinedAt: row.created_at,
   }));
 
