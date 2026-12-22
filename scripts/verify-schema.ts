@@ -217,6 +217,12 @@ async function main() {
     ),
   );
   await db.exec(
+    readFileSync(
+      path.join(process.cwd(), "prisma/migrations/20261224000000_platform_admins/migration.sql"),
+      "utf8",
+    ),
+  );
+  await db.exec(
     "grant select, insert, delete on table public.invitation_invites to authenticated",
   );
   await db.exec(
@@ -244,14 +250,15 @@ async function main() {
     "invitation_views",
     "invitations",
     "media",
+    "platform_admins",
     "profiles",
     "rsvp",
     "vendor_contacts",
     "vendors",
     "wishes",
   ];
-  eq("15 tabel", tables.length, 15);
-  eq("nama 15 tabel sesuai dokumen", tables.join(","), expectedTables.join(","));
+  eq("16 tabel", tables.length, 16);
+  eq("nama 16 tabel sesuai dokumen", tables.join(","), expectedTables.join(","));
 
   const enums = await count(
     `select count(*)::int as count from pg_type t
@@ -574,6 +581,52 @@ async function main() {
     "select count(*)::int as count from vendors where source_url = 'https://example.test/v-a'",
   ), 1);
   await db.query("delete from vendors where source_url = 'https://example.test/v-a'");
+
+  // ---------- Superadmin ----------
+  eq("platform_admins tanpa policy (deny total)", await count(
+    `select count(*)::int as count from pg_policies
+      where schemaname='public' and tablename='platform_admins'`,
+  ), 0);
+  await actAs(A, "authenticated");
+  await expectDenied("user tidak bisa menulis platform_admins", () =>
+    db.query("insert into platform_admins (user_id) values ($1)", [A]),
+  );
+  await expectDenied("user tidak bisa membaca platform_admins", () =>
+    db.query("select count(*)::int as count from platform_admins"),
+  );
+  eq("non-superadmin is_superadmin false", await count(
+    "select count(*)::int as count from (select public.is_superadmin() as v) x where v",
+  ), 0);
+
+  await actAs(null, "service_role");
+  await db.query("insert into platform_admins (user_id) values ($1)", [B]);
+  await actAs(B, "authenticated");
+  eq("superadmin dikenali helper", await count(
+    "select count(*)::int as count from (select public.is_superadmin() as v) x where v",
+  ), 1);
+  eq("superadmin bisa baca undangan orang lain", await count(
+    "select count(*)::int as count from invitations where id = $1",
+    [invId],
+  ), 1);
+  const superUpdate = await db.query(
+    "update invitations set quote_source = 'superadmin' where id = $1 returning id",
+    [invId],
+  );
+  eq("superadmin bisa ubah undangan orang lain", superUpdate.rows.length, 1);
+
+  await actAs(A, "authenticated");
+  await expectDenied("user biasa tidak bisa mencabut superadmin", () =>
+    db.query("delete from platform_admins where user_id = $1", [B]),
+  );
+  await actAs(null, "service_role");
+  eq("platform_admins B tetap ada", await count(
+    "select count(*)::int as count from platform_admins where user_id = $1",
+    [B],
+  ), 1);
+  await db.query("delete from platform_admins where user_id = $1", [B]);
+  eq("platform_admins kosong lagi", await count(
+    "select count(*)::int as count from platform_admins",
+  ), 0);
 
   // ---------- Storage policy ----------
   await actAs(null, "service_role");

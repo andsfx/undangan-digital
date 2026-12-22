@@ -11,6 +11,7 @@
  */
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerClient } from "@/lib/supabase/server";
 
 export type MemberRole = "viewer" | "editor" | "owner";
@@ -41,6 +42,37 @@ export async function requireUser(nextPath = "/dashboard") {
   const user = await getCachedUser();
   if (!user) {
     redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  }
+  return user;
+}
+
+/**
+ * Status superadmin dibaca lewat service role: tabel `platform_admins` sengaja
+ * tidak punya policy RLS untuk user terautentikasi. Di-cache per request agar
+ * layout dan page berbagi satu query.
+ */
+const getCachedSuperadmin = cache(async () => {
+  const user = await getCachedUser();
+  if (!user) return false;
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("platform_admins")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) return false;
+  return Boolean(data);
+});
+
+export async function isCurrentUserSuperadmin(): Promise<boolean> {
+  return getCachedSuperadmin();
+}
+
+/** Halaman khusus superadmin. Non-superadmin mendapat 404, bukan 403. */
+export async function requireSuperadmin() {
+  const user = await requireUser("/dashboard/admin");
+  if (!(await getCachedSuperadmin())) {
+    notFound();
   }
   return user;
 }
@@ -91,6 +123,17 @@ export async function getMembership(invitationId: string): Promise<Membership | 
 
   const user = await requireUser(`/dashboard/${invitationId}`);
   const supabase = await createServerClient();
+
+  // Superadmin mendapat akses owner ke undangan mana pun yang masih ada.
+  if (await getCachedSuperadmin()) {
+    const { data: exists, error: existsError } = await supabase
+      .from("invitations")
+      .select("id")
+      .eq("id", invitationId)
+      .maybeSingle();
+    if (existsError || !exists) return null;
+    return { user, role: "owner", invitationId };
+  }
 
   const { data, error } = await supabase
     .from("invitation_members")

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { signOut } from "@/lib/auth/actions";
-import { requireUser } from "@/lib/dashboard/guard";
+import { isCurrentUserSuperadmin, requireUser } from "@/lib/dashboard/guard";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const nextPath = (await headers()).get("x-dashboard-path") ?? "/dashboard";
   const user = await requireUser(nextPath);
+  const superadmin = await isCurrentUserSuperadmin();
 
   return (
     <div className="owner-surface min-h-screen">
@@ -30,6 +31,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
             >
               Vendor
             </Link>
+            {superadmin ? (
+              <Link
+                href="/dashboard/admin"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-muted)] underline-offset-4 hover:text-[var(--bp-ink)] hover:underline"
+              >
+                Admin
+              </Link>
+            ) : null}
           </nav>
           <div className="flex min-w-0 items-center gap-3 text-sm">
             <span className="hidden max-w-[16rem] truncate text-[var(--bp-muted)] sm:inline">

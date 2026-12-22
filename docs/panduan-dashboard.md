@@ -48,6 +48,29 @@ Panel Publikasi dan tab Tim hanya tersedia bagi pemilik. Di halaman Tamu, kontro
 perubahan dan penyimpanan template WhatsApp dinonaktifkan bagi peran hanya lihat.
 Server tetap memeriksa peran setiap kali perubahan dikirim.
 
+**Superadmin platform.** Selain peran per undangan, ada peran global superadmin
+yang tercatat di tabel `platform_admins` (bukan kolom di `profiles`, dan RLS-nya
+menolak semua akses user biasa). Superadmin melihat menu **Admin** di header
+dashboard, membuka `/dashboard/admin`, lalu bisa:
+
+- melihat dan mengelola semua undangan (aktifkan, jadikan draf, arsipkan,
+  pulihkan, hapus/pulihkan dari daftar hapus) tanpa menjadi anggota;
+- membuka dashboard undangan mana pun sebagai owner;
+- menjadikan pengguna lain superadmin atau mencabutnya (tidak bisa mengubah
+  peran akun sendiri, sehingga selalu tersisa minimal satu superadmin).
+
+Superadmin pertama diangkat lewat skrip service-role/SQL, setelah akunnya
+terdaftar lewat `/register`:
+
+```bash
+npx tsx scripts/grant-superadmin.ts email@contoh.com
+npx tsx scripts/grant-superadmin.ts email@contoh.com --revoke
+```
+
+Login tetap sama seperti pengguna biasa di `/login`; tidak ada halaman login
+terpisah. Setelah login, superadmin diarahkan ke dashboard dan dapat memilih
+menu **Admin**.
+
 ## 3. Membuat undangan dan ringkasan
 
 **Membuat undangan.** Form "Buat undangan" di `/dashboard` meminta dua nama panggilan dan

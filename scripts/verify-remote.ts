@@ -66,6 +66,7 @@ const EXPECTED_TABLES = [
   "invitation_views",
   "invitations",
   "media",
+  "platform_admins",
   "profiles",
   "rsvp",
   "vendor_contacts",
@@ -163,8 +164,8 @@ async function checkStructure() {
     )
   ).rows.map((row) => row.table_name);
 
-  eq("15 tabel public", tables.length, EXPECTED_TABLES.length);
-  eq("nama 15 tabel sesuai dokumen", tables.join(","), EXPECTED_TABLES.join(","));
+  eq("16 tabel public", tables.length, EXPECTED_TABLES.length);
+  eq("nama 16 tabel sesuai dokumen", tables.join(","), EXPECTED_TABLES.join(","));
 
   eq(
     "13 enum public",
@@ -190,11 +191,20 @@ async function checkStructure() {
     (table) => !rlsRows.some((row) => row.relname === table && row.relrowsecurity),
   );
   record(
-    "RLS aktif 15/15 tabel",
+    "RLS aktif 16/16 tabel",
     rlsOff.length === 0,
-    `actual=${EXPECTED_TABLES.length - rlsOff.length}/15 expected=15/15${
+    `actual=${EXPECTED_TABLES.length - rlsOff.length}/16 expected=16/16${
       rlsOff.length > 0 ? ` off=${rlsOff.join(",")}` : ""
     }`,
+  );
+
+  eq(
+    "platform_admins tanpa policy",
+    await count(
+      `select count(*)::int as n from pg_policies
+        where schemaname = 'public' and tablename = 'platform_admins'`,
+    ),
+    0,
   );
 
   eq(

@@ -119,8 +119,20 @@ model Profile {
   invites_created   InvitationInvite[]
   vendors_created   Vendor[]           @relation("VendorCreator")
   contacts_created  VendorContact[]    @relation("VendorContactCreator")
+  platform_admin    PlatformAdmin?
 
   @@map("profiles")
+}
+
+// Peran superadmin global. RLS aktif tanpa policy: hanya service role yang
+// bisa membaca/menulis. Lihat migration 20261224000000_platform_admins.
+model PlatformAdmin {
+  user_id    String   @id @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  user Profile @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("platform_admins")
 }
 
 model Invitation {
