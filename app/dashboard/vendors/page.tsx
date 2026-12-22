@@ -5,15 +5,11 @@ import {
   VENDOR_CATEGORIES,
   VENDOR_CATEGORY_VALUES,
   VENDOR_PAGE_SIZE,
-  VENDOR_STATUSES,
-  VENDOR_STATUS_VALUES,
 } from "@/lib/dashboard/vendor-utils";
 import { createServerClient } from "@/lib/supabase/server";
-import type { VendorContactRecord, VendorRecord } from "./vendors-manager";
-import { VendorsManager } from "./vendors-manager";
 
 const VENDOR_FIELDS =
-  "id, name, category, city, address, phone, email, instagram, rating, review_count, description, price_note, status, source_url, created_by, vendor_contacts(id, channel, note, outcome, contacted_at)";
+  "id, name, category, city, address, phone, email, instagram, rating, review_count, description, price_note, source_url, created_by";
 
 interface RawVendor {
   id: string;
@@ -28,16 +24,30 @@ interface RawVendor {
   review_count: number;
   description: string | null;
   price_note: string | null;
-  status: string;
   source_url: string | null;
   created_by: string | null;
-  vendor_contacts: VendorContactRecord[] | null;
+}
+
+interface PreviewVendor {
+  id: string;
+  name: string;
+  category: string;
+  city: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  instagram: string | null;
+  rating: number | null;
+  review_count: number;
+  description: string | null;
+  price_note: string | null;
+  source_url: string | null;
+  isCatalog: boolean;
 }
 
 interface VendorFilters {
   q: string;
   category: string;
-  status: string;
   city: string;
   page: number;
 }
@@ -46,17 +56,20 @@ function vendorHref(filters: VendorFilters): string {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
   if (filters.category !== "semua") params.set("category", filters.category);
-  if (filters.status !== "semua") params.set("status", filters.status);
   if (filters.city) params.set("city", filters.city);
   if (filters.page > 1) params.set("page", String(filters.page));
   const query = params.toString();
   return `/dashboard/vendors${query ? `?${query}` : ""}`;
 }
 
+function categoryLabel(value: string): string {
+  return VENDOR_CATEGORIES.find((category) => category.value === value)?.label ?? value;
+}
+
 export default async function VendorsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; status?: string; city?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; city?: string; page?: string }>;
 }) {
   await requireUser("/dashboard/vendors");
 
@@ -64,8 +77,6 @@ export default async function VendorsPage({
   const q = (search.q ?? "").trim().slice(0, 100);
   const category =
     search.category && VENDOR_CATEGORY_VALUES[search.category] ? search.category : "semua";
-  const status =
-    search.status && VENDOR_STATUS_VALUES[search.status] ? search.status : "semua";
   const city = (search.city ?? "").trim().slice(0, 100);
   const requestedPage = Number(search.page ?? "1");
   const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
@@ -85,7 +96,6 @@ export default async function VendorsPage({
     }
   }
   if (category !== "semua") query = query.eq("category", category);
-  if (status !== "semua") query = query.eq("status", status);
   if (city) query = query.eq("city", city);
 
   const from = (page - 1) * VENDOR_PAGE_SIZE;
@@ -93,7 +103,6 @@ export default async function VendorsPage({
     query
       .order("name", { ascending: true })
       .order("id", { ascending: true })
-      .order("contacted_at", { referencedTable: "vendor_contacts", ascending: false })
       .range(from, from + VENDOR_PAGE_SIZE - 1),
     supabase.rpc("get_vendor_cities"),
   ]);
@@ -102,10 +111,10 @@ export default async function VendorsPage({
   const totalPages = Math.max(1, Math.ceil(total / VENDOR_PAGE_SIZE));
 
   if (!error && page > totalPages && total > 0) {
-    redirect(vendorHref({ q, category, status, city, page: totalPages }));
+    redirect(vendorHref({ q, category, city, page: totalPages }));
   }
 
-  const vendors: VendorRecord[] = ((data ?? []) as unknown as RawVendor[]).map((row) => ({
+  const vendors: PreviewVendor[] = ((data ?? []) as unknown as RawVendor[]).map((row) => ({
     id: row.id,
     name: row.name,
     category: row.category,
@@ -118,10 +127,8 @@ export default async function VendorsPage({
     review_count: row.review_count,
     description: row.description,
     price_note: row.price_note,
-    status: row.status,
     source_url: row.source_url,
-    createdBy: row.created_by,
-    contacts: row.vendor_contacts ?? [],
+    isCatalog: row.created_by === null,
   }));
 
   const cities = ((cityResult.data ?? []) as { city: string | null }[])
@@ -129,25 +136,29 @@ export default async function VendorsPage({
     .filter((value): value is string => Boolean(value))
     .sort((a, b) => a.localeCompare(b, "id-ID"));
 
-  const filters: VendorFilters = { q, category, status, city, page };
+  const filters: VendorFilters = { q, category, city, page };
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-center gap-2">
         <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
           Vendor
         </h1>
-        <p className="mt-1 text-sm text-[var(--bp-muted)]">
-          Database vendor internal: {total} baris cocok.
-        </p>
+        <span className="rounded-full border border-[var(--bp-line-strong)] px-2 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.08em] text-[var(--bp-muted)]">
+          Pratinjau
+        </span>
       </div>
+      <p className="mt-1 text-sm text-[var(--bp-muted)]">
+        Pratinjau database vendor internal: {total} baris cocok.
+      </p>
 
       <p
         role="note"
-        className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950"
       >
-        Katalog vendor bawaan bersifat read-only. Vendor tambahan dan catatan kontak CRM
-        yang Anda buat bersifat privat untuk akun Anda.
+        <strong className="font-medium">Mode pratinjau.</strong> Database vendor masih dalam
+        pengembangan. Saat ini Anda hanya dapat melihat katalog; fitur pengelolaan vendor akan
+        tersedia nanti.
       </p>
 
       <form method="get" className="bp-panel flex flex-wrap items-end gap-3 p-4">
@@ -175,24 +186,6 @@ export default async function VendorsPage({
           >
             <option value="semua">Semua kategori</option>
             {VENDOR_CATEGORIES.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="vendor-status" className="bp-label block">
-            Status
-          </label>
-          <select
-            id="vendor-status"
-            name="status"
-            defaultValue={status}
-            className="bp-field mt-1"
-          >
-            <option value="semua">Semua status</option>
-            {VENDOR_STATUSES.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -234,7 +227,79 @@ export default async function VendorsPage({
         </p>
       ) : null}
 
-      <VendorsManager vendors={vendors} />
+      {vendors.length === 0 ? (
+        <p className="bp-panel border-dashed p-6 text-sm text-[var(--bp-muted)]">
+          Belum ada vendor yang cocok dengan filter ini.
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {vendors.map((vendor) => {
+            const ratingLabel =
+              vendor.rating !== null
+                ? `Rating ${vendor.rating}${
+                    vendor.review_count > 0 ? ` · ${vendor.review_count} ulasan` : ""
+                  }`
+                : vendor.review_count > 0
+                  ? `${vendor.review_count} ulasan`
+                  : null;
+            const contactLine =
+              [vendor.phone, vendor.email, vendor.instagram].filter(Boolean).join(" · ") ||
+              "Kontak belum tersedia";
+            const sourceUrl =
+              vendor.source_url && /^https?:\/\//i.test(vendor.source_url)
+                ? vendor.source_url
+                : null;
+
+            return (
+              <li key={vendor.id} className="bp-panel p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {vendor.name}
+                      {vendor.isCatalog ? (
+                        <span className="ml-2 rounded-full border border-[var(--bp-line-strong)] px-2 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.08em] text-[var(--bp-muted)]">
+                          Katalog
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="text-sm text-[var(--bp-muted)]">
+                      {categoryLabel(vendor.category)}
+                      {vendor.city ? ` · ${vendor.city}` : ""}
+                    </p>
+                  </div>
+                  {ratingLabel ? (
+                    <p className="font-[family-name:var(--font-code)] text-xs text-[var(--bp-muted)]">
+                      {ratingLabel}
+                    </p>
+                  ) : null}
+                </div>
+
+                {vendor.description ? (
+                  <p className="mt-2 text-sm leading-relaxed">{vendor.description}</p>
+                ) : null}
+
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--bp-muted)]">
+                  {vendor.address ? <span>{vendor.address}</span> : null}
+                  {vendor.price_note ? <span>Harga: {vendor.price_note}</span> : null}
+                </div>
+
+                <p className="mt-2 break-words text-sm text-[var(--bp-muted)]">{contactLine}</p>
+
+                {sourceUrl ? (
+                  <a
+                    href={sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-teal)] underline underline-offset-4"
+                  >
+                    Lihat sumber
+                  </a>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <nav aria-label="Paginasi vendor" className="flex items-center justify-between gap-3 text-sm">
         <span className="text-[var(--bp-muted)]">

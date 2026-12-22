@@ -16,9 +16,12 @@ benar-benar ada di repo, di `lib/dashboard/actions.ts` (semua sudah diimplementa
 
 `updateInvitation`, `publishInvitation`, `upsertEvent`, `deleteEvent`, `createGuest`,
 `updateGuest`, `deleteGuest`, `importGuestsCsv`, `markSent`, `updateSettings`,
-`uploadMusic`, `removeMusic`, `moderateWish`, `upsertVendor`, `deleteVendor`,
-`addVendorContact`, `uploadMedia`, `updateMedia`, `deleteMedia`, `upsertGift`,
-`deleteGift`.
+`uploadMusic`, `removeMusic`, `moderateWish`, `uploadMedia`, `updateMedia`,
+`deleteMedia`, `upsertGift`, `deleteGift`.
+
+Catatan: action pengelolaan vendor (`upsertVendor`, `deleteVendor`, `addVendorContact`)
+dinonaktifkan sementara selama `/dashboard/vendors` berstatus pratinjau read-only; skema
+dan RLS vendor tidak berubah.
 
 Konvensi penanda di bawah:
 

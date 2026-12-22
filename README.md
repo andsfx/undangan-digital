@@ -58,7 +58,7 @@ Batasan Fase 2:
 | Tema + musik | selesai: 4 preset + warna kustom, urutan/visibilitas section, dress code, live stream, deadline RSVP, `uploadMusic` / `removeMusic` |
 | RSVP + export | selesai: rekap per acara, filter, `GET /dashboard/{id}/rsvp/export` (CSV) |
 | Moderasi ucapan | selesai: `moderateWish` manual (`pending` → `approved`/`hidden`) |
-| Vendor | selesai: 581 baris seed, cari/filter, pagination 50, kontak, soft delete |
+| Vendor | pratinjau katalog read-only: 581 baris seed, cari/filter, pagination 50; pengelolaan vendor (tambah/ubah/hapus/kontak) dinonaktifkan sementara |
 
 Kredensial fixture demo — **lokal saja**, dibuat ulang oleh `npm run seed:demo`:
 
@@ -78,7 +78,7 @@ Route dashboard:
 | `/login`, `/register`, `/reset-password` | auth (Supabase email + password) |
 | `/auth/callback` | penukaran tautan email/recovery menjadi sesi |
 | `/dashboard` | daftar undangan yang bisa dikelola user |
-| `/dashboard/vendors` | database vendor internal: katalog bawaan read-only, vendor buatan user privat |
+| `/dashboard/vendors` | pratinjau database vendor internal (read-only): cari, filter kategori/kota, pagination 50; pengelolaan menyusul |
 | `/dashboard/admin` | panel superadmin platform: statistik global, kelola semua undangan, angkat/cabut superadmin (404 untuk non-superadmin) |
 | `/dashboard/{invitationId}` | ringkasan undangan dan statistik kunjungan harian WIB |
 | `/dashboard/{invitationId}/edit` | editor mempelai, kutipan, slug, sampul, publish |
@@ -109,10 +109,11 @@ Aturan yang berlaku di Fase 4:
   unggahan. `bodySizeLimit` server action diset `5mb` di `next.config.ts`; batas 4 MB
   dipilih karena Vercel Functions menolak body request di atas ~4,5 MB sebelum action
   berjalan.
-- **Vendor bersifat internal.** Katalog bawaan (581 baris seed, `created_by is null`)
-  read-only untuk semua user; vendor tambahan dan catatan kontak CRM bersifat privat per
-  pembuatnya (RLS `created_by = auth.uid()`). Tidak ada route publik. Hapus = soft delete
-  (`deleted_at`).
+- **Vendor bersifat internal dan berstatus pratinjau.** Halaman `/dashboard/vendors`
+  saat ini read-only untuk melihat katalog 581 baris seed (cari, filter kategori/kota,
+  pagination 50). Form tambah/ubah/hapus dan catatan kontak CRM dinonaktifkan sementara
+  sampai fitur vendor dikerjakan; skema, RLS privat (`created_by = auth.uid()`), dan data
+  seed tetap disimpan untuk pengembangan berikutnya. Tidak ada route publik.
 - **Rate limit terdistribusi bila Redis diisi.** `lib/http/rate-limit.ts` memakai Upstash
   Redis REST (`UPSTASH_REDIS_REST_URL`/`TOKEN`) agar hitungan konsisten lintas instance
   serverless; tanpa kredensial itu ia jatuh ke `Map` in-memory per proses yang hanya

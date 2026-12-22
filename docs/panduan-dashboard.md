@@ -388,24 +388,23 @@ hanya membaca.
 - Ucapan disaring di jalur kirim (`POST /api/wishes`): maks 500 karakter, URL ditolak,
   rate limit 5 kiriman / 10 menit per IP.
 
-## 12. Vendor
+## 12. Vendor (mode pratinjau)
 
-`/dashboard/vendors` — database vendor **internal**. Katalog bawaan (581 baris seed,
-`created_by is null`) read-only untuk semua user; vendor tambahan dan catatan kontak CRM
-bersifat privat per akun pembuatnya (RLS `created_by = auth.uid()`). Tidak ada route
-publik.
+`/dashboard/vendors` — pratinjau database vendor **internal** yang saat ini **read-only**.
+Database vendor masih dalam pengembangan; fitur pengelolaan (tambah/ubah/hapus vendor dan
+catatan kontak CRM) dinonaktifkan sementara dan akan dikerjakan nanti. Skema, RLS privat
+(`created_by = auth.uid()`), dan data seed tetap disimpan. Tidak ada route publik.
 
-- Data awal 581 baris dari `npm run db:seed` (`prisma/data/vendors_seed.csv`).
-- Pencarian `q` mencocokkan nama, kota, dan Instagram. Filter kategori
-  (`dekorasi`, `dokumentasi`, `catering`, `makeup`, `venue`, `lainnya`), status (`baru`,
-  `dihubungi`, `follow_up`, `deal`, `ditolak`), dan kota. Pagination 50 baris/halaman.
-- Rating 0–5 (satu desimal), `review_count` bilangan bulat, harga berupa catatan teks.
-- Kontak dicatat per vendor: kanal (`whatsapp`, `telepon`, `email`, `instagram`,
-  `lainnya`) + catatan maks 300 + hasil maks 200.
-- Hapus vendor = **soft delete** (`deleted_at`), bukan hapus permanen.
-- Halaman menampilkan peringatan: katalog bawaan read-only, vendor tambahan dan catatan
-  kontak CRM privat untuk akun Anda.
-- Berbeda dari halaman undangan, action vendor hanya mensyaratkan login (`requireUser`),
+- Data awal 581 baris dari `npm run db:seed` (`prisma/data/vendors_seed.csv`), ditandai
+  lencana **Katalog**; data milik akun tetap tampil tanpa lencana tersebut.
+- Pencarian `q` mencocokkan nama, kota, dan Instagram. Filter kategori (`dekorasi`,
+  `dokumentasi`, `catering`, `makeup`, `venue`, `lainnya`) dan kota; pagination 50
+  baris/halaman. Filter status dan catatan kontak tidak ditampilkan di mode ini.
+- Kartu vendor menampilkan nama, kategori, kota, alamat, deskripsi, catatan harga,
+  rating/jumlah ulasan, kontak (telepon/email/Instagram), dan tautan sumber bila ada.
+- Halaman menampilkan banner **Mode pratinjau** yang menjelaskan bahwa pengelolaan vendor
+  akan tersedia nanti. Tidak ada tombol tambah, ubah, hapus, atau catat kontak.
+- Berbeda dari halaman undangan, halaman vendor hanya mensyaratkan login (`requireUser`),
   bukan keanggotaan undangan.
 
 ## 13. Catatan teknis
@@ -440,7 +439,8 @@ publik.
 - **Hapus acara** permanen dan menghapus RSVP/tautan tamu acara tersebut.
 - **Musik** satu berkas per undangan, tanpa katalog kurasi dan tanpa validasi durasi.
 - **Moderasi ucapan manual**; auto-approve menunggu keputusan skema.
-- **Katalog vendor bawaan read-only**; 581 baris seed tidak bisa diubah atau dihapus user.
+- **Database vendor mode pratinjau**; 581 baris seed read-only, pengelolaan vendor
+  menyusul.
 - **Galeri demo kosong.** `npm run seed:demo` menulis tiga baris `media` tanpa objek
   Storage, jadi tab Galeri menampilkan tiga baris dengan pratinjau gagal ("Berkas tidak
   tersedia") dan section `#gallery` publik tidak dirender sampai ada unggahan nyata.
