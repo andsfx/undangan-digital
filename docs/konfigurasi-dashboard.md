@@ -20,7 +20,8 @@ benar-benar ada di repo, di `lib/dashboard/actions.ts` (semua sudah diimplementa
 `deleteMedia`, `upsertGift`, `deleteGift`.
 
 Catatan: action pengelolaan vendor (`upsertVendor`, `deleteVendor`, `addVendorContact`)
-dinonaktifkan sementara selama `/dashboard/vendors` berstatus pratinjau read-only; skema
+tetap ada di kode tetapi di-short-circuit oleh flag `VENDORS_PREVIEW_ONLY` selama
+`/dashboard/vendors` berstatus pratinjau read-only; skema
 dan RLS vendor tidak berubah.
 
 Konvensi penanda di bawah:

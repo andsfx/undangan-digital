@@ -113,7 +113,9 @@ Aturan yang berlaku di Fase 4:
   saat ini read-only untuk melihat katalog 581 baris seed (cari, filter kategori/kota,
   pagination 50). Form tambah/ubah/hapus dan catatan kontak CRM dinonaktifkan sementara
   sampai fitur vendor dikerjakan; skema, RLS privat (`created_by = auth.uid()`), dan data
-  seed tetap disimpan untuk pengembangan berikutnya. Tidak ada route publik.
+  seed tetap disimpan untuk pengembangan berikutnya. Kode pengelolaan vendor tetap ada,
+  tetapi semua server action tulisnya di-short-circuit oleh flag `VENDORS_PREVIEW_ONLY`
+  sehingga klien lama tidak bisa menulis. Tidak ada route publik.
 - **Rate limit terdistribusi bila Redis diisi.** `lib/http/rate-limit.ts` memakai Upstash
   Redis REST (`UPSTASH_REDIS_REST_URL`/`TOKEN`) agar hitungan konsisten lintas instance
   serverless; tanpa kredensial itu ia jatuh ke `Map` in-memory per proses yang hanya

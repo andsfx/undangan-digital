@@ -403,7 +403,8 @@ catatan kontak CRM) dinonaktifkan sementara dan akan dikerjakan nanti. Skema, RL
 - Kartu vendor menampilkan nama, kategori, kota, alamat, deskripsi, catatan harga,
   rating/jumlah ulasan, kontak (telepon/email/Instagram), dan tautan sumber bila ada.
 - Halaman menampilkan banner **Mode pratinjau** yang menjelaskan bahwa pengelolaan vendor
-  akan tersedia nanti. Tidak ada tombol tambah, ubah, hapus, atau catat kontak.
+  akan tersedia nanti. Tidak ada tombol tambah, ubah, hapus, atau catat kontak, dan
+  server action tulis vendor menolak perubahan selama mode ini aktif.
 - Berbeda dari halaman undangan, halaman vendor hanya mensyaratkan login (`requireUser`),
   bukan keanggotaan undangan.
 
