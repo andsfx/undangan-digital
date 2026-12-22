@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Barcode } from "@/components/invitation/barcode";
 import { HeroTicket } from "./hero-ticket";
+import { LandingMotion } from "./landing-motion";
 import {
   CONTACT_EMAIL,
   contactEmailHref,
@@ -177,6 +178,8 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
+
+      <LandingMotion />
 
       <a href="#utama" className="lp-skip">
         Lewati ke konten

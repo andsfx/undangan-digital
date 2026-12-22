@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import {
   accentFillColor,
   fieldBorderColor,
   readableAccent,
 } from "@/lib/invitation/contrast";
 import { THEME_PRESETS, type ThemePreset } from "@/lib/invitation/themes";
+
+gsap.registerPlugin(useGSAP);
 
 function ticketStyle(preset: ThemePreset): CSSProperties {
   const { colors } = preset;
@@ -30,8 +34,32 @@ function ticketStyle(preset: ThemePreset): CSSProperties {
  */
 export function HeroTicket() {
   const [themeKey, setThemeKey] = useState<string>(THEME_PRESETS[0].key);
+  const ticketRef = useRef<HTMLElement>(null);
+  const previousTheme = useRef(themeKey);
   const activePreset =
     THEME_PRESETS.find((preset) => preset.key === themeKey) ?? THEME_PRESETS[0];
+
+  useGSAP(
+    () => {
+      if (previousTheme.current === themeKey) return;
+      previousTheme.current = themeKey;
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo(
+          ticketRef.current,
+          { y: 5, autoAlpha: 0.88 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.34,
+            ease: "power2.out",
+            overwrite: "auto",
+          },
+        );
+      });
+    },
+    { dependencies: [themeKey], scope: ticketRef, revertOnUpdate: true },
+  );
 
   return (
     <div className="lp-specimen" data-theme={activePreset.key}>
@@ -63,6 +91,7 @@ export function HeroTicket() {
       </div>
 
       <article
+        ref={ticketRef}
         className="lp-ticket"
         style={ticketStyle(activePreset)}
         aria-label="Contoh tiket undangan Rangga dan Ayu"
