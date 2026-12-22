@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { requireSuperadmin } from "@/lib/dashboard/guard";
 import { invitationStatusLabel } from "@/lib/dashboard/labels";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { AdminActionFeedbackRegion } from "./admin-action-feedback";
 import { AdminInvitationButton, AdminSuperadminButton } from "./admin-action-button";
 
 export const metadata: Metadata = { title: "Admin Platform — Undangan." };
@@ -156,216 +157,220 @@ export default async function AdminPage() {
         <h2 className="font-[family-name:var(--font-display)] text-xl tracking-[-0.02em]">
           Undangan ({invitations.length})
         </h2>
-        {invitations.length === 0 ? (
-          <p className="bp-panel p-6 text-sm text-[var(--bp-muted)]">Belum ada undangan.</p>
-        ) : (
-          <div className="bp-panel overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-[var(--bp-stub)] text-left text-xs uppercase tracking-wide text-[var(--bp-muted)]">
-                <tr>
-                  <th scope="col" className="px-3 py-2">Undangan</th>
-                  <th scope="col" className="px-3 py-2">Pemilik</th>
-                  <th scope="col" className="px-3 py-2">Status</th>
-                  <th scope="col" className="px-3 py-2">Paket</th>
-                  <th scope="col" className="px-3 py-2">Dibuat</th>
-                  <th scope="col" className="px-3 py-2">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {invitations.map((row) => {
-                  const couple = `${row.groom_nickname} & ${row.bride_nickname}`;
-                  const ownerEmail = emailById.get(row.owner_id) ?? row.owner_id;
-                  const ownerName = profileNameById.get(row.owner_id);
-                  const deleted = row.deleted_at !== null;
-                  return (
-                    <tr key={row.id} className="border-t border-[var(--bp-line)] align-top">
-                      <td className="px-3 py-3">
-                        <Link
-                          href={`/dashboard/${row.id}`}
-                          className="inline-flex min-h-11 items-center font-medium text-[var(--bp-ink)] underline-offset-4 hover:underline"
-                        >
-                          {couple}
-                        </Link>
-                        <p className="text-xs text-[var(--bp-muted)]">/{row.slug}</p>
-                      </td>
-                      <td className="px-3 py-3">
-                        <p className="break-all">{ownerEmail}</p>
-                        {ownerName ? (
-                          <p className="text-xs text-[var(--bp-muted)]">{ownerName}</p>
-                        ) : null}
-                      </td>
-                      <td className="px-3 py-3">
-                        <span
-                          className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
-                            deleted
-                              ? "border-red-300 text-red-800"
-                              : STATUS_BADGE[row.status] ?? STATUS_BADGE.draft
-                          }`}
-                        >
-                          {deleted ? "Dihapus" : invitationStatusLabel(row.status)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3">
-                        {row.activated_at ? (
-                          <>
-                            <span className="inline-flex rounded-full border border-[var(--bp-teal)] px-2 py-0.5 text-xs font-medium text-[var(--bp-teal)]">
-                              Paket Lengkap
-                            </span>
-                            <p className="mt-1 whitespace-nowrap text-xs text-[var(--bp-muted)]">
-                              sejak {formatDate(row.activated_at)}
-                            </p>
-                          </>
-                        ) : (
-                          <span className="inline-flex rounded-full border border-[var(--bp-line-strong)] px-2 py-0.5 text-xs font-medium text-[var(--bp-muted)]">
-                            Draf Gratis
+        <AdminActionFeedbackRegion>
+          {invitations.length === 0 ? (
+            <p className="bp-panel p-6 text-sm text-[var(--bp-muted)]">Belum ada undangan.</p>
+          ) : (
+            <div className="bp-panel overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead className="bg-[var(--bp-stub)] text-left text-xs uppercase tracking-wide text-[var(--bp-muted)]">
+                  <tr>
+                    <th scope="col" className="px-3 py-2">Undangan</th>
+                    <th scope="col" className="px-3 py-2">Pemilik</th>
+                    <th scope="col" className="px-3 py-2">Status</th>
+                    <th scope="col" className="px-3 py-2">Paket</th>
+                    <th scope="col" className="px-3 py-2">Dibuat</th>
+                    <th scope="col" className="px-3 py-2">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invitations.map((row) => {
+                    const couple = `${row.groom_nickname} & ${row.bride_nickname}`;
+                    const ownerEmail = emailById.get(row.owner_id) ?? row.owner_id;
+                    const ownerName = profileNameById.get(row.owner_id);
+                    const deleted = row.deleted_at !== null;
+                    return (
+                      <tr key={row.id} className="border-t border-[var(--bp-line)] align-top">
+                        <td className="px-3 py-3">
+                          <Link
+                            href={`/dashboard/${row.id}`}
+                            className="inline-flex min-h-11 items-center font-medium text-[var(--bp-ink)] underline-offset-4 hover:underline"
+                          >
+                            {couple}
+                          </Link>
+                          <p className="text-xs text-[var(--bp-muted)]">/{row.slug}</p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <p className="break-all">{ownerEmail}</p>
+                          {ownerName ? (
+                            <p className="text-xs text-[var(--bp-muted)]">{ownerName}</p>
+                          ) : null}
+                        </td>
+                        <td className="px-3 py-3">
+                          <span
+                            className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
+                              deleted
+                                ? "border-red-300 text-red-800"
+                                : STATUS_BADGE[row.status] ?? STATUS_BADGE.draft
+                            }`}
+                          >
+                            {deleted ? "Dihapus" : invitationStatusLabel(row.status)}
                           </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-[var(--bp-muted)]">
-                        {formatDate(row.created_at)}
-                      </td>
-                      <td className="px-3 py-3">
-                        <div className="flex flex-wrap gap-2">
-                          {deleted ? (
-                            <AdminInvitationButton
-                              invitationId={row.id}
-                              action="undelete"
-                              label="Pulihkan dari hapus"
-                              pendingLabel="Memulihkan…"
-                            />
-                          ) : (
+                        </td>
+                        <td className="px-3 py-3">
+                          {row.activated_at ? (
                             <>
-                              {row.status === "draft" && row.activated_at !== null ? (
-                                <AdminInvitationButton
-                                  invitationId={row.id}
-                                  action="activate"
-                                  label="Publikasikan"
-                                  pendingLabel="Mempublikasikan…"
-                                />
-                              ) : null}
-                              {row.status === "active" ? (
-                                <AdminInvitationButton
-                                  invitationId={row.id}
-                                  action="draft"
-                                  label="Jadikan draf"
-                                  pendingLabel="Mengubah…"
-                                />
-                              ) : null}
-                              {row.status === "archived" ? (
-                                <AdminInvitationButton
-                                  invitationId={row.id}
-                                  action="restore"
-                                  label="Pulihkan ke draf"
-                                  pendingLabel="Memulihkan…"
-                                />
-                              ) : (
-                                <AdminInvitationButton
-                                  invitationId={row.id}
-                                  action="archive"
-                                  label="Arsipkan"
-                                  pendingLabel="Mengarsipkan…"
-                                />
-                              )}
-                              {row.activated_at === null ? (
-                                <AdminInvitationButton
-                                  invitationId={row.id}
-                                  action="activate_package"
-                                  label="Aktifkan Paket"
-                                  pendingLabel="Mengaktifkan paket…"
-                                />
-                              ) : row.status !== "active" ? (
-                                <AdminInvitationButton
-                                  invitationId={row.id}
-                                  action="deactivate_package"
-                                  label="Cabut Paket"
-                                  pendingLabel="Mencabut paket…"
-                                />
-                              ) : null}
+                              <span className="inline-flex rounded-full border border-[var(--bp-teal)] px-2 py-0.5 text-xs font-medium text-[var(--bp-teal)]">
+                                Paket Lengkap
+                              </span>
+                              <p className="mt-1 whitespace-nowrap text-xs text-[var(--bp-muted)]">
+                                sejak {formatDate(row.activated_at)}
+                              </p>
+                            </>
+                          ) : (
+                            <span className="inline-flex rounded-full border border-[var(--bp-line-strong)] px-2 py-0.5 text-xs font-medium text-[var(--bp-muted)]">
+                              Draf Gratis
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap text-[var(--bp-muted)]">
+                          {formatDate(row.created_at)}
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="flex flex-wrap gap-2">
+                            {deleted ? (
                               <AdminInvitationButton
                                 invitationId={row.id}
-                                action="delete"
-                                label="Hapus"
-                                pendingLabel="Menghapus…"
+                                action="undelete"
+                                label="Pulihkan dari hapus"
+                                pendingLabel="Memulihkan…"
                               />
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                            ) : (
+                              <>
+                                {row.status === "draft" && row.activated_at !== null ? (
+                                  <AdminInvitationButton
+                                    invitationId={row.id}
+                                    action="activate"
+                                    label="Publikasikan"
+                                    pendingLabel="Mempublikasikan…"
+                                  />
+                                ) : null}
+                                {row.status === "active" ? (
+                                  <AdminInvitationButton
+                                    invitationId={row.id}
+                                    action="draft"
+                                    label="Jadikan draf"
+                                    pendingLabel="Mengubah…"
+                                  />
+                                ) : null}
+                                {row.status === "archived" ? (
+                                  <AdminInvitationButton
+                                    invitationId={row.id}
+                                    action="restore"
+                                    label="Pulihkan ke draf"
+                                    pendingLabel="Memulihkan…"
+                                  />
+                                ) : (
+                                  <AdminInvitationButton
+                                    invitationId={row.id}
+                                    action="archive"
+                                    label="Arsipkan"
+                                    pendingLabel="Mengarsipkan…"
+                                  />
+                                )}
+                                {row.activated_at === null ? (
+                                  <AdminInvitationButton
+                                    invitationId={row.id}
+                                    action="activate_package"
+                                    label="Aktifkan Paket"
+                                    pendingLabel="Mengaktifkan paket…"
+                                  />
+                                ) : row.status !== "active" ? (
+                                  <AdminInvitationButton
+                                    invitationId={row.id}
+                                    action="deactivate_package"
+                                    label="Cabut Paket"
+                                    pendingLabel="Mencabut paket…"
+                                  />
+                                ) : null}
+                                <AdminInvitationButton
+                                  invitationId={row.id}
+                                  action="delete"
+                                  label="Hapus"
+                                  pendingLabel="Menghapus…"
+                                />
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminActionFeedbackRegion>
       </section>
 
       <section aria-label="Semua pengguna" className="space-y-3">
         <h2 className="font-[family-name:var(--font-display)] text-xl tracking-[-0.02em]">
           Pengguna ({users.length})
         </h2>
-        {users.length === 0 ? (
-          <p className="bp-panel p-6 text-sm text-[var(--bp-muted)]">Belum ada pengguna.</p>
-        ) : (
-          <div className="bp-panel overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-[var(--bp-stub)] text-left text-xs uppercase tracking-wide text-[var(--bp-muted)]">
-                <tr>
-                  <th scope="col" className="px-3 py-2">Email</th>
-                  <th scope="col" className="px-3 py-2">Nama</th>
-                  <th scope="col" className="px-3 py-2">Terdaftar</th>
-                  <th scope="col" className="px-3 py-2">Peran</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user) => {
-                  const isSelf = user.id === currentUser.id;
-                  return (
-                    <tr key={user.id} className="border-t border-[var(--bp-line)] align-top">
-                      <td className="px-3 py-3 break-all">{user.email}</td>
-                      <td className="px-3 py-3">{user.fullName ?? "—"}</td>
-                      <td className="px-3 py-3 whitespace-nowrap text-[var(--bp-muted)]">
-                        {formatDate(user.createdAt)}
-                      </td>
-                      <td className="px-3 py-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
-                              user.superadmin
-                                ? "border-[var(--bp-teal)] text-[var(--bp-teal)]"
-                                : "border-[var(--bp-line-strong)] text-[var(--bp-muted)]"
-                            }`}
-                          >
-                            {user.superadmin ? "Superadmin" : "Pengguna"}
-                          </span>
-                          {isSelf ? (
-                            <span className="text-xs text-[var(--bp-muted)]">(Anda)</span>
-                          ) : user.superadmin ? (
-                            <AdminSuperadminButton
-                              userId={user.id}
-                              make={false}
-                              label="Cabut superadmin"
-                              pendingLabel="Mencabut…"
-                              ariaLabel={`Cabut peran superadmin dari ${user.email}`}
-                            />
-                          ) : (
-                            <AdminSuperadminButton
-                              userId={user.id}
-                              make
-                              label="Jadikan superadmin"
-                              pendingLabel="Menyimpan…"
-                              ariaLabel={`Jadikan ${user.email} superadmin`}
-                            />
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <AdminActionFeedbackRegion>
+          {users.length === 0 ? (
+            <p className="bp-panel p-6 text-sm text-[var(--bp-muted)]">Belum ada pengguna.</p>
+          ) : (
+            <div className="bp-panel overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead className="bg-[var(--bp-stub)] text-left text-xs uppercase tracking-wide text-[var(--bp-muted)]">
+                  <tr>
+                    <th scope="col" className="px-3 py-2">Email</th>
+                    <th scope="col" className="px-3 py-2">Nama</th>
+                    <th scope="col" className="px-3 py-2">Terdaftar</th>
+                    <th scope="col" className="px-3 py-2">Peran</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((user) => {
+                    const isSelf = user.id === currentUser.id;
+                    return (
+                      <tr key={user.id} className="border-t border-[var(--bp-line)] align-top">
+                        <td className="px-3 py-3 break-all">{user.email}</td>
+                        <td className="px-3 py-3">{user.fullName ?? "—"}</td>
+                        <td className="px-3 py-3 whitespace-nowrap text-[var(--bp-muted)]">
+                          {formatDate(user.createdAt)}
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
+                                user.superadmin
+                                  ? "border-[var(--bp-teal)] text-[var(--bp-teal)]"
+                                  : "border-[var(--bp-line-strong)] text-[var(--bp-muted)]"
+                              }`}
+                            >
+                              {user.superadmin ? "Superadmin" : "Pengguna"}
+                            </span>
+                            {isSelf ? (
+                              <span className="text-xs text-[var(--bp-muted)]">(Anda)</span>
+                            ) : user.superadmin ? (
+                              <AdminSuperadminButton
+                                userId={user.id}
+                                make={false}
+                                label="Cabut superadmin"
+                                pendingLabel="Mencabut…"
+                                ariaLabel={`Cabut peran superadmin dari ${user.email}`}
+                              />
+                            ) : (
+                              <AdminSuperadminButton
+                                userId={user.id}
+                                make
+                                label="Jadikan superadmin"
+                                pendingLabel="Menyimpan…"
+                                ariaLabel={`Jadikan ${user.email} superadmin`}
+                              />
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminActionFeedbackRegion>
       </section>
     </div>
   );

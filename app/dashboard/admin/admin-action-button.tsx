@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { adminSetInvitationStatus, adminSetSuperadmin } from "@/lib/dashboard/actions/admin";
-import { FormAlert } from "@/components/dashboard/form-ui";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
+import { useAdminActionFeedback } from "./admin-action-feedback";
 
 const BUTTON_CLASS =
   "bp-button bp-button--ghost min-h-11 disabled:cursor-wait disabled:opacity-60";
@@ -28,14 +28,19 @@ export function AdminInvitationButton({
   pendingLabel: string;
 }) {
   const [state, formAction, pending] = useActionState(adminSetInvitationStatus, INITIAL_ACTION_STATE);
+  const report = useAdminActionFeedback();
+
+  useEffect(() => {
+    if (state.message) report?.(state);
+  }, [state, report]);
+
   return (
-    <form action={formAction} className="inline-flex flex-col items-start gap-1" aria-busy={pending}>
+    <form action={formAction} className="inline-flex" aria-busy={pending}>
       <input type="hidden" name="invitationId" value={invitationId} />
       <input type="hidden" name="action" value={action} />
       <button type="submit" disabled={pending} className={BUTTON_CLASS}>
         {pending ? pendingLabel : label}
       </button>
-      {state.message ? <FormAlert state={state} /> : null}
     </form>
   );
 }
@@ -54,14 +59,19 @@ export function AdminSuperadminButton({
   ariaLabel: string;
 }) {
   const [state, formAction, pending] = useActionState(adminSetSuperadmin, INITIAL_ACTION_STATE);
+  const report = useAdminActionFeedback();
+
+  useEffect(() => {
+    if (state.message) report?.(state);
+  }, [state, report]);
+
   return (
-    <form action={formAction} className="inline-flex flex-col items-start gap-1" aria-busy={pending}>
+    <form action={formAction} className="inline-flex" aria-busy={pending}>
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="make" value={make ? "true" : "false"} />
       <button type="submit" disabled={pending} className={BUTTON_CLASS} aria-label={ariaLabel}>
         {pending ? pendingLabel : label}
       </button>
-      {state.message ? <FormAlert state={state} /> : null}
     </form>
   );
 }
