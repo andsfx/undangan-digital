@@ -1,5 +1,5 @@
 /**
- * Kontak dukungan opsional untuk halaman publik.
+ * Kontak dukungan opsional untuk halaman publik dan dashboard.
  *
  * Owner cukup mengisi `NEXT_PUBLIC_CONTACT_EMAIL` dan/atau
  * `NEXT_PUBLIC_CONTACT_WHATSAPP` di environment Vercel. Nilai berprefix

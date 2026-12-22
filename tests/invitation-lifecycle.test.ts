@@ -66,14 +66,15 @@ it("duplikasi atomik memisahkan data tamu, menolak editor, dan rollback saat ase
     await migrate("20261211000000_gift_qris");
     await migrate("20261211001000_gift_qris_scope");
     await migrate("20261211010000_invitation_lifecycle");
+    await migrate("20261225000000_paket_lengkap_activation");
     await db.exec(`
       grant usage on schema public, auth to authenticated, service_role;
       grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
       grant usage, select on all sequences in schema public to authenticated, service_role;
     `);
     await db.query("insert into auth.users(id) values ($1),($2)", [owner, editor]);
-    await db.query(`insert into invitations(id,owner_id,slug,groom_nickname,bride_nickname,status,cover_photo_path,published_at)
-      values ($1,$2,'pasangan','Satu','Dua','active',$3,now())`, [source, owner, `${source}/cover.jpg`]);
+    await db.query(`insert into invitations(id,owner_id,slug,groom_nickname,bride_nickname,status,cover_photo_path,published_at,activated_at)
+      values ($1,$2,'pasangan','Satu','Dua','active',$3,now(),now())`, [source, owner, `${source}/cover.jpg`]);
     await db.query("insert into invitation_members(invitation_id,user_id,role) values ($1,$2,'editor')", [source, editor]);
     await db.query(`update invitation_settings set theme_key='custom-theme', design_tokens='{"accent":"red"}',
       whatsapp_templates='{"preset":"santai-teman"}', music_enabled=true,music_track_path=$2 where invitation_id=$1`, [source, `${source}/music/song.mp3`]);
@@ -103,9 +104,10 @@ it("duplikasi atomik memisahkan data tamu, menolak editor, dan rollback saat ase
     assert.equal((await db.query("select id from invitations where id=$1", [target])).rows.length, 0);
     assert.equal((await db.query("select id from events where invitation_id=$1", [target])).rows.length, 0);
     await duplicate(target, "pasangan-copy", snapshot, assets);
-    const copied = (await db.query<{ status: string; published_at: unknown; cover_photo_path: string }>("select * from invitations where id=$1", [target])).rows[0];
+    const copied = (await db.query<{ status: string; published_at: unknown; activated_at: unknown; cover_photo_path: string }>("select * from invitations where id=$1", [target])).rows[0];
     assert.equal(copied.status, "draft");
     assert.equal(copied.published_at, null);
+    assert.equal(copied.activated_at, null);
     assert.equal(copied.cover_photo_path, assets.covers[`${source}/cover.jpg`]);
     const settings = (await db.query<{ theme_key: string; whatsapp_templates: unknown; music_track_path: string }>("select * from invitation_settings where invitation_id=$1", [target])).rows[0];
     assert.equal(settings.theme_key, "custom-theme");

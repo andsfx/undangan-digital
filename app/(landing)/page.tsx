@@ -5,7 +5,7 @@ import {
   CONTACT_EMAIL,
   contactEmailHref,
   contactWhatsappHref,
-} from "./contact";
+} from "@/lib/contact";
 
 const SITE_URL = "https://vowed.web.id";
 
@@ -97,7 +97,7 @@ const faqs = [
   {
     question: "Apakah bisa mencoba buat undangan dulu sebelum bayar, dan berapa lama masa aktifnya?",
     answer:
-      "Bisa. Undangan tersimpan sebagai draf gratis (Rp0) tanpa masa kedaluwarsa otomatis dan tidak bisa dibuka publik sampai Anda publikasikan. Selama masih draf, Anda bebas mengatur acara, tema, dan daftar tamu; undangan juga bisa diarsipkan kapan saja.",
+      `Bisa. Undangan tersimpan sebagai draf gratis (Rp0) tanpa masa kedaluwarsa otomatis dan tidak bisa dibuka publik sampai Anda publikasikan. Selama masih draf, Anda bebas mengatur acara, tema, dan daftar tamu; undangan juga bisa diarsipkan kapan saja. Untuk membuka tautan ke tamu, aktifkan Paket Lengkap (${PRICING.full.price} sekali bayar, aktif selamanya) lewat admin terlebih dahulu.`,
   },
   {
     question: "Apakah data acara, foto, atau daftar tamu masih bisa diubah setelah undangan disebar?",

@@ -15,7 +15,15 @@ export function AdminInvitationButton({
   pendingLabel,
 }: {
   invitationId: string;
-  action: "activate" | "draft" | "archive" | "restore" | "delete" | "undelete";
+  action:
+    | "activate"
+    | "draft"
+    | "archive"
+    | "restore"
+    | "delete"
+    | "undelete"
+    | "activate_package"
+    | "deactivate_package";
   label: string;
   pendingLabel: string;
 }) {

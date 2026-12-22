@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CONTACT_EMAIL, contactEmailHref, contactWhatsappHref } from "../contact";
+import { CONTACT_EMAIL, contactEmailHref, contactWhatsappHref } from "@/lib/contact";
 
 const TITLE = "Kebijakan Privasi — Vowed";
 const DESCRIPTION =

@@ -223,6 +223,15 @@ async function main() {
     ),
   );
   await db.exec(
+    readFileSync(
+      path.join(
+        process.cwd(),
+        "prisma/migrations/20261225000000_paket_lengkap_activation/migration.sql",
+      ),
+      "utf8",
+    ),
+  );
+  await db.exec(
     "grant select, insert, delete on table public.invitation_invites to authenticated",
   );
   await db.exec(

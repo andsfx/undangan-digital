@@ -245,9 +245,9 @@ async function seed(client: Client): Promise<{ invitationId: string }> {
     `insert into public.invitations
        (owner_id, slug, status, groom_nickname, groom_full_name, groom_parents,
         bride_nickname, bride_full_name, bride_parents, quote_text, quote_source,
-        cover_photo_path, published_at)
+        cover_photo_path, published_at, activated_at)
      values
-       ($1, $2, 'active', $3, $4, $5, $6, $7, $8, $9, $10, null, $11)
+       ($1, $2, 'active', $3, $4, $5, $6, $7, $8, $9, $10, null, $11, now())
      on conflict (slug) do update set
        owner_id = excluded.owner_id,
        status = 'active',
@@ -261,6 +261,7 @@ async function seed(client: Client): Promise<{ invitationId: string }> {
        quote_source = excluded.quote_source,
        cover_photo_path = null,
        published_at = coalesce(public.invitations.published_at, excluded.published_at),
+       activated_at = coalesce(public.invitations.activated_at, excluded.activated_at),
        deleted_at = null
      returning id`,
     [

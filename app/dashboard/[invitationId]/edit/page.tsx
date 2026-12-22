@@ -7,7 +7,7 @@ import { EditInvitationForm } from "./edit-invitation-form";
 import { PublishForm } from "./publish-form";
 
 const EDITABLE_FIELDS =
-  "id, slug, status, groom_nickname, groom_full_name, groom_parents, bride_nickname, bride_full_name, bride_parents, quote_text, quote_source, cover_photo_path, deleted_at";
+  "id, slug, status, groom_nickname, groom_full_name, groom_parents, bride_nickname, bride_full_name, bride_parents, quote_text, quote_source, cover_photo_path, activated_at, deleted_at";
 
 export default async function EditInvitationPage({
   params,
@@ -24,7 +24,9 @@ export default async function EditInvitationPage({
     .eq("id", invitationId)
     .maybeSingle();
 
-  const invitation = data as (EditableInvitation & { deleted_at: string | null }) | null;
+  const invitation = data as
+    | (EditableInvitation & { activated_at: string | null; deleted_at: string | null })
+    | null;
 
   if (error || !invitation || invitation.deleted_at !== null) {
     notFound();
@@ -53,7 +55,11 @@ export default async function EditInvitationPage({
           <p className="mt-1 mb-4 text-sm text-[var(--bp-muted)]">
             Setelah aktif, slug tidak bisa diubah lagi.
           </p>
-          <PublishForm invitationId={invitationId} status={invitation.status} />
+          <PublishForm
+            invitationId={invitationId}
+            status={invitation.status}
+            activated={invitation.activated_at !== null}
+          />
         </section>
       ) : null}
     </div>

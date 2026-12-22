@@ -6,7 +6,16 @@ import { isCurrentUserSuperadmin, requireUser } from "@/lib/dashboard/guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { field, revalidateInvitation, UUID_PATTERN } from "./shared";
 
-const INVITATION_ACTIONS = ["activate", "draft", "archive", "restore", "delete", "undelete"] as const;
+const INVITATION_ACTIONS = [
+  "activate",
+  "draft",
+  "archive",
+  "restore",
+  "delete",
+  "undelete",
+  "activate_package",
+  "deactivate_package",
+] as const;
 type InvitationAction = (typeof INVITATION_ACTIONS)[number];
 
 async function requireSuperadminForAction(): Promise<ActionState | null> {
@@ -26,6 +35,7 @@ interface AdminInvitationRow {
   slug: string;
   status: string;
   published_at: string | null;
+  activated_at: string | null;
   deleted_at: string | null;
 }
 
@@ -48,7 +58,7 @@ export async function adminSetInvitationStatus(
   const admin = createAdminClient();
   const { data: raw, error: readError } = await admin
     .from("invitations")
-    .select("id, slug, status, published_at, deleted_at")
+    .select("id, slug, status, published_at, activated_at, deleted_at")
     .eq("id", invitationId)
     .maybeSingle();
   const current = raw as AdminInvitationRow | null;
@@ -69,6 +79,9 @@ export async function adminSetInvitationStatus(
       }
       if (current.status === "archived") {
         return { ok: false, message: "Pulihkan undangan ke draf sebelum diaktifkan." };
+      }
+      if (current.activated_at === null) {
+        return { ok: false, message: "Aktifkan Paket Lengkap terlebih dahulu sebelum mempublikasikan undangan." };
       }
       const { data: activeEvent, error: eventError } = await admin
         .from("events")
@@ -109,6 +122,31 @@ export async function adminSetInvitationStatus(
       }
       update = { status: "draft", published_at: null };
       message = "Undangan dipulihkan sebagai draf.";
+      break;
+    }
+    case "activate_package": {
+      if (current.deleted_at !== null) {
+        return { ok: false, message: "Pulihkan undangan dari daftar hapus sebelum mengaktifkan Paket Lengkap." };
+      }
+      if (current.activated_at !== null) {
+        return { ok: true, message: "Paket Lengkap sudah aktif." };
+      }
+      update = { activated_at: new Date().toISOString() };
+      message = "Paket Lengkap diaktifkan. Pemilik kini bisa mempublikasikan undangan.";
+      break;
+    }
+    case "deactivate_package": {
+      if (current.deleted_at !== null) {
+        return { ok: false, message: "Pulihkan undangan dari daftar hapus sebelum mengubah Paket Lengkap." };
+      }
+      if (current.activated_at === null) {
+        return { ok: true, message: "Paket Lengkap belum aktif." };
+      }
+      if (current.status === "active") {
+        return { ok: false, message: "Kembalikan undangan ke draf sebelum mencabut Paket Lengkap." };
+      }
+      update = { activated_at: null };
+      message = "Paket Lengkap dinonaktifkan. Undangan kembali berstatus Draf Gratis.";
       break;
     }
     case "delete": {

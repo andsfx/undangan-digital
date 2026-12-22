@@ -212,7 +212,7 @@ export async function publishInvitation(
   const supabase = await createServerClient();
   const { data: currentData, error: readError } = await supabase
     .from("invitations")
-    .select("slug, status, groom_nickname, bride_nickname, published_at, deleted_at")
+    .select("slug, status, groom_nickname, bride_nickname, published_at, activated_at, deleted_at")
     .eq("id", invitationId)
     .maybeSingle();
 
@@ -223,6 +223,7 @@ export async function publishInvitation(
         groom_nickname: string;
         bride_nickname: string;
         published_at: string | null;
+        activated_at: string | null;
         deleted_at: string | null;
       }
     | null;
@@ -236,6 +237,13 @@ export async function publishInvitation(
   }
   if (current.status === "archived") {
     return { ok: false, message: "Pulihkan undangan ke draf sebelum publikasi." };
+  }
+  if (!current.activated_at) {
+    return {
+      ok: false,
+      message:
+        "Undangan masih berstatus Draf Gratis. Minta admin mengaktifkan Paket Lengkap sebelum mempublikasikan.",
+    };
   }
 
   const fieldErrors: Record<string, string> = {};

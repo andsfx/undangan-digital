@@ -22,6 +22,7 @@ interface AdminInvitationRow {
   bride_nickname: string;
   created_at: string;
   published_at: string | null;
+  activated_at: string | null;
   deleted_at: string | null;
 }
 
@@ -76,7 +77,7 @@ export default async function AdminPage() {
     admin
       .from("invitations")
       .select(
-        "id, slug, status, owner_id, groom_nickname, bride_nickname, created_at, published_at, deleted_at",
+        "id, slug, status, owner_id, groom_nickname, bride_nickname, created_at, published_at, activated_at, deleted_at",
       )
       .order("created_at", { ascending: false })
       .limit(500),
@@ -98,6 +99,9 @@ export default async function AdminPage() {
   const draftCount = invitations.filter((row) => row.deleted_at === null && row.status === "draft").length;
   const archivedCount = invitations.filter((row) => row.deleted_at === null && row.status === "archived").length;
   const deletedCount = invitations.filter((row) => row.deleted_at !== null).length;
+  const activatedCount = invitations.filter(
+    (row) => row.deleted_at === null && row.activated_at !== null,
+  ).length;
 
   const users = authUsers.map((user) => ({
     id: user.id,
@@ -111,6 +115,7 @@ export default async function AdminPage() {
     { label: "Total undangan", value: invitations.length - deletedCount },
     { label: "Aktif", value: activeCount },
     { label: "Draf", value: draftCount },
+    { label: "Paket Lengkap", value: activatedCount },
     { label: "Arsip", value: archivedCount },
     { label: "Dihapus", value: deletedCount },
     { label: "Pengguna", value: users.length },
@@ -125,7 +130,8 @@ export default async function AdminPage() {
           Admin Platform
         </h1>
         <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
-          Kelola seluruh undangan dan peran superadmin. Hanya terlihat oleh superadmin.
+          Kelola seluruh undangan, aktivasi manual Paket Lengkap, dan peran superadmin. Hanya
+          terlihat oleh superadmin.
         </p>
       </div>
 
@@ -160,6 +166,7 @@ export default async function AdminPage() {
                   <th scope="col" className="px-3 py-2">Undangan</th>
                   <th scope="col" className="px-3 py-2">Pemilik</th>
                   <th scope="col" className="px-3 py-2">Status</th>
+                  <th scope="col" className="px-3 py-2">Paket</th>
                   <th scope="col" className="px-3 py-2">Dibuat</th>
                   <th scope="col" className="px-3 py-2">Aksi</th>
                 </tr>
@@ -198,6 +205,22 @@ export default async function AdminPage() {
                           {deleted ? "Dihapus" : invitationStatusLabel(row.status)}
                         </span>
                       </td>
+                      <td className="px-3 py-3">
+                        {row.activated_at ? (
+                          <>
+                            <span className="inline-flex rounded-full border border-[var(--bp-teal)] px-2 py-0.5 text-xs font-medium text-[var(--bp-teal)]">
+                              Paket Lengkap
+                            </span>
+                            <p className="mt-1 whitespace-nowrap text-xs text-[var(--bp-muted)]">
+                              sejak {formatDate(row.activated_at)}
+                            </p>
+                          </>
+                        ) : (
+                          <span className="inline-flex rounded-full border border-[var(--bp-line-strong)] px-2 py-0.5 text-xs font-medium text-[var(--bp-muted)]">
+                            Draf Gratis
+                          </span>
+                        )}
+                      </td>
                       <td className="px-3 py-3 whitespace-nowrap text-[var(--bp-muted)]">
                         {formatDate(row.created_at)}
                       </td>
@@ -212,12 +235,12 @@ export default async function AdminPage() {
                             />
                           ) : (
                             <>
-                              {row.status === "draft" ? (
+                              {row.status === "draft" && row.activated_at !== null ? (
                                 <AdminInvitationButton
                                   invitationId={row.id}
                                   action="activate"
-                                  label="Aktifkan"
-                                  pendingLabel="Mengaktifkan…"
+                                  label="Publikasikan"
+                                  pendingLabel="Mempublikasikan…"
                                 />
                               ) : null}
                               {row.status === "active" ? (
@@ -243,6 +266,21 @@ export default async function AdminPage() {
                                   pendingLabel="Mengarsipkan…"
                                 />
                               )}
+                              {row.activated_at === null ? (
+                                <AdminInvitationButton
+                                  invitationId={row.id}
+                                  action="activate_package"
+                                  label="Aktifkan Paket"
+                                  pendingLabel="Mengaktifkan paket…"
+                                />
+                              ) : row.status !== "active" ? (
+                                <AdminInvitationButton
+                                  invitationId={row.id}
+                                  action="deactivate_package"
+                                  label="Cabut Paket"
+                                  pendingLabel="Mencabut paket…"
+                                />
+                              ) : null}
                               <AdminInvitationButton
                                 invitationId={row.id}
                                 action="delete"

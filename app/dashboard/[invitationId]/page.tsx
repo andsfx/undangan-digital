@@ -15,6 +15,7 @@ interface InvitationRow {
   groom_nickname: string;
   bride_nickname: string;
   published_at: string | null;
+  activated_at: string | null;
   deleted_at: string | null;
 }
 
@@ -61,7 +62,7 @@ export default async function InvitationOverviewPage({
   const { data, error } = await supabase
     .from("invitations")
     .select(
-      "id, slug, status, groom_nickname, bride_nickname, published_at, deleted_at",
+      "id, slug, status, groom_nickname, bride_nickname, published_at, activated_at, deleted_at",
     )
     .eq("id", invitationId)
     .maybeSingle();
@@ -154,11 +155,18 @@ export default async function InvitationOverviewPage({
       detail: "Undangan butuh minimal satu acara aktif sebelum dipublikasikan.",
     };
   } else if (invitation.status !== "active") {
-    nextAction = {
-      label: "Publikasikan undangan",
-      href: `/dashboard/${invitationId}/edit`,
-      detail: "Undangan masih draf. Publikasikan agar tamu bisa membuka tautan.",
-    };
+    nextAction = invitation.activated_at
+      ? {
+          label: "Publikasikan undangan",
+          href: `/dashboard/${invitationId}/edit`,
+          detail: "Undangan masih draf. Publikasikan agar tamu bisa membuka tautan.",
+        }
+      : {
+          label: "Buka halaman publikasi",
+          href: `/dashboard/${invitationId}/edit`,
+          detail:
+            "Undangan masih Draf Gratis. Minta admin mengaktifkan Paket Lengkap sebelum undangan bisa dipublikasikan.",
+        };
   } else if (guestCount === 0) {
     nextAction = {
       label: "Tambahkan tamu",
@@ -211,9 +219,20 @@ export default async function InvitationOverviewPage({
               </Link>
             </p>
           </div>
-          <span className="rounded-full border border-[var(--bp-teal)] px-3 py-1 font-[family-name:var(--font-code)] text-[0.6875rem] uppercase tracking-[0.08em] text-[var(--bp-teal)]">
-            {invitationStatusLabel(invitation.status)}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-[var(--bp-teal)] px-3 py-1 font-[family-name:var(--font-code)] text-[0.6875rem] uppercase tracking-[0.08em] text-[var(--bp-teal)]">
+              {invitationStatusLabel(invitation.status)}
+            </span>
+            <span
+              className={`rounded-full border px-3 py-1 font-[family-name:var(--font-code)] text-[0.6875rem] uppercase tracking-[0.08em] ${
+                invitation.activated_at
+                  ? "border-emerald-300 text-emerald-800"
+                  : "border-[var(--bp-line-strong)] text-[var(--bp-muted)]"
+              }`}
+            >
+              {invitation.activated_at ? "Paket Lengkap" : "Draf Gratis"}
+            </span>
+          </div>
         </div>
       </header>
 
