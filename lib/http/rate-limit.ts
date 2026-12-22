@@ -2,10 +2,12 @@
  * Rate limiter dengan dukungan terdistribusi (Upstash Redis REST) dan fallback
  * in-memory terbatas untuk pengembangan lokal / single-instance.
  *
- * Jika `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN` terisi, hitungan
- * dibagi lintas seluruh instance serverless Vercel via pipeline REST (tanpa
- * dependency tambahan). Jika tidak, fallback ke Map in-memory dengan batas
- * kapasitas agar memori tidak bisa dibanjiri oleh key acak.
+ * Jika `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN` (atau nama yang
+ * dipasang integrasi Vercel Marketplace: `KV_REST_API_URL` dan
+ * `KV_REST_API_TOKEN`) terisi, hitungan dibagi lintas seluruh instance
+ * serverless Vercel via pipeline REST (tanpa dependency tambahan). Jika tidak,
+ * fallback ke Map in-memory dengan batas kapasitas agar memori tidak bisa
+ * dibanjiri oleh key acak.
  */
 export interface RateLimitInput {
   key: string;
@@ -74,8 +76,8 @@ export function resetRateLimitBuckets(): void {
  * gangguan jaringan sementara, otomatis jatuh kembali ke `checkRateLimit`.
  */
 export async function checkRateLimitDistributed(input: RateLimitInput): Promise<RateLimitResult> {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
   if (!url || !token) {
     return checkRateLimit(input);

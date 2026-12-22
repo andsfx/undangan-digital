@@ -12,6 +12,7 @@ const SECRET_KEYS: Record<string, true> = {
   DATABASE_URL: true,
   DIRECT_URL: true,
   UPSTASH_REDIS_REST_TOKEN: true,
+  KV_REST_API_TOKEN: true,
 };
 
 const KEYS = [
@@ -28,6 +29,8 @@ const KEYS = [
   "DIRECT_URL",
   "UPSTASH_REDIS_REST_URL",
   "UPSTASH_REDIS_REST_TOKEN",
+  "KV_REST_API_URL",
+  "KV_REST_API_TOKEN",
 ];
 
 function describe(key: string, value: string | undefined): string {
@@ -63,15 +66,15 @@ function main() {
   if (process.env.DIRECT_URL?.includes("CHANGE_ME")) problems.push("DIRECT_URL masih placeholder");
   if (process.env.DATABASE_URL?.includes("CHANGE_ME")) problems.push("DATABASE_URL masih placeholder");
 
-  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL ?? "";
-  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN ?? "";
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
   if (process.env.NODE_ENV === "production" && (!upstashUrl || !upstashToken)) {
     problems.push(
-      "UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN kosong di production — rate limit hanya in-memory per instance",
+      "UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN (atau KV_REST_API_URL/KV_REST_API_TOKEN) kosong di production — rate limit hanya in-memory per instance",
     );
   } else if (!upstashUrl || !upstashToken) {
     console.warn(
-      "\nPERINGATAN: UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN kosong; rate limit memakai fallback in-memory (tidak terdistribusi).",
+      "\nPERINGATAN: kredensial Upstash/KV kosong; rate limit memakai fallback in-memory (tidak terdistribusi).",
     );
   }
 

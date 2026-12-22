@@ -24,6 +24,9 @@ Nilai tidak ditulis di dokumen ini. Yang dipasang:
 - `SUPABASE_SERVICE_ROLE_KEY` (sensitive)
 - `IP_HASH_SALT` (sensitive)
 - `NEXT_PUBLIC_BASE_URL` = `https://vowed.web.id`
+- `KV_REST_API_URL` + `KV_REST_API_TOKEN` (dari integrasi Vercel Marketplace "Upstash for Redis",
+  resource `undangan-digital-ratelimit`) atau nama manual `UPSTASH_REDIS_REST_URL` +
+  `UPSTASH_REDIS_REST_TOKEN`; dipakai rate limit terdistribusi
 
 `NEXT_PUBLIC_*` di-inline saat build. Setelah mengubah nilainya, **wajib redeploy**;
 mengubah env saja tidak mengubah bundle yang sudah ada.
