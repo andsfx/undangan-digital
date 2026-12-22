@@ -7,7 +7,7 @@ import { useGSAP } from "@gsap/react";
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const MOTION_OK = "(prefers-reduced-motion: no-preference)";
-const CLEAR_PROPS = "transform,opacity,visibility";
+const CLEAR_PROPS = "transform,opacity";
 
 type Reveal = {
   container: Element;
@@ -16,7 +16,7 @@ type Reveal = {
 
 /**
  * Gerak landing mengikuti bahasa tiket: kertas masuk pelan, lalu diam.
- * Hero memakai autoAlpha agar elemen yang belum muncul tidak bisa difokus.
+ * Hero dianimasikan dengan CSS agar sudah mulai sebelum hidrasi.
  * Reveal bawah fold memakai opacity; focusin di dalamnya langsung menuntaskan
  * timeline supaya kontrol tidak pernah terfokus saat masih tak terlihat.
  */
@@ -25,33 +25,9 @@ export function LandingMotion() {
     const root = document.querySelector<HTMLElement>(".lp-page");
     if (!root) return;
 
-    // Lepas state hero SSR tepat sebelum GSAP memasang start state-nya.
-    root.dataset.heroMotion = "ready";
-
     const mm = gsap.matchMedia(root);
 
     mm.add(MOTION_OK, () => {
-      const hero = gsap.timeline({
-        defaults: { ease: "power3.out", clearProps: CLEAR_PROPS },
-      });
-
-      hero
-        .from(".lp-title", { y: 22, autoAlpha: 0, duration: 0.6 }, 0.04)
-        .from(".lp-lede", { y: 12, autoAlpha: 0, duration: 0.48 }, 0.1)
-        .from(".lp-actions", { y: 8, autoAlpha: 0, duration: 0.4 }, 0.18)
-        .from(".lp-hero-note", { autoAlpha: 0, duration: 0.3 }, 0.24)
-        .from(
-          ".lp-facts > div",
-          { y: 10, autoAlpha: 0, duration: 0.4, stagger: 0.05 },
-          0.28,
-        )
-        .from(".lp-theme-switcher", { autoAlpha: 0, duration: 0.25 }, 0.34)
-        .from(
-          ".lp-ticket",
-          { y: 24, rotation: -1, autoAlpha: 0, duration: 0.65 },
-          0.35,
-        );
-
       const reveals: Reveal[] = [];
 
       const reveal = (

@@ -137,17 +137,83 @@
   padding-block: clamp(3rem, 7vh, 6rem) clamp(3.5rem, 8vh, 6.5rem);
 }
 
-/* Hero sudah tersembunyi sejak HTML pertama, sebelum hidrasi memasang GSAP. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-title,
-  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-lede,
-  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-actions,
-  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-hero-note,
-  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-facts > div,
-  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-theme-switcher,
-  .lp-page:not([data-hero-motion="ready"]) .lp-hero .lp-ticket {
+@keyframes lp-hero-rise {
+  from {
     opacity: 0;
-    visibility: hidden;
+    transform: translateY(var(--lp-rise, 16px));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lp-hero-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lp-ticket-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) rotate(-1deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-page .lp-title {
+    --lp-rise: 22px;
+
+    animation: lp-hero-rise 600ms var(--ease-out) 40ms backwards;
+  }
+
+  .lp-page .lp-lede {
+    --lp-rise: 12px;
+
+    animation: lp-hero-rise 480ms var(--ease-out) 100ms backwards;
+  }
+
+  .lp-page .lp-actions {
+    --lp-rise: 8px;
+
+    animation: lp-hero-rise 400ms var(--ease-out) 180ms backwards;
+  }
+
+  .lp-page .lp-hero-note {
+    animation: lp-hero-fade 300ms var(--ease-out) 240ms backwards;
+  }
+
+  .lp-page .lp-facts > div {
+    --lp-rise: 10px;
+
+    animation: lp-hero-rise 400ms var(--ease-out) 280ms backwards;
+  }
+
+  .lp-page .lp-facts > div:nth-child(2) {
+    animation-delay: 330ms;
+  }
+
+  .lp-page .lp-facts > div:nth-child(3) {
+    animation-delay: 380ms;
+  }
+
+  .lp-page .lp-theme-switcher {
+    animation: lp-hero-fade 250ms var(--ease-out) 340ms backwards;
+  }
+
+  .lp-page .lp-ticket {
+    animation: lp-ticket-in 650ms var(--ease-out) 350ms backwards;
   }
 }
 
