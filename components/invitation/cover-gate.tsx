@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { coupleInitials } from "@/lib/invitation/flight";
+import { coupleInitials, ksuAnim } from "@/lib/invitation/flight";
 import { Barcode, boardingCode } from "./barcode";
 import { TicketDownload } from "./ticket-download";
 
@@ -50,7 +50,7 @@ export function CoverGate({
     setTearing(true);
     window.setTimeout(() => {
       onOpen();
-    }, 260);
+    }, 280);
   }
 
   return (
@@ -102,8 +102,10 @@ export function CoverGate({
 
             <div className="bw-ticket-couple-row">
               <div>
-                <p className="bw-ticket-kicker bw-mono">THE WEDDING FLIGHT</p>
-                <p className="bw-ticket-couple bw-serif">
+                <p className="bw-ticket-kicker bw-mono" {...ksuAnim("fade-down", 80)}>
+                  THE WEDDING FLIGHT
+                </p>
+                <p className="bw-ticket-couple bw-serif" {...ksuAnim("blur-in", 150)}>
                   {first}
                   {second ? (
                     <>
@@ -113,29 +115,42 @@ export function CoverGate({
                   ) : null}
                 </p>
               </div>
-              <span className="bw-suite-pill bw-mono">
+              <span className="bw-suite-pill bw-mono" {...ksuAnim("fade-down", 75)}>
                 {personal ? "FIRST SUITE" : "VIP PASS"}
               </span>
             </div>
 
             <div className="bw-passenger-box">
-              <div className="bw-passenger-label bw-mono">PASSENGER / KEPADA YTH.</div>
-              <p className="bw-passenger-name bw-sans">{guestLabel}</p>
-              <p className="bw-passenger-sub bw-sans">di Tempat</p>
+              <div className="bw-passenger-label bw-mono" {...ksuAnim("fade-up", 250)}>
+                PASSENGER / KEPADA YTH.
+              </div>
+              <p className="bw-passenger-name bw-sans" {...ksuAnim("fade-up", 280)}>
+                {guestLabel}
+              </p>
+              <p className="bw-passenger-sub bw-sans" {...ksuAnim("fade-up", 300)}>
+                di Tempat
+              </p>
             </div>
 
             <div className="bw-ticket-meta-grid">
               <div style={{ textAlign: "left" }}>
                 <div className="bw-ticket-meta-label bw-mono">DATE</div>
-                <div className="bw-ticket-meta-val bw-mono">{compactDate}</div>
+                <div className="bw-ticket-meta-val bw-mono" {...ksuAnim("fade-up", 220)}>
+                  {compactDate}
+                </div>
               </div>
               <div style={{ textAlign: "center" }}>
                 <div className="bw-ticket-meta-label bw-mono">GATE</div>
-                <div className="bw-ticket-meta-val bw-mono">{venueLabel ? "A1" : "MAIN"}</div>
+                <div className="bw-ticket-meta-val bw-mono" {...ksuAnim("fade-up", 240)}>
+                  {venueLabel ? "A1" : "MAIN"}
+                </div>
               </div>
               <div style={{ textAlign: "right" }}>
                 <div className="bw-ticket-meta-label bw-mono">{seats ? "SEATS" : "CLASS"}</div>
-                <div className="bw-ticket-meta-val bw-ticket-meta-val--accent bw-mono">
+                <div
+                  className="bw-ticket-meta-val bw-ticket-meta-val--accent bw-mono"
+                  {...ksuAnim("fade-up", 260)}
+                >
                   {seats ? `${seats} PAX` : "01A"}
                 </div>
               </div>
@@ -171,8 +186,12 @@ export function CoverGate({
           <div className="bw-cover-actions">
             <button
               type="button"
-              className="bw-btn bw-btn--gold bw-btn--full bw-mono"
-              style={{ fontSize: "11px", letterSpacing: "0.14em", textTransform: "uppercase" }}
+              className="ksu-continuous-pulse-soft bw-btn bw-btn--gold bw-btn--full bw-mono"
+              {...ksuAnim("bounce-in", 350, {
+                fontSize: "11px",
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+              })}
               onClick={handleTear}
               disabled={tearing}
             >

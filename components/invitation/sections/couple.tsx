@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { couplePhotos } from "@/lib/invitation/couple-media";
-import { formatMrzLine } from "@/lib/invitation/flight";
+import { formatMrzLine, ksuAnim } from "@/lib/invitation/flight";
 import type { InvitationPageData, MediaItem } from "@/lib/invitation/types";
 
 interface Person {
@@ -18,16 +18,20 @@ interface Person {
 function PassportCard({ person, startsAt }: { person: Person; startsAt?: string }) {
   const displayName = person.fullName ?? person.nickname;
   const initial = (person.nickname.trim()[0] ?? person.roleCode[0]).toUpperCase();
+  const dir = person.roleCode === "GROOM" ? "fade-right" : "fade-left";
 
   return (
     <article className="bw-card bw-passport-card">
       <div className="bw-passport-top bw-mono">
-        <span>PASSPORT BIODATA • {person.roleCode}</span>
+        <span {...ksuAnim("fade-down", 150)}>PASSPORT BIODATA • {person.roleCode}</span>
         <span className="bw-passport-seat">SEAT {person.seat}</span>
       </div>
 
       <div className="bw-passport-body">
-        <div className={`bw-monogram-seal${person.photo?.url ? " bw-monogram-seal--photo" : ""}`}>
+        <div
+          className={`bw-monogram-seal${person.photo?.url ? " bw-monogram-seal--photo" : ""}`}
+          {...ksuAnim(dir, 180)}
+        >
           {person.photo?.url ? (
             <Image
               src={person.photo.url}
@@ -43,8 +47,14 @@ function PassportCard({ person, startsAt }: { person: Person; startsAt?: string 
 
         <div className="bw-passport-info">
           <div className="bw-passport-field-label bw-mono">SURNAME / GIVEN NAME</div>
-          <h3 className="bw-serif bw-passport-name">{displayName}</h3>
-          {person.parents ? <p className="bw-sans bw-passport-parents">{person.parents}</p> : null}
+          <h3 className="bw-serif bw-passport-name" {...ksuAnim(dir, 180)}>
+            {displayName}
+          </h3>
+          {person.parents ? (
+            <p className="bw-sans bw-passport-parents" {...ksuAnim("fade-up", 220)}>
+              {person.parents}
+            </p>
+          ) : null}
         </div>
       </div>
 

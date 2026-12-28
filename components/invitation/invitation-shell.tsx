@@ -90,6 +90,40 @@ export function InvitationShell({
     heading?.focus({ preventScroll: true });
   }, [opened]);
 
+  // Scroll-reveal choreography (matches reference data-ksu-anim observer)
+  useEffect(() => {
+    if (!opened) return;
+    const root = mainRef.current;
+    if (!root) return;
+    const targets = Array.from(root.querySelectorAll<HTMLElement>("[data-ksu-anim]"));
+    if (targets.length === 0) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      for (const el of targets) el.classList.add("ksu-motion-in");
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("ksu-motion-in");
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" },
+    );
+
+    for (const el of targets) {
+      if (!el.classList.contains("ksu-motion-in")) {
+        observer.observe(el);
+      }
+    }
+
+    return () => observer.disconnect();
+  }, [opened]);
+
   // Scroll spy for sticky navbar & mobile quick nav
   useEffect(() => {
     if (!opened) return;

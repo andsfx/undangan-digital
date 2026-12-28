@@ -1,4 +1,5 @@
 import { isRsvpClosed } from "@/lib/invitation/deadline";
+import { ksuAnim } from "@/lib/invitation/flight";
 import { formatShortDate } from "@/lib/invitation/format";
 import type { InvitationPageData } from "@/lib/invitation/types";
 import { RsvpForm } from "../rsvp-form";
@@ -62,11 +63,11 @@ export function RsvpSection({ data }: { data: InvitationPageData }) {
         </div>
 
         <div className="bw-rsvp-grid">
-          <div className="bw-card bw-rsvp-panel">
-            <h2 className="bw-serif bw-rsvp-title">
+          <div className="bw-card bw-rsvp-panel" {...ksuAnim("fade-up", 120)}>
+            <h2 className="bw-serif bw-rsvp-title" {...ksuAnim("fade-down", 100)}>
               {guest ? "Online Check-In" : "Kirim Ucapan & Doa"}
             </h2>
-            <p className="bw-sans bw-rsvp-lead">
+            <p className="bw-sans bw-rsvp-lead" {...ksuAnim("fade-up", 160)}>
               {guest
                 ? "Konfirmasikan kehadiran Anda untuk memastikan kursi prioritas dan tinggalkan doa restu di Cabin Logbook."
                 : "Titipkan pesan dan doa terbaik untuk perjalanan baru kami di Cabin Logbook."}
@@ -121,7 +122,7 @@ export function RsvpSection({ data }: { data: InvitationPageData }) {
             )}
           </div>
 
-          <div className="bw-card bw-rsvp-panel">
+          <div className="bw-card bw-rsvp-panel" {...ksuAnim("fade-up", 180)}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", marginBottom: "14px" }}>
               <h3 className="bw-serif" style={{ margin: 0, fontSize: "24px", fontWeight: 600, color: "var(--bw-ink)" }}>
                 Cabin Logbook

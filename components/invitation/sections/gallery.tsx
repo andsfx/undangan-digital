@@ -1,4 +1,5 @@
 import { GalleryLightbox } from "@/components/invitation/gallery-lightbox";
+import { ksuAnim } from "@/lib/invitation/flight";
 import type { InvitationPageData } from "@/lib/invitation/types";
 
 export function GallerySection({ data }: { data: InvitationPageData }) {
@@ -23,7 +24,7 @@ export function GallerySection({ data }: { data: InvitationPageData }) {
           <span className="bw-sec-meta">{items.length} FOTO MOMEN</span>
         </div>
 
-        <div className="bw-card bw-gallery-card">
+        <div className="bw-card bw-gallery-card" {...ksuAnim("fade-up", 120)}>
           <GalleryLightbox items={items} />
         </div>
       </div>

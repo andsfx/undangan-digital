@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { ksuAnim } from "@/lib/invitation/flight";
 import type { InvitationPageData } from "@/lib/invitation/types";
 
 const STAMP_CODES = ["CHECK-IN", "CRUISING", "APPROACH", "CLEARED"];
@@ -65,14 +66,33 @@ export function StorySection({ data }: { data: InvitationPageData }) {
               <span className="bw-mono" style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.16em", color: "var(--bw-accent-text)" }}>
                 STAMP {String(activeIndex + 1).padStart(2, "0")} • {STAMP_CODES[activeIndex % STAMP_CODES.length]}
               </span>
-              <span className="bw-stamp-code-pill bw-mono">FLIGHT LOG</span>
+              <span className="bw-stamp-code-pill bw-mono" {...ksuAnim("fade-right", 160)}>
+                FLIGHT LOG
+              </span>
             </div>
 
-            <h3 className="bw-serif" style={{ margin: "0 0 10px", fontSize: "30px", fontWeight: 600, lineHeight: 1.15, color: "var(--bw-ink)" }}>
+            <h3
+              className="bw-serif"
+              {...ksuAnim("fade-up", 200, {
+                margin: "0 0 10px",
+                fontSize: "30px",
+                fontWeight: 600,
+                lineHeight: 1.15,
+                color: "var(--bw-ink)",
+              })}
+            >
               Kisah Perjalanan #{activeIndex + 1}
             </h3>
 
-            <p className="bw-sans" style={{ margin: 0, fontSize: "14px", lineHeight: 1.7, color: "var(--bw-muted)" }}>
+            <p
+              className="bw-sans"
+              {...ksuAnim("fade-up", 240, {
+                margin: 0,
+                fontSize: "14px",
+                lineHeight: 1.7,
+                color: "var(--bw-muted)",
+              })}
+            >
               {current.caption ?? "Momen berharga dalam perjalanan kami menuju hari bahagia."}
             </p>
           </div>

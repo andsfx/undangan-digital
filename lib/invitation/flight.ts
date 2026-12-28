@@ -1,3 +1,28 @@
+import type { CSSProperties } from "react";
+
+export type KsuAnim =
+  | "fade-up"
+  | "fade-down"
+  | "fade-left"
+  | "fade-right"
+  | "zoom-in"
+  | "blur-in"
+  | "bounce-in";
+
+export function ksuAnim(
+  anim: KsuAnim,
+  delayMs = 0,
+  extraStyle?: CSSProperties,
+): { "data-ksu-anim": KsuAnim; style: CSSProperties } {
+  return {
+    "data-ksu-anim": anim,
+    style: {
+      "--anim-delay": `${delayMs}ms`,
+      ...extraStyle,
+    } as CSSProperties,
+  };
+}
+
 /** Helper murni untuk kode penerbangan, monogram, dan baris MRZ Boarding Wedding. */
 
 export function coupleInitials(groom: string, bride: string): {

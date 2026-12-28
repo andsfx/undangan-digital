@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Countdown } from "@/components/invitation/countdown";
 import { IcsButton } from "@/components/invitation/ics-button";
-import { compactDatePill, flightCode } from "@/lib/invitation/flight";
+import { compactDatePill, flightCode, ksuAnim } from "@/lib/invitation/flight";
 import { calendarUrl, formatEventDay, formatEventTime } from "@/lib/invitation/format";
 import type { EventData, InvitationPageData } from "@/lib/invitation/types";
 
@@ -34,7 +34,7 @@ export function HeroDeparture({ data, targetEvent, showCountdown }: HeroDepartur
     <section className="bw-section-wrap" id="countdown" data-section="hero">
       <div className="bw-section-inner">
         <div className="bw-sec-head">
-          <span className="bw-sec-kicker">
+          <span className="bw-sec-kicker" {...ksuAnim("fade-left", 60)}>
             <strong>01</strong>/<span>DEPARTURE BOARD</span>
           </span>
           {showCountdown && targetEvent ? (
@@ -59,35 +59,35 @@ export function HeroDeparture({ data, targetEvent, showCountdown }: HeroDepartur
 
         <div className={`bw-hero-grid${splitMode && showCountdown && targetEvent ? " is-split" : ""}`}>
           <div className="bw-card bw-hero-main">
-            <div className="bw-flight-badge">
+            <div className="bw-flight-badge" {...ksuAnim("fade-down", 80)}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
               </svg>
               <span>FLIGHT {flightNo} • DIRECT TO FOREVER</span>
             </div>
 
-            <h1 className="bw-serif bw-hero-title" tabIndex={-1}>
+            <h1 className="bw-serif bw-hero-title" tabIndex={-1} {...ksuAnim("blur-in", 150)}>
               {data.groomNickname}{" "}
               <span className="bw-ticket-amp">&amp;</span>{" "}
               {data.brideNickname}
             </h1>
 
-            <p className="bw-mono bw-hero-date">
+            <p className="bw-mono bw-hero-date" {...ksuAnim("zoom-in", 220)}>
               {fullDay.toUpperCase()}
               {targetEvent?.venueName ? ` • ${targetEvent.venueName.toUpperCase()}` : ""}
             </p>
 
-            <p className="bw-sans bw-hero-sub">
+            <p className="bw-sans bw-hero-sub" {...ksuAnim("fade-up", 200)}>
               Dengan penuh rasa syukur, kami mengundang Anda untuk menjadi bagian dari penerbangan
               terindah menuju babak baru kehidupan kami.
             </p>
 
-            <div className="bw-mono bw-passenger-chip">
+            <div className="bw-mono bw-passenger-chip" {...ksuAnim("fade-up", 260)}>
               <span>PASSENGER: </span>
               <strong>{data.guest?.displayName ?? "Tamu Kehormatan"}</strong>
             </div>
 
-            <div className="bw-hero-actions">
+            <div className="bw-hero-actions" {...ksuAnim("bounce-in", 360)}>
               {targetEvent ? (
                 <>
                   <IcsButton event={targetEvent} />
@@ -110,7 +110,7 @@ export function HeroDeparture({ data, targetEvent, showCountdown }: HeroDepartur
           </div>
 
           {showCountdown && targetEvent ? (
-            <div className="bw-solari-board">
+            <div className="bw-solari-board" {...ksuAnim("zoom-in", 280)}>
               <div className="bw-solari-head">
                 <span className="bw-solari-status bw-mono">
                   <span className="bw-status-dot" aria-hidden="true" />
