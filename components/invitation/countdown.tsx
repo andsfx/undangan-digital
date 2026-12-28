@@ -34,34 +34,36 @@ export function Countdown({ targetIso }: { targetIso: string }) {
 
   useEffect(() => {
     const target = Date.parse(targetIso);
-    setRemaining(diff(target));
-    const timer = window.setInterval(() => setRemaining(diff(target)), 1000);
+    const update = () => setRemaining(diff(target));
+    update();
+    const timer = window.setInterval(update, 1000);
     return () => window.clearInterval(timer);
   }, [targetIso]);
 
   const cells = [
-    { label: "Hari", value: remaining?.days },
-    { label: "Jam", value: remaining?.hours },
-    { label: "Menit", value: remaining?.minutes },
-    { label: "Detik", value: remaining?.seconds },
+    { label: "HARI", value: remaining?.days },
+    { label: "JAM", value: remaining?.hours },
+    { label: "MENIT", value: remaining?.minutes },
+    { label: "DETIK", value: remaining?.seconds },
   ];
 
   return (
-    <div className="inv-countdown" aria-live="off">
+    <div aria-live="off">
+      <div className="bw-solari-grid">
+        {cells.map((cell) => (
+          <div className="bw-flap-tile" key={cell.label}>
+            <span className="bw-flap-num">
+              {cell.value === undefined ? "00" : String(cell.value).padStart(2, "0")}
+            </span>
+            <span className="bw-flap-label">{cell.label}</span>
+          </div>
+        ))}
+      </div>
       {remaining?.finished ? (
-        <p className="inv-countdown__finished">Acara telah berlangsung. Terima kasih atas doanya.</p>
-      ) : (
-        <div className="inv-countdown__grid">
-          {cells.map((cell) => (
-            <div className="inv-countdown__cell" key={cell.label}>
-              <span className="inv-countdown__value">
-                {cell.value === undefined ? "—" : String(cell.value).padStart(2, "0")}
-              </span>
-              <span className="inv-countdown__label">{cell.label}</span>
-            </div>
-          ))}
-        </div>
-      )}
+        <p className="bw-countdown-finished bw-sans">
+          Acara telah berlangsung. Terima kasih atas doa dan kehadirannya.
+        </p>
+      ) : null}
     </div>
   );
 }

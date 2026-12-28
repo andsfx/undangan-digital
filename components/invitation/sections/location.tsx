@@ -6,33 +6,48 @@ export function LocationSection({ data }: { data: InvitationPageData }) {
   if (data.events.length === 0) return null;
 
   return (
-    <section className="inv-section inv-location" id="location">
-      <header className="inv-section__head">
-        <span className="inv-label">Sebelum berangkat</span>
-        <h2 className="inv-section__title">Lokasi</h2>
-      </header>
+    <section className="bw-section-wrap" id="location" data-section="location">
+      <div className="bw-section-inner">
+        <div className="bw-sec-head">
+          <span className="bw-sec-kicker">
+            <strong>MAP</strong>/<span>TERMINAL &amp; NAVIGATION</span>
+          </span>
+          <span className="bw-sec-meta">PETA LOKASI ACARA</span>
+        </div>
 
-      <div className="inv-location__list">
-        {data.events.map((event) => (
-          <article className="inv-location__event" key={event.id}>
-            <div className="inv-location__head">
-              <h3 className="inv-location__venue">{event.venueName ?? event.title}</h3>
-              <span className="inv-label">{eventKindLabel(event.kind)}</span>
-            </div>
-            {event.address ? <p className="inv-location__address">{event.address}</p> : null}
-            <LazyMap event={event} />
-            {event.mapsUrl ? (
-              <a
-                className="inv-button inv-button--ghost"
-                href={event.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Buka di Google Maps
-              </a>
-            ) : null}
-          </article>
-        ))}
+        <div className="bw-location-grid">
+          {data.events.map((event) => (
+            <article className="bw-card bw-location-card" key={event.id}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
+                <h3 className="bw-serif" style={{ margin: 0, fontSize: "24px", fontWeight: 600, color: "var(--bw-ink)" }}>
+                  {event.venueName ?? event.title}
+                </h3>
+                <span className="bw-stamp-code-pill bw-mono">{eventKindLabel(event.kind)}</span>
+              </div>
+
+              {event.address ? (
+                <p className="bw-sans" style={{ margin: 0, fontSize: "13px", lineHeight: 1.55, color: "var(--bw-muted)" }}>
+                  {event.address}
+                </p>
+              ) : null}
+
+              <LazyMap event={event} />
+
+              {event.mapsUrl ? (
+                <div>
+                  <a
+                    className="bw-btn bw-btn--outline bw-btn--sm"
+                    href={event.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Buka di Google Maps ↗
+                  </a>
+                </div>
+              ) : null}
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );

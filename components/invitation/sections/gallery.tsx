@@ -14,13 +14,19 @@ export function GallerySection({ data }: { data: InvitationPageData }) {
   if (items.length === 0) return null;
 
   return (
-    <section className="inv-section inv-gallery" id="gallery">
-      <header className="inv-section__head">
-        <span className="inv-label">Album</span>
-        <h2 className="inv-section__title">Galeri</h2>
-      </header>
+    <section className="bw-section-wrap" id="gallery" data-section="gallery">
+      <div className="bw-section-inner">
+        <div className="bw-sec-head">
+          <span className="bw-sec-kicker">
+            <strong>06</strong>/<span>CABIN GALLERY</span>
+          </span>
+          <span className="bw-sec-meta">{items.length} FOTO MOMEN</span>
+        </div>
 
-      <GalleryLightbox items={items} />
+        <div className="bw-card bw-gallery-card">
+          <GalleryLightbox items={items} />
+        </div>
+      </div>
     </section>
   );
 }

@@ -1,131 +1,151 @@
-import { Barcode } from "@/components/invitation/barcode";
 import { IcsButton } from "@/components/invitation/ics-button";
+import { compactDatePill, flightCode } from "@/lib/invitation/flight";
 import {
   calendarUrl,
   eventKindLabel,
   formatEventDay,
+  formatEventTime,
   formatTimeRange,
 } from "@/lib/invitation/format";
-import type { EventData, InvitationPageData } from "@/lib/invitation/types";
-
-function EventGlyph({ kind }: { kind: EventData["kind"] }) {
-  if (kind === "resepsi") {
-    return (
-      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-        <path d="M9 4v10a3 3 0 0 0 6 0V4M12 4v10M7 20h18M10 20l-2 8M22 20l2 8" />
-      </svg>
-    );
-  }
-  if (kind === "lainnya") {
-    return (
-      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-        <path d="M16 5v22M5 16h22M8.2 8.2l15.6 15.6M23.8 8.2 8.2 23.8" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="19" r="6" />
-      <circle cx="21" cy="19" r="6" />
-      <path d="M6 8.5 8 6.5M26 8.5 24 6.5M16 4v2.5" />
-    </svg>
-  );
-}
+import type { InvitationPageData } from "@/lib/invitation/types";
 
 export function EventsSection({ data }: { data: InvitationPageData }) {
   if (data.events.length === 0) return null;
+  const primary = data.events[0];
+  const flightNo = flightCode(data.groomNickname, data.brideNickname, primary?.startsAt);
 
   return (
-    <section className="inv-section inv-events" id="events">
-      <header className="inv-section__head">
-        <span className="inv-label">Rangkaian acara</span>
-        <h2 className="inv-section__title">Rangkaian acara</h2>
-      </header>
+    <section className="bw-section-wrap" id="events" data-section="events">
+      <div className="bw-section-inner">
+        <div className="bw-sec-head">
+          <span className="bw-sec-kicker">
+            <strong>04</strong>/<span>FLIGHT ITINERARY &amp; GATE</span>
+          </span>
+          <span className="bw-sec-meta">{compactDatePill(primary?.startsAt)}</span>
+        </div>
 
-      <div className="inv-events__list">
-        {data.events.map((event, index) => (
-          <article className="inv-event" key={event.id}>
-            <div className="inv-event__body">
-              <div className="inv-event__meta">
-                <span className="inv-label">
-                  Rangkaian {String(index + 1).padStart(2, "0")}
-                </span>
-              </div>
-              <h3 className="inv-event__title">{event.title}</h3>
-              <p className="inv-event__date">{formatEventDay(event.startsAt)}</p>
-              <p className="inv-event__time">
-                {formatTimeRange(event.startsAt, event.endsAt)}
-              </p>
-              {event.venueName || event.address ? (
-                <div className="inv-event__place">
-                  {event.venueName ? (
-                    <p className="inv-event__venue">{event.venueName}</p>
-                  ) : null}
-                  {event.address ? (
-                    <p className="inv-event__address">{event.address}</p>
-                  ) : null}
+        <div className={`bw-events-grid${data.events.length === 1 ? " bw-events-grid--single" : ""}`}>
+          {data.events.map((event, index) => (
+            <article className="bw-stub-card" key={event.id}>
+              <div className="bw-stub-upper">
+                <div className="bw-stub-top">
+                  <span>
+                    LEG {String(index + 1).padStart(2, "0")} — {eventKindLabel(event.kind)}
+                  </span>
+                  <span className="bw-stub-gate-badge">GATE A{index + 1}</span>
                 </div>
-              ) : null}
-              <div className="inv-event__actions">
-                {event.mapsUrl ? (
+
+                <div className="bw-stub-body">
+                  <h3 className="bw-serif bw-stub-title">{event.title}</h3>
+                  <p className="bw-mono bw-stub-datetime">
+                    {formatEventDay(event.startsAt)} • {formatTimeRange(event.startsAt, event.endsAt)}
+                  </p>
+                  {event.venueName ? <p className="bw-sans bw-stub-venue">{event.venueName}</p> : null}
+                  {event.address ? <p className="bw-sans bw-stub-address">{event.address}</p> : null}
+                </div>
+              </div>
+
+              <div className="bw-stub-perf" aria-hidden="true" />
+
+              <div className="bw-stub-lower">
+                <span className="bw-mono" style={{ fontSize: "10px", letterSpacing: "0.12em", color: "var(--bw-muted)" }}>
+                  BOARDING: {formatEventTime(event.startsAt)}
+                </span>
+                <div className="bw-stub-actions">
+                  {event.mapsUrl ? (
+                    <a
+                      className="bw-btn bw-btn--primary bw-btn--sm"
+                      href={event.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Buka Peta ↗
+                    </a>
+                  ) : null}
                   <a
-                    className="inv-button"
-                    href={event.mapsUrl}
+                    className="bw-btn bw-btn--outline bw-btn--sm"
+                    href={calendarUrl(event)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Lihat peta
+                    Google Cal
                   </a>
-                ) : null}
-                <a
-                  className="inv-button inv-button--ghost"
-                  href={calendarUrl(event)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Google Cal
-                </a>
-                <IcsButton event={event} />
+                  <IcsButton event={event} />
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div className="bw-card bw-radar-card">
+          <div className="bw-radar-head bw-mono">
+            <span>FLIGHT RADAR // {flightNo}</span>
+            <span>DIRECT TO FOREVER</span>
+          </div>
+
+          <div className="bw-radar-route">
+            <div className="bw-radar-node">
+              <div className="bw-radar-dot" aria-hidden="true" />
+              <div className="bw-mono" style={{ fontSize: "14px", fontWeight: 700, color: "var(--bw-ink)" }}>
+                SGL
+              </div>
+              <div className="bw-mono" style={{ fontSize: "9px", letterSpacing: "0.14em", color: "var(--bw-muted)" }}>
+                ORIGIN
               </div>
             </div>
 
-            <div className="inv-event__stub">
-              <span className="inv-event__glyph">
-                <EventGlyph kind={event.kind} />
+            <div className="bw-radar-arc">
+              <span className="bw-radar-plane" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M21 12c0 .9-.7 1.6-1.6 1.6h-5.2l-3.7 7.1H8.4l2.1-7.1H5.8l-1.5 2.1H2.8l.9-3.7-.9-3.7h1.5l1.5 2.1h4.7L8.4 3.3h2.1l3.7 7.1h5.2c.9 0 1.6.7 1.6 1.6z" />
+                </svg>
               </span>
-              <span className="inv-label">Lokasi</span>
-              <strong className="inv-event__gate">
-                {event.venueName ?? eventKindLabel(event.kind)}
-              </strong>
-              <span className="inv-label">Kursi</span>
-              <strong>{data.guest ? `${data.guest.seats} orang` : "Umum"}</strong>
-              <Barcode
-                value={`event:${event.id}`}
-                count={18}
-                className="inv-event__barcode"
-              />
             </div>
-          </article>
-        ))}
-      </div>
 
-      {data.settings.dressCodeEnabled ? (
-        <div className="inv-dresscode">
-          <h3 className="inv-label inv-dresscode__title">Dress code</h3>
-          {data.settings.dressCodeText ? (
-            <p className="inv-dresscode__text">{data.settings.dressCodeText}</p>
-          ) : null}
-          {data.settings.dressCodeColors.length > 0 ? (
-            <ul className="inv-dresscode__colors">
-              {data.settings.dressCodeColors.map((color) => (
-                <li key={color} className="inv-dresscode__swatch" style={{ backgroundColor: color }}>
-                  <span className="inv-visually-hidden">{color}</span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+            <div className="bw-radar-node">
+              <div className="bw-radar-dot bw-radar-dot--dest" aria-hidden="true" />
+              <div className="bw-mono" style={{ fontSize: "14px", fontWeight: 700, color: "var(--bw-ink)" }}>
+                MRD
+              </div>
+              <div className="bw-mono" style={{ fontSize: "9px", letterSpacing: "0.14em", color: "var(--bw-muted)" }}>
+                {(primary?.venueName ?? "DESTINATION").toUpperCase().slice(0, 22)}
+              </div>
+            </div>
+          </div>
         </div>
-      ) : null}
+
+        {data.settings.dressCodeEnabled ? (
+          <div className="bw-card bw-dress-card">
+            <div className="bw-mono" style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.15em", color: "var(--bw-accent-text)", textTransform: "uppercase", marginBottom: "6px" }}>
+              CABIN ATTIRE &amp; DRESS CODE
+            </div>
+            <h3 className="bw-serif" style={{ margin: "0 0 8px", fontSize: "26px", fontWeight: 600, color: "var(--bw-ink)" }}>
+              Panduan Busana Tamu
+            </h3>
+            {data.settings.dressCodeText ? (
+              <p className="bw-sans" style={{ margin: 0, fontSize: "13px", lineHeight: 1.6, color: "var(--bw-muted)" }}>
+                {data.settings.dressCodeText}
+              </p>
+            ) : null}
+            {data.settings.dressCodeColors.length > 0 ? (
+              <div className="bw-swatch-grid">
+                {data.settings.dressCodeColors.map((color) => (
+                  <div className="bw-swatch-btn" key={color}>
+                    <span
+                      className="bw-swatch-chip"
+                      style={{ backgroundColor: color }}
+                      aria-hidden="true"
+                    />
+                    <span className="bw-mono" style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase" }}>
+                      {color}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

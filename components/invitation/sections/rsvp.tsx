@@ -1,8 +1,14 @@
-import { formatShortDate } from "@/lib/invitation/format";
 import { isRsvpClosed } from "@/lib/invitation/deadline";
+import { formatShortDate } from "@/lib/invitation/format";
 import type { InvitationPageData } from "@/lib/invitation/types";
 import { RsvpForm } from "../rsvp-form";
 import { WishesForm } from "../wishes-form";
+
+function seatLabel(index: number): string {
+  const row = String(Math.floor(index / 4) + 1).padStart(2, "0");
+  const col = "ABCD"[index % 4];
+  return `SEAT ${row}${col}`;
+}
 
 /**
  * Daftar ucapan approved tetap server-rendered. Form RSVP hanya muncul di
@@ -16,77 +22,135 @@ export function RsvpSection({ data }: { data: InvitationPageData }) {
   const closed = isRsvpClosed(deadline);
 
   return (
-    <section className="inv-section inv-rsvp" id="rsvp">
-      <header className="inv-section__head">
-        <span className="inv-label">Konfirmasi</span>
-        <h2 className="inv-section__title">
-          {guest ? "Konfirmasi kehadiran" : "Ucapan & doa"}
-        </h2>
-        <p className="inv-section__lead">
-          {guest
-            ? "Mohon konfirmasi kehadiran Anda sebelum acara agar kami dapat menyiapkan tempat terbaik untuk Anda."
-            : "Titipkan pesan dan doa terbaik untuk hari bahagia kami."}
-        </p>
-      </header>
-
-      {guest ? (
-        <div className="inv-rsvp__block inv-rsvp__rsvp-block">
-          {closed ? (
-            <p className="inv-rsvp__note" role="status">
-              {guest.rsvps.length > 0
-                ? "RSVP sudah ditutup. Jawaban yang sudah tersimpan tetap bisa Anda lihat."
-                : "RSVP sudah ditutup."}
-            </p>
-          ) : hasDeadline && deadline ? (
-            <p className="inv-rsvp__note">
-              Konfirmasi paling lambat {formatShortDate(deadline)}.
-            </p>
-          ) : null}
-
-          {closed && guest.rsvps.length === 0 ? null : data.events.length > 0 ? (
-            <RsvpForm
-              invitation={data.slug}
-              guest={guest.slug}
-              events={data.events}
-              seats={guest.seats}
-              initialResponses={guest.rsvps}
-              closed={closed}
-              allowGuestMessage={data.settings.allowGuestMessage}
-            />
-          ) : (
-            <p className="inv-rsvp__empty">Belum ada acara yang bisa dikonfirmasi.</p>
-          )}
+    <section className="bw-section-wrap" id="rsvp" data-section="rsvp">
+      <div className="bw-section-inner">
+        <div className="bw-sec-head">
+          <span className="bw-sec-kicker">
+            <strong>08</strong>/<span>ONLINE CHECK-IN &amp; CABIN LOGBOOK</span>
+          </span>
+          <span className="bw-sec-meta" style={{ color: "#10b981", fontWeight: 700 }}>
+            • LIVE BOARDING
+          </span>
         </div>
-      ) : null}
 
-      <div className="inv-rsvp__block inv-rsvp__wishes-block">
-        <h3 className="inv-rsvp__heading">Ucapan &amp; doa</h3>
-
-        {data.wishes.length === 0 ? (
-          <p className="inv-rsvp__empty">Belum ada ucapan yang ditampilkan.</p>
-        ) : (
-          <ul className="inv-wishes">
-            {data.wishes.map((wish) => (
-              <li className="inv-wish" key={wish.id}>
-                <p className="inv-wish__name">{wish.name}</p>
-                <p className="inv-wish__message">{wish.message}</p>
-                <time className="inv-wish__date" dateTime={wish.createdAt}>
-                  {formatShortDate(wish.createdAt)}
-                </time>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {data.settings.allowGuestMessage ? (
-          <div className="inv-rsvp__wish-form">
-            <WishesForm
-              invitation={data.slug}
-              guest={guest?.slug}
-              guestName={guest?.displayName}
-            />
+        <div className="bw-kpi-row">
+          <div className="bw-card bw-kpi-card">
+            <div>
+              <div className="bw-mono bw-kpi-label">
+                {guest ? "SEAT ALLOCATION" : "FLIGHT EVENTS"}
+              </div>
+              <div className="bw-kpi-val">
+                {guest ? guest.seats : data.events.length}{" "}
+                <span className="bw-kpi-unit">{guest ? "PAX" : "SESI"}</span>
+              </div>
+            </div>
+            <span className="bw-mono bw-kpi-badge">
+              {guest ? "ON BOARD" : "OPEN"}
+            </span>
           </div>
-        ) : null}
+
+          <div className="bw-card bw-kpi-card">
+            <div>
+              <div className="bw-mono bw-kpi-label">CABIN LOGBOOK</div>
+              <div className="bw-kpi-val">
+                {data.wishes.length}{" "}
+                <span className="bw-kpi-unit">ucapan masuk</span>
+              </div>
+            </div>
+            <span className="bw-mono bw-kpi-badge">LIVE</span>
+          </div>
+        </div>
+
+        <div className="bw-rsvp-grid">
+          <div className="bw-card bw-rsvp-panel">
+            <h2 className="bw-serif bw-rsvp-title">
+              {guest ? "Online Check-In" : "Kirim Ucapan & Doa"}
+            </h2>
+            <p className="bw-sans bw-rsvp-lead">
+              {guest
+                ? "Konfirmasikan kehadiran Anda untuk memastikan kursi prioritas dan tinggalkan doa restu di Cabin Logbook."
+                : "Titipkan pesan dan doa terbaik untuk perjalanan baru kami di Cabin Logbook."}
+            </p>
+
+            {guest ? (
+              <div>
+                {closed ? (
+                  <p className="inv-rsvp__note" role="status">
+                    {guest.rsvps.length > 0
+                      ? "RSVP sudah ditutup. Jawaban yang sudah tersimpan tetap bisa Anda lihat."
+                      : "RSVP sudah ditutup."}
+                  </p>
+                ) : hasDeadline && deadline ? (
+                  <p className="inv-rsvp__note">
+                    Konfirmasi paling lambat {formatShortDate(deadline)}.
+                  </p>
+                ) : null}
+
+                {closed && guest.rsvps.length === 0 ? null : data.events.length > 0 ? (
+                  <RsvpForm
+                    invitation={data.slug}
+                    guest={guest.slug}
+                    events={data.events}
+                    seats={guest.seats}
+                    initialResponses={guest.rsvps}
+                    closed={closed}
+                    allowGuestMessage={data.settings.allowGuestMessage}
+                  />
+                ) : (
+                  <p className="inv-rsvp__empty">Belum ada acara yang bisa dikonfirmasi.</p>
+                )}
+
+                {data.settings.allowGuestMessage ? (
+                  <>
+                    <hr className="bw-wish-divider" />
+                    <h3 className="bw-serif" style={{ margin: "0 0 10px", fontSize: "21px", fontWeight: 600, color: "var(--bw-ink)" }}>
+                      Tulis Ucapan Terpisah
+                    </h3>
+                    <WishesForm
+                      invitation={data.slug}
+                      guest={guest.slug}
+                      guestName={guest.displayName}
+                    />
+                  </>
+                ) : null}
+              </div>
+            ) : data.settings.allowGuestMessage ? (
+              <WishesForm invitation={data.slug} />
+            ) : (
+              <p className="inv-rsvp__empty">Formulir ucapan sedang ditutup.</p>
+            )}
+          </div>
+
+          <div className="bw-card bw-rsvp-panel">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", marginBottom: "14px" }}>
+              <h3 className="bw-serif" style={{ margin: 0, fontSize: "24px", fontWeight: 600, color: "var(--bw-ink)" }}>
+                Cabin Logbook
+              </h3>
+              <span className="bw-mono" style={{ fontSize: "10px", letterSpacing: "0.14em", color: "var(--bw-muted)" }}>
+                GUEST WISHES
+              </span>
+            </div>
+
+            {data.wishes.length === 0 ? (
+              <p className="inv-rsvp__empty">Belum ada ucapan yang ditampilkan.</p>
+            ) : (
+              <ul className="bw-logbook-feed">
+                {data.wishes.map((wish, index) => (
+                  <li className="bw-wish-item" key={wish.id}>
+                    <div className="bw-wish-head bw-mono">
+                      <span className="bw-wish-seat">{seatLabel(index)}</span>
+                      <time className="bw-wish-date" dateTime={wish.createdAt}>
+                        {formatShortDate(wish.createdAt)}
+                      </time>
+                    </div>
+                    <p className="bw-sans bw-wish-name">{wish.name}</p>
+                    <p className="bw-sans bw-wish-msg">{wish.message}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

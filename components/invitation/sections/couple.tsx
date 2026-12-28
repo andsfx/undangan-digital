@@ -1,78 +1,107 @@
+"use client";
+
 import Image from "next/image";
+import { useState } from "react";
 import { couplePhotos } from "@/lib/invitation/couple-media";
+import { formatMrzLine } from "@/lib/invitation/flight";
 import type { InvitationPageData, MediaItem } from "@/lib/invitation/types";
 
 interface Person {
-  role: string;
+  roleCode: "GROOM" | "BRIDE";
+  seat: string;
   nickname: string;
   fullName: string | null;
   parents: string | null;
   photo: MediaItem | undefined;
 }
 
-function PassengerCard({ person, index }: { person: Person; index: number }) {
+function PassportCard({ person, startsAt }: { person: Person; startsAt?: string }) {
+  const displayName = person.fullName ?? person.nickname;
+  const initial = (person.nickname.trim()[0] ?? person.roleCode[0]).toUpperCase();
+
   return (
-    <article className="inv-passenger">
-      <div className="inv-passenger__head">
-        <span className="inv-label">Mempelai {String(index).padStart(2, "0")}</span>
-        <span className="inv-label">{person.role}</span>
+    <article className="bw-card bw-passport-card">
+      <div className="bw-passport-top bw-mono">
+        <span>PASSPORT BIODATA • {person.roleCode}</span>
+        <span className="bw-passport-seat">SEAT {person.seat}</span>
       </div>
 
-      {person.photo?.url ? (
-        <div className="inv-passenger__frame">
-          <Image
-            className="inv-passenger__photo"
-            src={person.photo.url}
-            alt=""
-            width={person.photo.width ?? 900}
-            height={person.photo.height ?? 1100}
-            sizes="(max-width: 720px) 100vw, 430px"
-          />
+      <div className="bw-passport-body">
+        <div className={`bw-monogram-seal${person.photo?.url ? " bw-monogram-seal--photo" : ""}`}>
+          {person.photo?.url ? (
+            <Image
+              src={person.photo.url}
+              alt={displayName}
+              width={person.photo.width ?? 600}
+              height={person.photo.height ?? 750}
+              sizes="96px"
+            />
+          ) : (
+            <span>{initial}</span>
+          )}
         </div>
-      ) : null}
 
-      <h3 className="inv-passenger__name">{person.fullName ?? person.nickname}</h3>
-      {person.fullName && person.fullName !== person.nickname ? (
-        <p className="inv-script inv-passenger__nick">{person.nickname}</p>
-      ) : null}
-      {person.parents ? <p className="inv-passenger__parents">{person.parents}</p> : null}
+        <div className="bw-passport-info">
+          <div className="bw-passport-field-label bw-mono">SURNAME / GIVEN NAME</div>
+          <h3 className="bw-serif bw-passport-name">{displayName}</h3>
+          {person.parents ? <p className="bw-sans bw-passport-parents">{person.parents}</p> : null}
+        </div>
+      </div>
+
+      <div className="bw-mrz">{formatMrzLine(displayName, startsAt)}</div>
     </article>
   );
 }
 
 export function CoupleSection({ data }: { data: InvitationPageData }) {
+  const [swapped, setSwapped] = useState(false);
   const photos = couplePhotos(data.media);
+  const primaryDate = data.events[0]?.startsAt;
 
   const groom: Person = {
-    role: "Mempelai pria",
+    roleCode: "GROOM",
+    seat: "01A",
     nickname: data.groomNickname,
     fullName: data.groomFullName,
     parents: data.groomParents,
     photo: photos.groom,
   };
+
   // Slot kedua sengaja tidak fallback ke foto pertama: satu foto couple hanya
-  // untuk mempelai pria, kartu wanita tampil tanpa foto sampai foto keduanya ada.
+  // untuk mempelai pria, kartu wanita tampil dengan monogram sampai foto keduanya ada.
   const bride: Person = {
-    role: "Mempelai wanita",
+    roleCode: "BRIDE",
+    seat: "01B",
     nickname: data.brideNickname,
     fullName: data.brideFullName,
     parents: data.brideParents,
     photo: photos.bride,
   };
 
-  return (
-    <section className="inv-section inv-couple" id="couple">
-      <header className="inv-section__head">
-        <span className="inv-label">Mempelai</span>
-        <h2 className="inv-section__title">Kedua mempelai</h2>
-      </header>
+  const ordered = swapped ? [bride, groom] : [groom, bride];
 
-      <div className="inv-couple__list">
-        <PassengerCard person={groom} index={1} />
-        <span className="inv-script inv-couple__join" aria-hidden="true">
-          dan
-        </span>
-        <PassengerCard person={bride} index={2} />
+  return (
+    <section className="bw-section-wrap" id="couple" data-section="profiles">
+      <div className="bw-section-inner">
+        <div className="bw-sec-head">
+          <span className="bw-sec-kicker">
+            <strong>03</strong>/<span>PASSENGER MANIFEST</span>
+          </span>
+          <button
+            type="button"
+            className="bw-btn bw-btn--outline bw-btn--sm bw-mono"
+            style={{ fontSize: "10px" }}
+            onClick={() => setSwapped((current) => !current)}
+          >
+            {swapped ? "⇄ Tukar Urutan (Wanita – Pria)" : "⇄ Tukar Urutan (Pria – Wanita)"}
+          </button>
+        </div>
+
+        <div className="bw-passport-grid">
+          {ordered.map((person) => (
+            <PassportCard key={person.roleCode} person={person} startsAt={primaryDate} />
+          ))}
+        </div>
       </div>
     </section>
   );

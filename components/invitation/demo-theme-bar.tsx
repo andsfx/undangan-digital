@@ -2,27 +2,16 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import {
-  accentFillColor,
-  fieldBorderColor,
-  readableAccent,
-  themeShell,
-} from "@/lib/invitation/contrast";
+import { buildBoardingThemeVars } from "@/components/invitation/theme";
 import { THEME_PRESETS, type ThemePreset } from "@/lib/invitation/themes";
 
 function applyPresetToRoot(preset: ThemePreset): void {
   const root = document.querySelector<HTMLElement>(".inv-root");
   if (!root) return;
-  const { colors } = preset;
-  root.style.setProperty("--c-bg", colors.bg);
-  root.style.setProperty("--c-shell", themeShell(preset.key, colors));
-  root.style.setProperty("--c-surface", colors.surface);
-  root.style.setProperty("--c-text", colors.text);
-  root.style.setProperty("--c-muted", colors.muted);
-  root.style.setProperty("--c-accent", colors.accent);
-  root.style.setProperty("--c-accent-text", readableAccent(colors));
-  root.style.setProperty("--c-accent-fill", accentFillColor(colors));
-  root.style.setProperty("--c-field-border", fieldBorderColor(colors));
+  const vars = buildBoardingThemeVars(preset.colors, preset.key);
+  for (const [key, value] of Object.entries(vars)) {
+    root.style.setProperty(key, value);
+  }
 }
 
 export function DemoThemeBar({ initialThemeKey }: { initialThemeKey: string }) {

@@ -19,13 +19,13 @@ export interface ThemePreset {
 export const THEME_PRESETS = [
   {
     key: "editorial-ivory",
-    label: "Paper Teal",
+    label: "First Class",
     colors: {
-      bg: "#f3ede2",
-      surface: "#fffcf6",
-      text: "#1d2a2d",
-      muted: "#656b66",
-      accent: "#1f5a60",
+      bg: "#f6f5f1",
+      surface: "#ffffff",
+      text: "#0f1e36",
+      muted: "#58657a",
+      accent: "#7d5e29",
     },
   },
   {
@@ -66,12 +66,10 @@ export const THEME_PRESETS = [
 export type ThemeKey = (typeof THEME_PRESETS)[number]["key"];
 
 /**
- * Warna bidang di kiri/kanan kolom undangan pada desktop. Preset yang mengikuti
- * klon boarding-pass memakai nilai terukurnya; preset lain memakai turunan
- * `bg` → `text` 7% lewat `themeShell()` di `lib/invitation/contrast.ts`.
+ * Warna bidang latar belakang undangan pada desktop.
  */
 export const THEME_SHELL: Partial<Record<ThemeKey, string>> = {
-  "editorial-ivory": "#e6dccb",
+  "editorial-ivory": "#f6f5f1",
 };
 
 export function isThemeKey(value: string): value is ThemeKey {
