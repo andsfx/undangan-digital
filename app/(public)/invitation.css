@@ -2685,9 +2685,32 @@ html:has(.inv-lightbox[open]),
 /* ---------------------------------------------------------------- closing & private */
 
 .bw-closing-card {
+  position: relative;
   padding: clamp(30px, 4.8cqi, 48px) clamp(20px, 4.5cqi, 44px);
   text-align: center;
   overflow: hidden;
+}
+
+.bw-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(96px, 20cqi, 180px);
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  color: var(--bw-ink);
+  opacity: 0.045;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+
+.bw-closing-inner {
+  position: relative;
+  z-index: 2;
 }
 
 .bw-closing-stamp {
