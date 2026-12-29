@@ -7,6 +7,7 @@ import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-sta
 import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import { compressImageFile, PHOTO_UPLOAD_OPTIONS } from "@/lib/client/image-compress";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
+import { FileDropzone } from "@/components/dashboard/file-dropzone";
 import { FormAlert } from "@/components/dashboard/form-ui";
 
 function publicCoverUrl(path: string): string | null {
@@ -34,6 +35,7 @@ export function CoverForm({
   const [showRemoveState, setShowRemoveState] = useState(false);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
+  const [uploadResetKey, setUploadResetKey] = useState(0);
 
   useEffect(() => {
     if (!removeState.ok) return;
@@ -75,6 +77,7 @@ export function CoverForm({
       setUploadState(result);
       if (result.ok) {
         fileInput.value = "";
+        setUploadResetKey((key) => key + 1);
         router.refresh();
         notifyPreviewRefresh();
       }
@@ -117,22 +120,19 @@ export function CoverForm({
       )}
 
       {canEdit ? (
-        <form onSubmit={handleSubmit} className="mt-4 flex flex-wrap items-end gap-3">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           <input type="hidden" name="invitationId" value={invitationId} />
-          <div className="min-w-0 flex-1">
-            <label htmlFor="cover_file" className="bp-label">
-              Pilih foto
-            </label>
-            <input
-              id="cover_file"
-              name="file"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              required
-              disabled={pending}
-              className="bp-field mt-1"
-            />
-          </div>
+          <FileDropzone
+            id="cover_file"
+            name="file"
+            accept="image/jpeg,image/png,image/webp"
+            required
+            disabled={pending}
+            label="Pilih foto"
+            buttonLabel="Pilih foto"
+            emptyLabel="Klik untuk memilih atau tarik foto ke sini (JPG, PNG, WebP)."
+            resetKey={uploadResetKey}
+          />
           <button type="submit" disabled={pending} className="bp-button">
             {pending ? "Mengunggah…" : "Unggah foto"}
           </button>

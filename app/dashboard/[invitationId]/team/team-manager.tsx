@@ -257,7 +257,7 @@ export function TeamManager({
                         message={`${name} langsung kehilangan akses ke undangan ini. Tindakan ini tidak bisa dibatalkan.`}
                         confirmLabel="Hapus akses"
                         disabled={removePending}
-                        className="bp-button bp-button--ghost min-h-11"
+                        className="bp-button bp-button--danger"
                       >
                         Hapus
                       </ConfirmSubmit>

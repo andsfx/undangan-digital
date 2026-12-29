@@ -5,7 +5,12 @@ import { requireMembership } from "@/lib/dashboard/guard";
 import { guestDisplayName } from "@/lib/invitation/guest-name";
 import { loadGuestInvitation, loadInvitation } from "@/lib/invitation/load";
 import { NOINDEX_ROBOTS } from "@/lib/invitation/metadata";
-import type { GuestData, GuestTitle, InvitationPageData } from "@/lib/invitation/types";
+import {
+  KNOWN_SECTION_KEYS,
+  type GuestData,
+  type GuestTitle,
+  type InvitationPageData,
+} from "@/lib/invitation/types";
 import { createServerClient } from "@/lib/supabase/server";
 import {
   PreviewToolbar,
@@ -21,7 +26,14 @@ export const metadata: Metadata = {
 
 interface PageProps {
   params: Promise<{ invitationId: string }>;
-  searchParams: Promise<{ mode?: string; viewport?: string; guest?: string; embed?: string }>;
+  searchParams: Promise<{
+    mode?: string;
+    viewport?: string;
+    guest?: string;
+    embed?: string;
+    skipCover?: string;
+    section?: string;
+  }>;
 }
 
 interface InvitationLookup {
@@ -57,6 +69,11 @@ export default async function InvitationPreviewPage({ params, searchParams }: Pa
   const mode: PreviewMode =
     query.mode === "umum" || query.mode === "tamu" ? query.mode : "contoh";
   const viewport: PreviewViewport = query.viewport === "desktop" ? "desktop" : "hp";
+  const skipCover = query.skipCover === "1";
+  const section =
+    query.section && (KNOWN_SECTION_KEYS as readonly string[]).includes(query.section)
+      ? query.section
+      : undefined;
 
   const supabase = await createServerClient();
   const [invitationResult, guestsResult] = await Promise.all([
@@ -107,7 +124,14 @@ export default async function InvitationPreviewPage({ params, searchParams }: Pa
   if (!previewData || previewData.id !== invitationId) notFound();
 
   if (embed) {
-    return <InvitationView data={previewData} disableTracking />;
+    return (
+      <InvitationView
+        data={previewData}
+        disableTracking
+        initialOpen={skipCover}
+        initialSection={section}
+      />
+    );
   }
 
   return (
@@ -127,7 +151,12 @@ export default async function InvitationPreviewPage({ params, searchParams }: Pa
             : "w-full overflow-hidden rounded-2xl border border-[var(--bp-line)] shadow-[var(--bp-shadow)]"
         }
       >
-        <InvitationView data={previewData} disableTracking />
+        <InvitationView
+          data={previewData}
+          disableTracking
+          initialOpen={skipCover}
+          initialSection={section}
+        />
       </div>
       <p className="text-xs leading-relaxed text-[var(--bp-muted)]">
         Pratinjau tidak mencatat kunjungan, memutar musik, atau mengirim jawaban dan ucapan.

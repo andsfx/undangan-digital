@@ -157,6 +157,32 @@ body {
   }
 }
 
+.bp-button--sm {
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  padding: 0 0.75rem;
+}
+
+@media (pointer: fine) {
+  .owner-surface .bp-button--sm {
+    min-height: 36px;
+  }
+}
+
+.bp-button--danger {
+  border-color: #fca5a5;
+  background: transparent;
+  color: #b91c1c;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bp-button--danger:hover {
+    border-color: #dc2626;
+    background: #fef2f2;
+    color: #991b1b;
+  }
+}
+
 .bp-button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
@@ -197,6 +223,12 @@ body {
   border: 1px solid var(--bp-line);
   border-radius: 14px;
   background: var(--bp-paper-bright);
+}
+
+/* `.bp-panel` unlayered, jadi utility Tailwind `border-[var(...)]` kalah
+   spesifisitas; state aktif memakai kelas ini agar border benar-benar berubah. */
+.bp-panel--active {
+  border-color: var(--bp-teal);
 }
 
 .bp-rule {

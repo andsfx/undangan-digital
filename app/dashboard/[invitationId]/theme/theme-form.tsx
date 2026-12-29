@@ -9,6 +9,8 @@ import { GUEST_TITLES } from "@/lib/dashboard/guest-utils";
 import { themeContrastIssues } from "@/lib/invitation/contrast";
 import { samePalette, THEME_PRESETS, themePreset, type ThemeColors } from "@/lib/invitation/themes";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
+import { FileDropzone } from "@/components/dashboard/file-dropzone";
+import { StickySaveBar } from "@/components/dashboard/sticky-save-bar";
 import { FieldError, FormAlert, INPUT_CLASS } from "@/components/dashboard/form-ui";
 
 interface SectionOption {
@@ -122,10 +124,27 @@ export function ThemeForm({
   const [dressColors, setDressColors] = useState<string[]>(initialDressColors);
   const [dressColorDraft, setDressColorDraft] = useState("#f2b8a2");
   const [formVersion, setFormVersion] = useState(0);
+  const [isDirty, setIsDirty] = useState(false);
+  const [musicResetKey, setMusicResetKey] = useState(0);
   const dirtyRef = useRef(false);
 
   function markDirty() {
     dirtyRef.current = true;
+    setIsDirty(true);
+  }
+
+  // "Urungkan" mengembalikan semua state terkontrol ke props awal lalu
+  // me-remount form agar input tak terkontrol ikut kembali ke nilai tersimpan.
+  function discardChanges() {
+    dirtyRef.current = false;
+    setIsDirty(false);
+    setThemeKey(initialThemeKey);
+    setColors(initialColors);
+    setOrder(initialOrder);
+    setVisibility(initialVisibility);
+    setDressColors(initialDressColors);
+    setDressColorDraft("#f2b8a2");
+    setFormVersion((version) => version + 1);
   }
 
   useEffect(() => {
@@ -143,6 +162,7 @@ export function ThemeForm({
   useEffect(() => {
     if (settingsState.ok) {
       dirtyRef.current = false;
+      setIsDirty(false);
       setFormVersion((version) => version + 1);
       router.refresh();
       notifyPreviewRefresh();
@@ -151,6 +171,7 @@ export function ThemeForm({
 
   useEffect(() => {
     if (uploadState.ok) {
+      setMusicResetKey((key) => key + 1);
       router.refresh();
       notifyPreviewRefresh();
     }
@@ -251,20 +272,9 @@ export function ThemeForm({
       >
         <input type="hidden" name="invitationId" value={invitationId} />
         <FormAlert state={settingsState} />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-[var(--bp-muted)]">
-            Semua bagian disimpan bersama. Pengaturan lanjutan bisa dibuka satu per satu.
-          </p>
-          {canEdit ? (
-            <button
-              type="submit"
-              disabled={settingsPending}
-              className="bp-button"
-            >
-              {settingsPending ? "Menyimpan…" : "Simpan pengaturan"}
-            </button>
-          ) : null}
-        </div>
+        <p className="text-xs text-[var(--bp-muted)]">
+          Semua bagian disimpan bersama. Pengaturan lanjutan bisa dibuka satu per satu.
+        </p>
 
         <fieldset disabled={!canEdit} className="space-y-6">
         <section className="bp-panel p-6 sm:p-8">
@@ -371,13 +381,16 @@ export function ThemeForm({
             </div>
           ) : null}
 
-          <figure className="mt-6">
-            <figcaption className="mb-3 text-sm text-[var(--bp-muted)]">
-              <span className="font-medium text-[var(--bp-ink)]">Pratinjau tema langsung.</span>{" "}
-              Waktu dan lokasi di bawah hanya contoh, bukan data acara. Warna berubah sebelum disimpan.
-            </figcaption>
+          <details className="mt-6">
+            <summary className="min-h-11 cursor-pointer text-sm font-medium text-[var(--bp-ink)]">
+              Pratinjau warna langsung
+            </summary>
+            <p className="mt-1 text-xs text-[var(--bp-muted)]">
+              Contoh boarding pass dengan warna pilihan saat ini. Waktu dan lokasi hanya contoh.
+            </p>
+            <figure className="mt-3">
             <div
-              className="rounded-xl p-4 sm:p-6"
+              className="rounded-xl p-3 sm:p-4"
               style={{ backgroundColor: colors.bg, color: colors.text, fontFamily: "var(--font-ui)" }}
             >
               <article className="mx-auto w-full max-w-[370px]" aria-label="Contoh boarding pass undangan">
@@ -432,8 +445,13 @@ export function ThemeForm({
                 </div>
               </article>
             </div>
-          </figure>
+            </figure>
+          </details>
         </section>
+
+        <h2 className="pt-2 font-[family-name:var(--font-code)] text-xs uppercase tracking-[0.13em] text-[var(--bp-muted)]">
+          Pengaturan tambahan
+        </h2>
 
         <details className="bp-panel">
           <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
@@ -662,15 +680,24 @@ export function ThemeForm({
               defaultChecked={allowGuestMessage}
             />
           </div>
+          </div>
+        </details>
 
-          <div className="mt-4">
+        <details className="bp-panel">
+          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+            Musik latar
+          </summary>
+          <div className="px-6 pb-6">
             <Toggle
               id="music_enabled"
               label="Putar musik di halaman undangan"
-              hint="Berkas musik diunggah di panel bawah. Toggle ini terpisah dari unggahan."
+              hint={
+                activeMusicName
+                  ? `Berkas aktif: ${activeMusicName}. Unggah atau ganti berkas di panel Berkas musik tepat di bawah.`
+                  : "Belum ada berkas musik. Unggah audio di panel Berkas musik tepat di bawah."
+              }
               defaultChecked={musicEnabled}
             />
-          </div>
           </div>
         </details>
 
@@ -684,6 +711,13 @@ export function ThemeForm({
           </button>
         ) : null}
         </fieldset>
+        <StickySaveBar
+          visible={canEdit && isDirty}
+          pending={settingsPending}
+          onDiscard={discardChanges}
+          submitLabel="Simpan pengaturan"
+        />
+        {canEdit && isDirty ? <div aria-hidden="true" className="h-20" /> : null}
       </form>
 
       <section className="bp-panel p-6 sm:p-8">
@@ -703,20 +737,17 @@ export function ThemeForm({
         <form action={uploadAction} className="mt-4 space-y-3">
           <input type="hidden" name="invitationId" value={invitationId} />
           <FormAlert state={uploadState} />
-          <div>
-            <label htmlFor="music-file" className="bp-label block">
-              Unggah berkas audio
-            </label>
-            <input
-              id="music-file"
-              name="file"
-              type="file"
-              accept="audio/*"
-              required
-              className="bp-field mt-1 block w-full"
-            />
-            <p className="mt-1 text-xs text-[var(--bp-muted)]">Maksimal 4 MB, hanya audio/*.</p>
-          </div>
+          <FileDropzone
+            id="music-file"
+            name="file"
+            accept="audio/*"
+            required
+            disabled={uploadPending}
+            label="Unggah berkas audio"
+            emptyLabel="Klik untuk memilih atau tarik berkas audio ke sini."
+            hint="Maksimal 4 MB, hanya audio/*."
+            resetKey={musicResetKey}
+          />
           <button
             type="submit"
             disabled={uploadPending}

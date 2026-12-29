@@ -8,10 +8,13 @@ const SIGNED_URL_TTL_SECONDS = 60 * 60;
 
 export default async function MediaPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ invitationId: string }>;
+  searchParams: Promise<{ kind?: string | string[] }>;
 }) {
   const { invitationId } = await params;
+  const { kind } = await searchParams;
   const { role } = await requireMembership(invitationId);
 
   const supabase = await createServerClient();
@@ -59,6 +62,7 @@ export default async function MediaPage({
         invitationId={invitationId}
         canEdit={role !== "viewer"}
         items={rows.map((row) => ({ ...row, url: urls[row.storage_path] ?? null }))}
+        initialKindFilter={kind}
       />
     </div>
   );

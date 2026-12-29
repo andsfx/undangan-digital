@@ -12,13 +12,18 @@ const PHONE_VIEWPORT_HEIGHT = 680;
 export function MiniPreview({
   invitationId,
   onHide,
+  defaultSkipCover = false,
+  focusSection,
 }: {
   invitationId: string;
   onHide?: () => void;
+  defaultSkipCover?: boolean;
+  focusSection?: string;
 }) {
   const [mode, setMode] = useState<MiniPreviewMode>("contoh");
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [skipCover, setSkipCover] = useState(defaultSkipCover);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -31,8 +36,30 @@ export function MiniPreview({
     return () => window.removeEventListener(PREVIEW_REFRESH_EVENT, handleRefresh);
   }, [reload]);
 
-  const embedSrc = `/dashboard/${invitationId}/preview?embed=1&mode=${mode}&viewport=hp&v=${revision}`;
-  const fullPreviewHref = `/dashboard/${invitationId}/preview?mode=${mode}&viewport=hp`;
+  useEffect(() => {
+    setSkipCover(defaultSkipCover);
+  }, [defaultSkipCover]);
+
+  // Pindah tab atau ganti mode selalu memuat ulang isi iframe agar posisi
+  // section mengikuti konteks tab aktif.
+  useEffect(() => {
+    setLoading(true);
+  }, [focusSection, skipCover]);
+
+  const params = new URLSearchParams({
+    embed: "1",
+    mode,
+    viewport: "hp",
+    v: String(revision),
+  });
+  if (skipCover) {
+    params.set("skipCover", "1");
+    if (focusSection) params.set("section", focusSection);
+  }
+  const embedSrc = `/dashboard/${invitationId}/preview?${params.toString()}`;
+  const fullPreviewHref = `/dashboard/${invitationId}/preview?mode=${mode}&viewport=hp${
+    skipCover ? "&skipCover=1" : ""
+  }${skipCover && focusSection ? `&section=${encodeURIComponent(focusSection)}` : ""}`;
 
   return (
     <section
@@ -112,6 +139,46 @@ export function MiniPreview({
         </Link>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bp-line)] bg-[var(--bp-paper)] px-4 py-1.5">
+        <div role="group" aria-label="Mulai pratinjau dari" className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-pressed={!skipCover}
+            onClick={() => {
+              if (!skipCover) return;
+              setLoading(true);
+              setSkipCover(false);
+            }}
+            className={`inline-flex min-h-10 items-center rounded-full px-2.5 text-xs font-medium transition ${
+              !skipCover
+                ? "text-[var(--bp-ink)] underline decoration-[var(--bp-teal)] decoration-2 underline-offset-4"
+                : "text-[var(--bp-muted)] hover:text-[var(--bp-ink)]"
+            }`}
+          >
+            Sampul
+          </button>
+          <button
+            type="button"
+            aria-pressed={skipCover}
+            onClick={() => {
+              if (skipCover) return;
+              setLoading(true);
+              setSkipCover(true);
+            }}
+            className={`inline-flex min-h-10 items-center rounded-full px-2.5 text-xs font-medium transition ${
+              skipCover
+                ? "text-[var(--bp-ink)] underline decoration-[var(--bp-teal)] decoration-2 underline-offset-4"
+                : "text-[var(--bp-muted)] hover:text-[var(--bp-ink)]"
+            }`}
+          >
+            Isi
+          </button>
+        </div>
+        <span className="font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.1em] text-[var(--bp-muted)]">
+          {skipCover ? "Langsung isi" : "Mulai sampul"}
+        </span>
+      </div>
+
       <div className="flex flex-col items-center bg-[var(--bp-stub)]/45 p-3 sm:p-4">
         {/* Bingkai HP proporsional: 280px di layar sempit (<sm), 312px di sm+ */}
         <div className="rounded-[32px] border border-[var(--bp-line-strong)] bg-[var(--bp-deep)] p-2 shadow-sm">
@@ -130,7 +197,7 @@ export function MiniPreview({
               </div>
             ) : null}
             <iframe
-              key={`${mode}-${revision}`}
+              key={`${mode}-${skipCover ? `isi-${focusSection ?? "awal"}` : "sampul"}-${revision}`}
               src={embedSrc}
               title="Pratinjau mini undangan digital"
               width={PHONE_VIEWPORT_WIDTH}

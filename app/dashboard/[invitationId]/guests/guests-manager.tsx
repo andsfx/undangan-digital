@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import {
   bulkMarkSent,
   createGuest,
@@ -21,16 +20,18 @@ import {
   DELIVERY_LABELS,
   GUEST_CATEGORIES,
   GUEST_FILTERS,
-  GUEST_TITLES,
+  matchesGuestFilter,
   normalizeWhatsAppPhone,
   type GuestFilterValue,
 } from "@/lib/dashboard/guest-utils";
+import { countGuestsByFilter } from "@/lib/dashboard/list-filters";
 import { presetForCategory, renderTemplate, type WhatsappTemplates } from "@/lib/dashboard/whatsapp";
 import { SendQueue } from "./send-queue";
 import { WhatsappTemplatesForm } from "./whatsapp-templates-form";
 import { formatShortDate } from "@/lib/invitation/format";
 import { guestDisplayName } from "@/lib/invitation/guest-name";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
+import { FileDropzone } from "@/components/dashboard/file-dropzone";
 import { FormAlert, INPUT_CLASS } from "@/components/dashboard/form-ui";
 import type { EventOption, GuestDefaults } from "./guest-fields";
 import { GuestFieldset } from "./guest-fields";
@@ -51,7 +52,6 @@ export function GuestsManager({
   baseUrl,
   defaultTitle,
   events,
-  guests,
   allGuests,
   filter,
   canEdit,
@@ -64,7 +64,6 @@ export function GuestsManager({
   baseUrl: string;
   defaultTitle: string;
   events: EventOption[];
-  guests: GuestRecord[];
   allGuests: GuestRecord[];
   filter: GuestFilterValue;
   canEdit: boolean;
@@ -73,6 +72,7 @@ export function GuestsManager({
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"none" | "create" | "import">("none");
+  const [statusFilter, setStatusFilter] = useState<GuestFilterValue>(filter);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [updateTargetId, setUpdateTargetId] = useState<string | null>(null);
   const [notice, setNotice] = useState<ActionState | null>(null);
@@ -85,6 +85,12 @@ export function GuestsManager({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [importResetKey, setImportResetKey] = useState(0);
+
+  const editFormRef = useRef<HTMLFormElement>(null);
+  const pendingScrollRef = useRef(false);
+  const queueDialogRef = useRef<HTMLDialogElement>(null);
 
   const [createState, createAction, createPending] = useActionState(
     createGuest,
@@ -111,6 +117,20 @@ export function GuestsManager({
     INITIAL_ACTION_STATE,
   );
 
+  useEffect(() => {
+    if (queueOpen && queueDialogRef.current && !queueDialogRef.current.open) {
+      queueDialogRef.current.showModal();
+    }
+    if (!queueOpen && queueDialogRef.current?.open) {
+      queueDialogRef.current.close();
+    }
+  }, [queueOpen]);
+
+  useEffect(() => {
+    if (editingId === null || !pendingScrollRef.current) return;
+    pendingScrollRef.current = false;
+    editFormRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [editingId]);
 
   useEffect(() => {
     if (!createState.message && !createState.fieldErrors) return;
@@ -153,7 +173,10 @@ export function GuestsManager({
   useEffect(() => {
     if (!importState.message) return;
     setNotice(importState);
-    if (importState.ok) router.refresh();
+    if (importState.ok) {
+      setImportResetKey((key) => key + 1);
+      router.refresh();
+    }
   }, [importState, router]);
 
   useEffect(() => {
@@ -165,7 +188,10 @@ export function GuestsManager({
     }
   }, [bulkState, router]);
 
-  const eventsById = new Map(events.map((event) => [event.id, event]));
+  const eventsById = useMemo(
+    () => new Map(events.map((event) => [event.id, event])),
+    [events],
+  );
   const updateErrors =
     editingId !== null && updateTargetId === editingId
       ? (updateState.fieldErrors ?? {})
@@ -189,6 +215,32 @@ export function GuestsManager({
     });
   }
 
+  function changeStatusFilter(next: GuestFilterValue) {
+    setStatusFilter(next);
+    setSelected(new Set());
+    if (typeof window === "undefined") return;
+    const base = `/dashboard/${invitationId}/guests`;
+    const url = next === "semua" ? base : `${base}?status=${next}`;
+    window.history.replaceState(window.history.state, "", url);
+  }
+
+  function openEditForm(guestId: string) {
+    setNotice(null);
+    setUpdateTargetId(null);
+    setUpdateDraft(null);
+    setUpdateVersion(0);
+    const next = editingId === guestId ? null : guestId;
+    if (next !== null) pendingScrollRef.current = true;
+    setEditingId(next);
+  }
+
+  const filterCounts = useMemo(() => countGuestsByFilter(allGuests), [allGuests]);
+
+  const guests = useMemo(
+    () => allGuests.filter((guest) => matchesGuestFilter(guest, statusFilter)),
+    [allGuests, statusFilter],
+  );
+
   const visibleGuests = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return guests.filter((guest) => {
@@ -202,7 +254,9 @@ export function GuestsManager({
     });
   }, [guests, query, category]);
 
-  const editingGuest = editingId ? guests.find((guest) => guest.id === editingId) ?? null : null;
+  const editingGuest = editingId
+    ? (allGuests.find((guest) => guest.id === editingId) ?? null)
+    : null;
   const selectedGuests = visibleGuests.filter((guest) => selected.has(guest.id));
   const allVisibleSelected =
     visibleGuests.length > 0 && visibleGuests.every((guest) => selected.has(guest.id));
@@ -240,6 +294,34 @@ export function GuestsManager({
       window.setTimeout(() => setCopiedId((current) => (current === id ? null : current)), 2000);
     } catch {
       setNotice({ ok: false, message: "Browser menolak akses clipboard. Salin tautan secara manual." });
+    }
+  }
+
+  /**
+   * Buka WhatsApp di tab baru secara sinkron di dalam gesture klik, lalu bila
+   * status masih `belum_dikirim` tandai terkirim agar tidak perlu klik kedua.
+   */
+  async function sendWhatsapp(guest: GuestRecord, waHref: string) {
+    const waWindow = window.open(waHref, "_blank");
+    if (waWindow) waWindow.opener = null;
+    if (!canEdit || guest.delivery !== "belum_dikirim" || sendingId !== null) return;
+
+    setSendingId(guest.id);
+    setNotice(null);
+    try {
+      const formData = new FormData();
+      formData.set("invitationId", invitationId);
+      formData.set("guest_id", guest.id);
+      const result = await markSent(INITIAL_ACTION_STATE, formData);
+      setNotice(result);
+      if (result.ok) router.refresh();
+    } catch (caught) {
+      setNotice({
+        ok: false,
+        message: caught instanceof Error ? caught.message : "Gagal menandai terkirim.",
+      });
+    } finally {
+      setSendingId(null);
     }
   }
 
@@ -320,11 +402,11 @@ export function GuestsManager({
             disabled={!canEdit}
             onClick={() => {
               setNotice(null);
-              setQueueOpen((current) => !current);
+              setQueueOpen(true);
             }}
             className="bp-button bp-button--ghost"
           >
-            {queueOpen ? "Sembunyikan Sebar Cepat" : "Mode Sebar Cepat"}
+            Mode Sebar Cepat
           </button>
         </div>
       </div>
@@ -370,21 +452,6 @@ export function GuestsManager({
         </form>
       ) : null}
 
-      {queueOpen ? (
-        <SendQueue
-          invitationId={invitationId}
-          invitationSlug={invitationSlug}
-          couple={couple}
-          baseUrl={baseUrl}
-          events={events}
-          guests={allGuests}
-          templates={templates}
-          templatesUnavailable={templatesUnavailable}
-          canEdit={canEdit}
-          onCloseAction={() => setQueueOpen(false)}
-        />
-      ) : null}
-
       {mode === "import" ? (
         <form
           action={importAction}
@@ -409,18 +476,16 @@ export function GuestsManager({
             </button>
           </div>
 
-          <div>
-            <label htmlFor="import-file" className="block text-sm font-medium text-[var(--bp-ink)]">
-              File CSV (maks. 256 KB)
-            </label>
-            <input
-              id="import-file"
-              name="file"
-              type="file"
-              accept=".csv,text/csv"
-              className="mt-1 block w-full text-sm"
-            />
-          </div>
+          <FileDropzone
+            id="import-file"
+            name="file"
+            accept=".csv,text/csv"
+            disabled={!canEdit || importPending}
+            label="File CSV (maks. 256 KB)"
+            buttonLabel="Pilih CSV"
+            emptyLabel="Klik untuk memilih atau tarik berkas CSV ke sini."
+            resetKey={importResetKey}
+          />
 
           <div>
             <label htmlFor="import-csv" className="block text-sm font-medium text-[var(--bp-ink)]">
@@ -462,47 +527,60 @@ export function GuestsManager({
         </form>
       ) : null}
 
-      <WhatsappTemplatesForm
-        key={`${invitationId}-${templatesUnavailable ? "unavailable" : "available"}`}
-        invitationId={invitationId}
-        templates={templates}
-        canEdit={canEdit && !templatesUnavailable}
-        unavailable={templatesUnavailable}
-      />
+      <nav aria-label="Filter status tamu" className="flex flex-wrap gap-2 text-sm">
+        {GUEST_FILTERS.map((filterOption) => {
+          const active = statusFilter === filterOption.value;
+          return (
+            <button
+              key={filterOption.value}
+              type="button"
+              onClick={() => changeStatusFilter(filterOption.value)}
+              aria-pressed={active}
+              className={
+                active
+                  ? "bp-button bp-button--sm"
+                  : "bp-button bp-button--ghost bp-button--sm"
+              }
+            >
+              {filterOption.label} ({filterCounts[filterOption.value]})
+            </button>
+          );
+        })}
+      </nav>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-full sm:w-72">
+      <div className="bp-panel flex flex-wrap items-end gap-3 p-4">
+        <div className="min-w-0 flex-1 basis-56 sm:max-w-72">
           <label htmlFor="guest-search" className="mb-1 block text-sm font-medium">Cari tamu</label>
-        <input
-          type="search"
-          id="guest-search"
-          value={query}
-          onChange={(changeEvent) => {
-            setQuery(changeEvent.target.value);
-            setSelected(new Set());
-          }}
-          placeholder="Cari nama, telepon, atau slug"
-          className="bp-field"
-        />
+          <input
+            type="search"
+            id="guest-search"
+            value={query}
+            onChange={(changeEvent) => {
+              setQuery(changeEvent.target.value);
+              setSelected(new Set());
+            }}
+            placeholder="Cari nama, telepon, atau slug"
+            className="bp-field"
+          />
         </div>
-        <div>
+        <div className="w-full sm:w-auto">
           <label htmlFor="guest-category-filter" className="mb-1 block text-sm font-medium">Kategori</label>
-        <select
-          id="guest-category-filter"
-          value={category}
-          onChange={(changeEvent) => {
-            setCategory(changeEvent.target.value);
-            setSelected(new Set());
-          }}
-          className="bp-field"
-        >
-          <option value="semua">Semua kategori</option>
-          {GUEST_CATEGORIES.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          <select
+            id="guest-category-filter"
+            value={category}
+            onChange={(changeEvent) => {
+              setCategory(changeEvent.target.value);
+              setSelected(new Set());
+            }}
+            className="bp-field sm:min-w-40"
+          >
+            <option value="semua">Semua kategori</option>
+            {GUEST_CATEGORIES.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
         {query || category !== "semua" ? (
           <button
@@ -520,7 +598,7 @@ export function GuestsManager({
         <button
           type="button"
           onClick={downloadLinks}
-          className="bp-button bp-button--ghost"
+          className="bp-button bp-button--ghost sm:ml-auto"
         >
           Unduh CSV tautan
         </button>
@@ -574,6 +652,7 @@ export function GuestsManager({
 
       {editingGuest ? (
         <form
+          ref={editFormRef}
           key={`${editingGuest.id}-${updateVersion}`}
           action={updateAction}
           onSubmit={(event) => {
@@ -630,43 +709,22 @@ export function GuestsManager({
         </form>
       ) : null}
 
-      <nav aria-label="Filter tamu" className="flex flex-wrap gap-2 text-sm">
-        {GUEST_FILTERS.map((filterOption) => {
-          const href =
-            filterOption.value === "semua"
-              ? `/dashboard/${invitationId}/guests`
-              : `/dashboard/${invitationId}/guests?status=${filterOption.value}`;
-          const active = filter === filterOption.value;
-          return (
-            <Link
-              key={filterOption.value}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={
-                active
-                  ? "bp-button"
-                  : "bp-button bp-button--ghost"
-              }
-            >
-              {filterOption.label}
-            </Link>
-          );
-        })}
-      </nav>
-
       {visibleGuests.length === 0 ? (
         <div className="bp-panel border-dashed p-6 text-sm text-[var(--bp-muted)]">
           <p>
-            {guests.length === 0
+            {allGuests.length === 0
               ? "Belum ada tamu. Tambahkan tamu pertama lewat tombol di atas."
-              : "Tidak ada tamu yang cocok dengan pencarian atau filter ini."}
+              : guests.length === 0
+                ? "Belum ada tamu pada status ini."
+                : "Tidak ada tamu yang cocok dengan pencarian atau filter ini."}
           </p>
-          {guests.length > 0 ? (
+          {allGuests.length > 0 ? (
             <button
               type="button"
               onClick={() => {
                 setQuery("");
                 setCategory("semua");
+                if (guests.length === 0) changeStatusFilter("semua");
               }}
               className="bp-button bp-button--ghost mt-2"
             >
@@ -689,7 +747,6 @@ export function GuestsManager({
                   />
                 </th>
                 <th scope="col" className="px-3 py-2">Nama</th>
-                <th scope="col" className="px-3 py-2">Gelar</th>
                 <th scope="col" className="px-3 py-2">Telepon</th>
                 <th scope="col" className="px-3 py-2">Kategori</th>
                 <th scope="col" className="px-3 py-2">Kursi</th>
@@ -703,8 +760,6 @@ export function GuestsManager({
                 const display = guestDisplayName(guest.title, guest.name);
                 const hasPhone = Boolean(guest.phone?.trim());
                 const phone = normalizeWhatsAppPhone(guest.phone ?? "");
-                const titleLabel =
-                  GUEST_TITLES.find((option) => option.value === guest.title)?.label ?? guest.title;
                 const categoryLabel =
                   GUEST_CATEGORIES.find((option) => option.value === guest.category)?.label ??
                   guest.category;
@@ -713,6 +768,7 @@ export function GuestsManager({
                 const whatsappHref = phone && !templatesUnavailable
                   ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
                   : null;
+                const notSent = guest.delivery === "belum_dikirim";
                 const eventLabels = guest.eventIds
                   .map((eventId) => {
                     const event = eventsById.get(eventId);
@@ -735,100 +791,115 @@ export function GuestsManager({
                       <span className="font-medium">{display}</span>
                       <span className="block text-xs text-[var(--bp-muted)]">/{guest.slug}</span>
                     </td>
-                    <td className="px-3 py-2">{titleLabel}</td>
                     <td className="px-3 py-2">{guest.phone ?? "Belum diisi"}</td>
                     <td className="px-3 py-2">{categoryLabel}</td>
-                      <td className="px-3 py-2">{guest.seats}</td>
-                      <td className="px-3 py-2">
-                        {eventLabels.length > 0 ? (
-                          <span className="text-xs text-[var(--bp-ink)]">
-                            {eventLabels.join("; ")}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-[var(--bp-muted)]">Semua acara</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2">
-                        <span className="rounded-full bg-[var(--bp-stub)] px-2 py-0.5 text-xs text-[var(--bp-ink)]">
-                          {guest.first_opened_at
-                            ? DELIVERY_LABELS.dibuka
-                            : (DELIVERY_LABELS[guest.delivery] ?? guest.delivery)}
+                    <td className="px-3 py-2">{guest.seats}</td>
+                    <td className="px-3 py-2">
+                      {eventLabels.length > 0 ? (
+                        <span className="text-xs text-[var(--bp-ink)]">
+                          {eventLabels.join("; ")}
                         </span>
-                        {guest.sent_at ? (
-                          <span className="mt-1 block text-xs text-[var(--bp-muted)]">
-                            {formatShortDate(guest.sent_at)}
-                          </span>
-                        ) : null}
-                        {guest.hasRsvp ? (
-                          <span className="mt-1 block text-xs text-[var(--bp-teal)]">Sudah RSVP</span>
-                        ) : null}
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="grid min-w-[10.5rem] grid-cols-2 gap-1.5">
-                          <div className="col-span-2">
-                            {whatsappHref ? (
-                              <a
-                                href={whatsappHref}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="bp-button bp-button--ghost w-full"
-                              >
-                                WhatsApp
-                              </a>
-                            ) : (
-                              <span className="block rounded-lg border border-[var(--bp-line)] px-2 py-1 text-center text-xs text-[var(--bp-muted)]">
-                                {templatesUnavailable ? "Template belum dimuat" : hasPhone ? "Nomor tidak valid" : "Belum ada nomor"}
-                              </span>
-                            )}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => void copyText(invitationLink, guest.id)}
-                            className="bp-button bp-button--ghost"
-                          >
-                            {copiedId === guest.id ? "Tersalin" : "Salin"}
-                          </button>
-                          <form action={markAction}>
-                            <input type="hidden" name="invitationId" value={invitationId} />
-                            <input type="hidden" name="guest_id" value={guest.id} />
+                      ) : (
+                        <span className="text-xs text-[var(--bp-muted)]">Semua acara</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2">
+                      <span className="rounded-full bg-[var(--bp-stub)] px-2 py-0.5 text-xs text-[var(--bp-ink)]">
+                        {guest.first_opened_at
+                          ? DELIVERY_LABELS.dibuka
+                          : (DELIVERY_LABELS[guest.delivery] ?? guest.delivery)}
+                      </span>
+                      {guest.sent_at ? (
+                        <span className="mt-1 block text-xs text-[var(--bp-muted)]">
+                          {formatShortDate(guest.sent_at)}
+                        </span>
+                      ) : null}
+                      {guest.hasRsvp ? (
+                        <span className="mt-1 block text-xs text-[var(--bp-teal)]">Sudah RSVP</span>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex min-w-[12.5rem] flex-wrap items-center gap-1.5">
+                        {whatsappHref ? (
+                          canEdit ? (
                             <button
-                              type="submit"
-                              disabled={!canEdit || markPending}
-                              title="Tandai sudah dikirim"
-                              className="bp-button bp-button--ghost w-full"
+                              type="button"
+                              disabled={sendingId === guest.id}
+                              onClick={() => void sendWhatsapp(guest, whatsappHref)}
+                              className={
+                                notSent
+                                  ? "bp-button bp-button--sm"
+                                  : "bp-button bp-button--ghost bp-button--sm"
+                              }
                             >
-                              Tandai
+                              {sendingId === guest.id ? "Mengirim…" : "Kirim WA"}
                             </button>
-                          </form>
-                          <button
-                            type="button"
-                            disabled={!canEdit}
-                            onClick={() => {
-                              setNotice(null);
-                              setUpdateTargetId(null);
-                              setUpdateDraft(null);
-                              setUpdateVersion(0);
-                              setEditingId(editingId === guest.id ? null : guest.id);
-                            }}
-                            className="bp-button bp-button--ghost"
-                          >
-                            Ubah
-                          </button>
-                          <form action={deleteAction}>
-                            <input type="hidden" name="invitationId" value={invitationId} />
-                            <input type="hidden" name="guest_id" value={guest.id} />
-                            <ConfirmSubmit
-                              title="Hapus tamu?"
-                              message="Tamu tidak bisa membuka undangan lagi. Data RSVP dan ucapan tetap tersimpan."
-                              disabled={!canEdit || deletePending}
-                              className="w-full rounded-lg border border-red-200 px-2 py-1 text-xs font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                          ) : (
+                            <a
+                              href={whatsappHref}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="bp-button bp-button--ghost bp-button--sm"
                             >
-                              Hapus
-                            </ConfirmSubmit>
-                          </form>
-                        </div>
-                      </td>
-                    </tr>
+                              WhatsApp
+                            </a>
+                          )
+                        ) : (
+                          <span className="text-xs text-[var(--bp-muted)]">
+                            {templatesUnavailable ? "Template belum dimuat" : hasPhone ? "Nomor tidak valid" : "Belum ada nomor"}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void copyText(invitationLink, guest.id)}
+                          className="bp-button bp-button--ghost bp-button--sm"
+                        >
+                          {copiedId === guest.id ? "Tersalin" : "Salin"}
+                        </button>
+                        <details className="relative">
+                          <summary className="bp-button bp-button--ghost bp-button--sm list-none [&::-webkit-details-marker]:hidden">
+                            Lainnya
+                          </summary>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              disabled={!canEdit}
+                              onClick={() => openEditForm(guest.id)}
+                              className="bp-button bp-button--ghost bp-button--sm"
+                            >
+                              Ubah
+                            </button>
+                            {notSent && !whatsappHref ? (
+                              <form action={markAction}>
+                                <input type="hidden" name="invitationId" value={invitationId} />
+                                <input type="hidden" name="guest_id" value={guest.id} />
+                                <button
+                                  type="submit"
+                                  disabled={!canEdit || markPending}
+                                  title="Tandai sudah dikirim"
+                                  className="bp-button bp-button--ghost bp-button--sm"
+                                >
+                                  Tandai terkirim
+                                </button>
+                              </form>
+                            ) : null}
+                            <form action={deleteAction}>
+                              <input type="hidden" name="invitationId" value={invitationId} />
+                              <input type="hidden" name="guest_id" value={guest.id} />
+                              <ConfirmSubmit
+                                title="Hapus tamu?"
+                                message="Tamu tidak bisa membuka undangan lagi. Data RSVP dan ucapan tetap tersimpan."
+                                disabled={!canEdit || deletePending}
+                                className="bp-button bp-button--danger bp-button--sm"
+                              >
+                                Hapus
+                              </ConfirmSubmit>
+                            </form>
+                          </div>
+                        </details>
+                      </div>
+                    </td>
+                  </tr>
                 );
               })}
             </tbody>
@@ -847,6 +918,7 @@ export function GuestsManager({
             const whatsappHref = phone && !templatesUnavailable
               ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
               : null;
+            const notSent = guest.delivery === "belum_dikirim";
             const categoryLabel =
               GUEST_CATEGORIES.find((option) => option.value === guest.category)?.label ??
               guest.category;
@@ -910,23 +982,38 @@ export function GuestsManager({
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   {whatsappHref ? (
-                    <a
-                      href={whatsappHref}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="bp-button bp-button--ghost"
-                    >
-                      WhatsApp
-                    </a>
+                    canEdit ? (
+                      <button
+                        type="button"
+                        disabled={sendingId === guest.id}
+                        onClick={() => void sendWhatsapp(guest, whatsappHref)}
+                        className={
+                          notSent
+                            ? "bp-button bp-button--sm"
+                            : "bp-button bp-button--ghost bp-button--sm"
+                        }
+                      >
+                        {sendingId === guest.id ? "Mengirim…" : "Kirim WA"}
+                      </button>
+                    ) : (
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="bp-button bp-button--ghost bp-button--sm"
+                      >
+                        WhatsApp
+                      </a>
+                    )
                   ) : (
-                    <span className="inline-flex min-h-11 items-center rounded-lg border border-[var(--bp-line)] px-3 text-xs text-[var(--bp-muted)]">
+                    <span className="text-xs text-[var(--bp-muted)]">
                       {templatesUnavailable ? "Template belum dimuat" : hasPhone ? "Nomor tidak valid" : "Belum ada nomor"}
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => void copyText(invitationLink, guest.id)}
-                    className="bp-button bp-button--ghost"
+                    className="bp-button bp-button--ghost bp-button--sm"
                   >
                     {copiedId === guest.id ? "Tersalin" : "Salin tautan"}
                   </button>
@@ -940,28 +1027,24 @@ export function GuestsManager({
                     <button
                       type="button"
                       disabled={!canEdit}
-                      onClick={() => {
-                        setNotice(null);
-                        setUpdateTargetId(null);
-                        setUpdateDraft(null);
-                        setUpdateVersion(0);
-                        setEditingId(guest.id);
-                      }}
-                      className="bp-button bp-button--ghost"
+                      onClick={() => openEditForm(guest.id)}
+                      className="bp-button bp-button--ghost bp-button--sm"
                     >
                       Ubah
                     </button>
-                    <form action={markAction}>
-                      <input type="hidden" name="invitationId" value={invitationId} />
-                      <input type="hidden" name="guest_id" value={guest.id} />
-                      <button
-                        type="submit"
-                        disabled={!canEdit || markPending}
-                        className="bp-button bp-button--ghost"
-                      >
-                        Tandai terkirim
-                      </button>
-                    </form>
+                    {notSent && !whatsappHref ? (
+                      <form action={markAction}>
+                        <input type="hidden" name="invitationId" value={invitationId} />
+                        <input type="hidden" name="guest_id" value={guest.id} />
+                        <button
+                          type="submit"
+                          disabled={!canEdit || markPending}
+                          className="bp-button bp-button--ghost bp-button--sm"
+                        >
+                          Tandai terkirim
+                        </button>
+                      </form>
+                    ) : null}
                     <form action={deleteAction}>
                       <input type="hidden" name="invitationId" value={invitationId} />
                       <input type="hidden" name="guest_id" value={guest.id} />
@@ -969,7 +1052,7 @@ export function GuestsManager({
                         title="Hapus tamu?"
                         message="Tamu tidak bisa membuka undangan lagi. Data RSVP dan ucapan tetap tersimpan."
                         disabled={!canEdit || deletePending}
-                        className="inline-flex min-h-11 items-center rounded-lg border border-red-200 px-3 text-xs font-medium text-red-700 disabled:opacity-60"
+                        className="bp-button bp-button--danger bp-button--sm"
                       >
                         Hapus
                       </ConfirmSubmit>
@@ -981,6 +1064,42 @@ export function GuestsManager({
           })}
         </ul>
       ) : null}
+
+      <WhatsappTemplatesForm
+        key={`${invitationId}-${templatesUnavailable ? "unavailable" : "available"}`}
+        invitationId={invitationId}
+        templates={templates}
+        canEdit={canEdit && !templatesUnavailable}
+        unavailable={templatesUnavailable}
+      />
+
+      <dialog
+        ref={queueDialogRef}
+        aria-label="Mode Sebar Cepat"
+        onClose={() => setQueueOpen(false)}
+        onCancel={(event) => {
+          event.preventDefault();
+          setQueueOpen(false);
+        }}
+        className="m-auto max-h-[92dvh] w-[min(94vw,40rem)] overflow-y-auto rounded-2xl border border-[var(--bp-line)] bg-[var(--bp-paper-bright)] p-0 text-[var(--bp-ink)] shadow-[var(--bp-shadow)] backdrop:bg-[rgba(11,43,43,0.55)]"
+      >
+        {queueOpen ? (
+          <div className="p-5">
+            <SendQueue
+              invitationId={invitationId}
+              invitationSlug={invitationSlug}
+              couple={couple}
+              baseUrl={baseUrl}
+              events={events}
+              guests={allGuests}
+              templates={templates}
+              templatesUnavailable={templatesUnavailable}
+              canEdit={canEdit}
+              onCloseAction={() => setQueueOpen(false)}
+            />
+          </div>
+        ) : null}
+      </dialog>
     </div>
   );
 }

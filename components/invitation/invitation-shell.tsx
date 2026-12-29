@@ -126,6 +126,10 @@ interface InvitationShellProps {
   initialThemeKey?: string;
   /** Saat true (pratinjau dashboard), sampul dan kontrol tetap di dalam wadah pratinjau. */
   contained?: boolean;
+  /** Pratinjau kontekstual: mulai tanpa sampul. */
+  initialOpen?: boolean;
+  /** Id section yang langsung dituju setelah undangan terbuka. */
+  initialSection?: string;
   /** `null` mematikan tracking (dipakai pratinjau dashboard). */
   track: { invitation: string; guest?: string } | null;
 }
@@ -140,9 +144,13 @@ export function InvitationShell({
   isDemo = false,
   initialThemeKey = "editorial-ivory",
   contained = false,
+  initialOpen = false,
+  initialSection,
   track,
 }: InvitationShellProps) {
-  const [phase, setPhase] = useState<"covered" | "opening" | "open">("covered");
+  const [phase, setPhase] = useState<"covered" | "opening" | "open">(
+    initialOpen ? "open" : "covered",
+  );
   const opened = phase === "open";
   const covered = phase === "covered";
   const [autoScrolling, setAutoScrolling] = useState(false);
@@ -159,6 +167,7 @@ export function InvitationShell({
   const autoButtonRef = useRef<HTMLButtonElement>(null);
   const controlsId = useId();
   const returningToCover = useRef(false);
+  const initialSectionHandled = useRef(false);
   const music = useInvitationMusic(musicEnabled ? musicUrl : null, () => setMobileToolsOpen(true));
   const playing = music.status === "playing";
   const musicFailed = music.status === "failed";
@@ -277,6 +286,38 @@ export function InvitationShell({
       focusTarget(heading ?? main);
     }
   }, [covered, opened, contained, scroller]);
+
+  // Pratinjau kontekstual: lompat ke section yang diminta setelah undangan terbuka.
+  // Dua frame menunggu gambar/font selesai mengubah layout sebelum diukur.
+  useEffect(() => {
+    if (!initialSection || !opened || initialSectionHandled.current) return;
+    const main = mainRef.current;
+    if (!main) return;
+    let firstFrame = 0;
+    let secondFrame = 0;
+    firstFrame = requestAnimationFrame(() => {
+      secondFrame = requestAnimationFrame(() => {
+        if (initialSectionHandled.current) return;
+        const target = main.querySelector<HTMLElement>(`#${CSS.escape(initialSection)}`);
+        if (!target) return;
+        initialSectionHandled.current = true;
+        const root = scroller();
+        const top =
+          initialSection === "hero"
+            ? 0
+            : target.getBoundingClientRect().top +
+              root.scrollTop -
+              viewportTop() -
+              stickyHeight();
+        root.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+        focusTarget(target);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(firstFrame);
+      cancelAnimationFrame(secondFrame);
+    };
+  }, [initialSection, opened, scroller, viewportTop]);
 
   useEffect(() => {
     if (!autoScrolling) return;

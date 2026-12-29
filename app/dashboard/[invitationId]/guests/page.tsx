@@ -1,10 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireMembership } from "@/lib/dashboard/guard";
-import {
-  isGuestFilter,
-  matchesGuestFilter,
-  type GuestFilterValue,
-} from "@/lib/dashboard/guest-utils";
+import { isGuestFilter, type GuestFilterValue } from "@/lib/dashboard/guest-utils";
 import { getDashboardBaseUrl } from "@/lib/dashboard/url";
 import { parseWhatsappTemplates } from "@/lib/dashboard/whatsapp";
 import { createServerClient } from "@/lib/supabase/server";
@@ -101,9 +97,6 @@ export default async function GuestsPage({
     hasRsvp: (row.rsvp ?? []).length > 0,
   }));
 
-  // Data tamu satu undangan kecil; filter di sini menghindari query kedua.
-  const guests = allGuests.filter((guest) => matchesGuestFilter(guest, filter));
-
   const settings = settingsResult.data as { guest_title_default: string | null; whatsapp_templates: unknown } | null;
 
   return (
@@ -124,7 +117,6 @@ export default async function GuestsPage({
         templates={parseWhatsappTemplates(settings?.whatsapp_templates)}
         templatesUnavailable={Boolean(settingsResult.error || !settings)}
         events={events}
-        guests={guests}
         filter={filter}
       />
     </div>

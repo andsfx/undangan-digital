@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteEvent, upsertEvent } from "@/lib/dashboard/actions/events";
 import { toJakartaDateTimeLocal } from "@/lib/dashboard/datetime";
@@ -39,6 +39,16 @@ export function EventsManager({
   const [notice, setNotice] = useState<ActionState | null>(null);
   const [draft, setDraft] = useState<FormData | null>(null);
   const [restoreVersion, setRestoreVersion] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  const pendingScrollRef = useRef(false);
+
+  // Form Ubah dirender di atas daftar; gulir ke form setelah ter-mount agar
+  // tombol Ubah pada acara di bawah tidak membuka form di luar layar.
+  useEffect(() => {
+    if (editing === null || !pendingScrollRef.current) return;
+    pendingScrollRef.current = false;
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [editing]);
 
   const [upsertState, upsertAction, upsertPending] = useActionState(
     upsertEvent,
@@ -100,6 +110,7 @@ export function EventsManager({
             setNotice(null);
             setDraft(null);
             setRestoreVersion(0);
+            pendingScrollRef.current = true;
             setEditing("new");
           }}
           className="bp-button"
@@ -118,10 +129,11 @@ export function EventsManager({
 
       {canEdit && editing !== null ? (
         <form
+          ref={formRef}
           key={formKey}
           action={upsertAction}
           onSubmit={(event) => setDraft(new FormData(event.currentTarget))}
-          className="bp-panel p-6"
+          className="bp-panel scroll-mt-6 p-6"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
           <input type="hidden" name="event_id" value={current?.id ?? ""} />
@@ -188,15 +200,6 @@ export function EventsManager({
               error={upsertState.fieldErrors?.venue_name}
             />
 
-            <TextField
-              id="sort_order"
-              label="Urutan tampil"
-              type="number"
-              step="1"
-              defaultValue={draftValue("sort_order", String(current?.sort_order ?? 0))}
-              error={upsertState.fieldErrors?.sort_order}
-            />
-
             <div className="sm:col-span-2">
               <TextAreaField
                 id="address"
@@ -218,34 +221,58 @@ export function EventsManager({
               />
             </div>
 
-            <TextField
-              id="maps_lat"
-              label="Lintang (opsional)"
-              type="number"
-              step="0.000001"
-              defaultValue={draftValue(
-                "maps_lat",
-                current?.maps_lat !== null && current?.maps_lat !== undefined
-                  ? String(current.maps_lat)
-                  : "",
-              )}
-              error={upsertState.fieldErrors?.maps_lat}
-            />
-
-            <TextField
-              id="maps_lng"
-              label="Bujur (opsional)"
-              type="number"
-              step="0.000001"
-              defaultValue={draftValue(
-                "maps_lng",
-                current?.maps_lng !== null && current?.maps_lng !== undefined
-                  ? String(current.maps_lng)
-                  : "",
-              )}
-              error={upsertState.fieldErrors?.maps_lng}
-            />
           </div>
+
+          <details
+            className="mt-4 rounded-xl border border-[var(--bp-line)] p-3"
+            open={Boolean(
+              upsertState.fieldErrors?.maps_lat ||
+                upsertState.fieldErrors?.maps_lng ||
+                upsertState.fieldErrors?.sort_order,
+            )}
+          >
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-[var(--bp-ink)]">
+              Pengaturan lanjutan (koordinat peta &amp; urutan)
+            </summary>
+            <div className="mt-2 grid gap-4 sm:grid-cols-2">
+              <TextField
+                id="sort_order"
+                label="Urutan tampil"
+                type="number"
+                step="1"
+                defaultValue={draftValue("sort_order", String(current?.sort_order ?? 0))}
+                error={upsertState.fieldErrors?.sort_order}
+              />
+
+              <TextField
+                id="maps_lat"
+                label="Lintang (opsional)"
+                type="number"
+                step="0.000001"
+                defaultValue={draftValue(
+                  "maps_lat",
+                  current?.maps_lat !== null && current?.maps_lat !== undefined
+                    ? String(current.maps_lat)
+                    : "",
+                )}
+                error={upsertState.fieldErrors?.maps_lat}
+              />
+
+              <TextField
+                id="maps_lng"
+                label="Bujur (opsional)"
+                type="number"
+                step="0.000001"
+                defaultValue={draftValue(
+                  "maps_lng",
+                  current?.maps_lng !== null && current?.maps_lng !== undefined
+                    ? String(current.maps_lng)
+                    : "",
+                )}
+                error={upsertState.fieldErrors?.maps_lng}
+              />
+            </div>
+          </details>
 
           <label className="mt-4 flex min-h-11 items-center gap-2 text-sm text-[var(--bp-ink)]">
             <input
@@ -320,6 +347,7 @@ export function EventsManager({
                         setNotice(null);
                         setDraft(null);
                         setRestoreVersion(0);
+                        pendingScrollRef.current = true;
                         setEditing(event);
                       }}
                       className="bp-button bp-button--ghost"
@@ -333,7 +361,7 @@ export function EventsManager({
                         title="Hapus acara?"
                         message="RSVP dan jadwal tamu untuk acara ini ikut terhapus. Tindakan ini tidak bisa dibatalkan."
                         disabled={deletePending}
-                        className="bp-button bp-button--ghost border-red-300 text-red-700"
+                        className="bp-button bp-button--danger"
                       >
                         Hapus
                       </ConfirmSubmit>

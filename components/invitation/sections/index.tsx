@@ -32,12 +32,23 @@ interface InvitationSectionsProps {
   data: SessionData;
   initialNow: number;
   preview: boolean;
+  initialOpen?: boolean;
+  initialSection?: string;
   slots: SectionSlot[];
   quickNav: QuickJumpItem[];
   desktopNav: QuickJumpItem[];
 }
 
-export function InvitationSections({ data, initialNow, preview, slots, quickNav, desktopNav }: InvitationSectionsProps) {
+export function InvitationSections({
+  data,
+  initialNow,
+  preview,
+  initialOpen = false,
+  initialSection,
+  slots,
+  quickNav,
+  desktopNav,
+}: InvitationSectionsProps) {
   const [now, setNow] = useState(initialNow);
   const [saved, setSaved] = useState<RsvpAnswer[] | null>(null);
   const [splitRequested, setSplitRequested] = useState(false);
@@ -123,6 +134,8 @@ export function InvitationSections({ data, initialNow, preview, slots, quickNav,
       isDemo={!preview && slug === "demo-undangan"}
       initialThemeKey={settings.themeKey}
       contained={preview}
+      initialOpen={initialOpen}
+      initialSection={initialSection}
       track={track}
     >
       <HeroDeparture

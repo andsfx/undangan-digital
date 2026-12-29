@@ -63,19 +63,19 @@ export function ConfirmSubmit({
         aria-describedby={descriptionId}
         onClose={() => setOpen(false)}
         onCancel={() => setOpen(false)}
-        className="m-auto w-[min(92vw,28rem)] rounded-2xl border border-neutral-200 bg-white p-5 text-neutral-900 shadow-xl backdrop:bg-black/40"
+        className="bp-panel m-auto w-[min(92vw,28rem)] p-5 text-[var(--bp-ink)] shadow-[var(--bp-shadow)] backdrop:bg-[rgba(11,43,43,0.55)]"
       >
-        <h2 id={titleId} className="text-lg font-semibold tracking-tight">
+        <h2 id={titleId} className="text-lg font-semibold tracking-tight text-[var(--bp-ink)]">
           {title}
         </h2>
-        <p id={descriptionId} className="mt-2 text-sm text-neutral-600">
+        <p id={descriptionId} className="mt-2 text-sm text-[var(--bp-muted)]">
           {message}
         </p>
         <div className="mt-4 flex justify-end gap-3">
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
+            className="bp-button bp-button--ghost"
           >
             Batal
           </button>
@@ -84,8 +84,8 @@ export function ConfirmSubmit({
             onClick={confirm}
             className={
               tone === "default"
-                ? "rounded-lg bg-[var(--bp-teal)] px-3 py-1.5 text-sm font-semibold text-[var(--bp-paper)] hover:bg-[var(--bp-ink)]"
-                : "rounded-lg bg-red-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-600"
+                ? "bp-button"
+                : "inline-flex min-h-11 items-center justify-center rounded-full border border-red-700 bg-red-700 px-4 text-sm font-semibold text-white transition hover:bg-red-800"
             }
           >
             {confirmLabel}

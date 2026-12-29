@@ -6,8 +6,17 @@ import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { useAdminActionFeedback } from "./admin-action-feedback";
 
-const BUTTON_CLASS =
-  "bp-button bp-button--ghost min-h-11 disabled:cursor-wait disabled:opacity-60";
+type AdminButtonVariant = "primary" | "default" | "danger";
+
+const VARIANT_CLASS: Record<AdminButtonVariant, string> = {
+  primary: "bp-button bp-button--sm",
+  default: "bp-button bp-button--ghost bp-button--sm",
+  danger: "bp-button bp-button--danger bp-button--sm",
+};
+
+function buttonClass(variant: AdminButtonVariant): string {
+  return `${VARIANT_CLASS[variant]} disabled:cursor-wait disabled:opacity-60`;
+}
 
 interface AdminConfirm {
   title: string;
@@ -22,6 +31,7 @@ export function AdminInvitationButton({
   label,
   pendingLabel,
   confirm,
+  variant = "default",
 }: {
   invitationId: string;
   action:
@@ -36,6 +46,7 @@ export function AdminInvitationButton({
   label: string;
   pendingLabel: string;
   confirm?: AdminConfirm;
+  variant?: AdminButtonVariant;
 }) {
   const [state, formAction, pending] = useActionState(adminSetInvitationStatus, INITIAL_ACTION_STATE);
   const report = useAdminActionFeedback();
@@ -43,6 +54,8 @@ export function AdminInvitationButton({
   useEffect(() => {
     if (state.message) report?.(state);
   }, [state, report]);
+
+  const className = buttonClass(variant);
 
   return (
     <form action={formAction} className="inline-flex" aria-busy={pending}>
@@ -55,12 +68,12 @@ export function AdminInvitationButton({
           confirmLabel={confirm.confirmLabel}
           tone={confirm.tone}
           disabled={pending}
-          className={BUTTON_CLASS}
+          className={className}
         >
           {pending ? pendingLabel : label}
         </ConfirmSubmit>
       ) : (
-        <button type="submit" disabled={pending} className={BUTTON_CLASS}>
+        <button type="submit" disabled={pending} className={className}>
           {pending ? pendingLabel : label}
         </button>
       )}
@@ -75,6 +88,7 @@ export function AdminSuperadminButton({
   pendingLabel,
   ariaLabel,
   confirm,
+  variant = "default",
 }: {
   userId: string;
   make: boolean;
@@ -82,6 +96,7 @@ export function AdminSuperadminButton({
   pendingLabel: string;
   ariaLabel: string;
   confirm?: AdminConfirm;
+  variant?: AdminButtonVariant;
 }) {
   const [state, formAction, pending] = useActionState(adminSetSuperadmin, INITIAL_ACTION_STATE);
   const report = useAdminActionFeedback();
@@ -89,6 +104,8 @@ export function AdminSuperadminButton({
   useEffect(() => {
     if (state.message) report?.(state);
   }, [state, report]);
+
+  const className = buttonClass(variant);
 
   return (
     <form action={formAction} className="inline-flex" aria-busy={pending}>
@@ -102,12 +119,12 @@ export function AdminSuperadminButton({
           tone={confirm.tone}
           disabled={pending}
           ariaLabel={ariaLabel}
-          className={BUTTON_CLASS}
+          className={className}
         >
           {pending ? pendingLabel : label}
         </ConfirmSubmit>
       ) : (
-        <button type="submit" disabled={pending} className={BUTTON_CLASS} aria-label={ariaLabel}>
+        <button type="submit" disabled={pending} className={className} aria-label={ariaLabel}>
           {pending ? pendingLabel : label}
         </button>
       )}

@@ -174,7 +174,7 @@ export function SendQueue({
       : "";
 
   return (
-    <section aria-label="Mode Sebar Cepat" className="bp-panel space-y-4 p-5">
+    <section aria-label="Mode Sebar Cepat" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">

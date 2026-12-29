@@ -1,13 +1,19 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState, type SubmitEvent } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { deleteMedia, moveMedia, updateMedia, uploadMedia } from "@/lib/dashboard/actions/media";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
 import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import { compressImageFile, PHOTO_UPLOAD_OPTIONS } from "@/lib/client/image-compress";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
+import { FileDropzone } from "@/components/dashboard/file-dropzone";
 import { FieldError, FormAlert, INPUT_CLASS, TextField } from "@/components/dashboard/form-ui";
+import {
+  MEDIA_KIND_FILTERS as KIND_FILTERS,
+  parseMediaKindFilter,
+  type MediaKindFilter as KindFilter,
+} from "@/lib/dashboard/ui-utils";
 
 export interface MediaRecord {
   id: string;
@@ -33,15 +39,7 @@ const KIND_LABELS: Record<string, string> = {
 // Hanya jenis yang dirender section publik: galeri, mempelai, dan cerita.
 // Sampul dikelola lewat panel Foto sampul, bukan baris `media`.
 const KIND_OPTIONS = ["gallery", "couple", "story"];
-const KIND_FILTERS = [
-  { value: "all", label: "Semua" },
-  { value: "gallery", label: "Galeri" },
-  { value: "couple", label: "Mempelai" },
-  { value: "story", label: "Cerita" },
-] as const;
 const MAX_UPLOAD_BATCH = 10;
-
-type KindFilter = (typeof KIND_FILTERS)[number]["value"];
 
 type UploadStatus = "antri" | "kompres" | "unggah" | "selesai" | "gagal";
 
@@ -55,18 +53,37 @@ export function MediaManager({
   invitationId,
   items,
   canEdit,
+  initialKindFilter,
 }: {
   invitationId: string;
   items: MediaListItem[];
   canEdit: boolean;
+  initialKindFilter?: string | string[];
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<MediaRecord | "new" | null>(null);
   const [notice, setNotice] = useState<ActionState | null>(null);
-  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
+  const [kindFilter, setKindFilter] = useState<KindFilter>(() =>
+    parseMediaKindFilter(initialKindFilter),
+  );
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgressRow[]>([]);
+  const [uploadResetKey, setUploadResetKey] = useState(0);
+  const editFormRef = useRef<HTMLFormElement>(null);
+  const uploadFormRef = useRef<HTMLFormElement>(null);
+  const pendingScrollRef = useRef(false);
+
+  // Form Ubah dirender di atas daftar; gulir ke form setelah ter-mount agar
+  // tombol Ubah di kartu bawah tidak meninggalkan form di luar layar.
+  useEffect(() => {
+    if (!editing || !pendingScrollRef.current) return;
+    pendingScrollRef.current = false;
+    (editing === "new" ? uploadFormRef : editFormRef).current?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+    });
+  }, [editing]);
 
   const [updateState, updateAction, updating] = useActionState(
     updateMedia,
@@ -215,6 +232,7 @@ export function MediaManager({
       setNotice({ ok: true, message: `${success} foto ditambahkan ke galeri.` });
       setEditing(null);
       setUploadProgress([]);
+      setUploadResetKey((key) => key + 1);
       router.refresh();
       notifyPreviewRefresh();
       return;
@@ -254,6 +272,7 @@ export function MediaManager({
             setNotice(null);
             setUploadErrors({});
             setUploadProgress([]);
+            pendingScrollRef.current = true;
             setEditing("new");
           }}
           className="bp-button"
@@ -271,7 +290,7 @@ export function MediaManager({
       {notice ? <FormAlert state={notice} /> : null}
 
       {canEdit && editing === "new" ? (
-        <form onSubmit={handleUpload} className="bp-panel p-6">
+        <form ref={uploadFormRef} onSubmit={handleUpload} className="bp-panel scroll-mt-6 p-6">
           <input type="hidden" name="invitationId" value={invitationId} />
 
           <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
@@ -280,24 +299,19 @@ export function MediaManager({
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label htmlFor="media_file" className="bp-label block">
-                Berkas foto (bisa pilih beberapa)
-              </label>
-              <input
+              <FileDropzone
                 id="media_file"
                 name="file"
-                type="file"
                 accept="image/jpeg,image/png,image/webp"
                 multiple
                 required
                 disabled={uploadBusy}
-                className="bp-field mt-1"
+                label="Berkas foto (bisa pilih beberapa)"
+                emptyLabel="Klik untuk memilih atau tarik foto ke sini."
+                hint={`JPG, PNG, atau WebP. Pilih hingga ${MAX_UPLOAD_BATCH} foto sekaligus; tiap foto dikompres di perangkat lalu diunggah satu per satu.`}
+                error={uploadErrors.file}
+                resetKey={uploadResetKey}
               />
-              <p className="mt-1 text-xs text-[var(--bp-muted)]">
-                JPG, PNG, atau WebP. Pilih hingga {MAX_UPLOAD_BATCH} foto sekaligus; tiap foto
-                dikompres di perangkat lalu diunggah satu per satu.
-              </p>
-              <FieldError id="file" message={uploadErrors.file} />
             </div>
 
             <div>
@@ -307,7 +321,7 @@ export function MediaManager({
               <select
                 id="upload_kind"
                 name="kind"
-                defaultValue="gallery"
+                defaultValue={kindFilter === "all" ? "gallery" : kindFilter}
                 disabled={uploadBusy}
                 className={`${INPUT_CLASS} mt-1`}
               >
@@ -393,7 +407,12 @@ export function MediaManager({
       ) : null}
 
       {canEdit && current ? (
-        <form key={current.id} action={updateAction} className="bp-panel p-6">
+        <form
+          ref={editFormRef}
+          key={current.id}
+          action={updateAction}
+          className="bp-panel scroll-mt-6 p-6"
+        >
           <input type="hidden" name="invitationId" value={invitationId} />
           <input type="hidden" name="media_id" value={current.id} />
 
@@ -545,6 +564,7 @@ export function MediaManager({
                         type="button"
                         onClick={() => {
                           setNotice(null);
+                          pendingScrollRef.current = true;
                           setEditing(item);
                         }}
                         className="bp-button bp-button--ghost min-h-11 px-3"
@@ -558,7 +578,7 @@ export function MediaManager({
                           title="Hapus foto?"
                           message="Foto dihapus dari galeri undangan. Tindakan ini tidak bisa dibatalkan."
                           disabled={deleting}
-                          className="bp-button bp-button--ghost min-h-11 border-red-300 px-3 text-red-700"
+                          className="bp-button bp-button--danger"
                         >
                           {deleting ? "Menghapus…" : "Hapus"}
                         </ConfirmSubmit>

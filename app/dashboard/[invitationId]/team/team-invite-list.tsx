@@ -144,7 +144,7 @@ export function TeamInviteList({
                       message={`Tautan untuk ${invite.email} langsung berhenti berlaku. Orang itu tidak bisa menerima akses lewat tautan ini lagi.`}
                       confirmLabel="Cabut undangan"
                       disabled={pending}
-                      className="bp-button bp-button--ghost min-h-11"
+                      className="bp-button bp-button--danger"
                     >
                       Cabut
                     </ConfirmSubmit>

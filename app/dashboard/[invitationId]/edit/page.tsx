@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMembership } from "@/lib/dashboard/guard";
 import { createServerClient } from "@/lib/supabase/server";
@@ -45,14 +46,16 @@ export default async function EditInvitationPage({
 
       <EditInvitationForm invitation={invitation} canEdit={role !== "viewer"} />
 
-      <CoverForm
-        invitationId={invitationId}
-        coverPath={invitation.cover_photo_path}
-        canEdit={role !== "viewer"}
-      />
+      <div id="foto-sampul" className="scroll-mt-6">
+        <CoverForm
+          invitationId={invitationId}
+          coverPath={invitation.cover_photo_path}
+          canEdit={role !== "viewer"}
+        />
+      </div>
 
       {role === "owner" ? (
-        <section className="bp-panel p-6">
+        <section id="publikasi" className="bp-panel scroll-mt-6 p-6">
           <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
             Publikasi
           </h2>
@@ -66,6 +69,24 @@ export default async function EditInvitationPage({
           />
         </section>
       ) : null}
+
+      <nav
+        aria-label="Langkah berikutnya"
+        className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[var(--bp-line)] pt-4 text-sm"
+      >
+        <Link
+          href={`/dashboard/${invitationId}/events`}
+          className="inline-flex min-h-11 items-center font-medium text-[var(--bp-teal)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
+        >
+          Lanjut atur Acara →
+        </Link>
+        <Link
+          href={`/dashboard/${invitationId}/theme`}
+          className="inline-flex min-h-11 items-center font-medium text-[var(--bp-teal)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
+        >
+          Atur Tema &amp; Tampilan →
+        </Link>
+      </nav>
     </div>
   );
 }

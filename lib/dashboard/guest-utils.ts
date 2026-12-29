@@ -46,15 +46,6 @@ export const DELIVERY_LABELS: Record<string, string> = {
   dibuka: "Dibuka",
 };
 
-export const GUEST_FILTERS = [
-  { value: "semua", label: "Semua" },
-  { value: "belum_dikirim", label: "Belum dikirim" },
-  { value: "terkirim", label: "Terkirim" },
-  { value: "dibuka", label: "Dibuka" },
-  { value: "belum_rsvp", label: "Belum RSVP" },
-  { value: "opened_no_rsvp", label: "Sudah buka, belum RSVP" },
-];
-
 export type GuestFilterValue =
   | "semua"
   | "belum_dikirim"
@@ -62,6 +53,15 @@ export type GuestFilterValue =
   | "dibuka"
   | "belum_rsvp"
   | "opened_no_rsvp";
+
+export const GUEST_FILTERS: { value: GuestFilterValue; label: string }[] = [
+  { value: "semua", label: "Semua" },
+  { value: "belum_dikirim", label: "Belum dikirim" },
+  { value: "terkirim", label: "Terkirim" },
+  { value: "dibuka", label: "Dibuka" },
+  { value: "belum_rsvp", label: "Belum RSVP" },
+  { value: "opened_no_rsvp", label: "Sudah buka, belum RSVP" },
+];
 
 export function isGuestFilter(value: string | undefined): value is GuestFilterValue {
   return GUEST_FILTERS.some((filter) => filter.value === value);

@@ -32,9 +32,13 @@ const QUICK_PRIORITY = ["events", "location", "rsvp", "gallery", "gift", "live_s
 export function InvitationView({
   data,
   disableTracking: preview = false,
+  initialOpen = false,
+  initialSection,
 }: {
   data: InvitationPageData;
   disableTracking?: boolean;
+  initialOpen?: boolean;
+  initialSection?: string;
 }) {
   const { guest, settings, events, media } = data;
   const now = new Date();
@@ -96,6 +100,8 @@ export function InvitationView({
         key={`${data.id}:${guest?.id ?? "umum"}`}
         initialNow={now.getTime()}
         preview={preview}
+        initialOpen={initialOpen}
+        initialSection={initialSection}
         slots={slots}
         desktopNav={desktopNav}
         quickNav={quickNav}

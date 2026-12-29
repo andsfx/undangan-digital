@@ -4,6 +4,7 @@ import { requireMembership } from "@/lib/dashboard/guard";
 import { invitationStatusLabel, memberRoleLabel } from "@/lib/dashboard/labels";
 import { activeRsvpRows } from "@/lib/dashboard/rsvp-utils";
 import { lastWibDays, viewDayLabel } from "@/lib/dashboard/views";
+import { buildReadinessChecklist } from "@/lib/dashboard/workspace-utils";
 import { getIpHashSalt } from "@/lib/http/ip";
 import { formatShortDate } from "@/lib/invitation/format";
 import { createServerClient } from "@/lib/supabase/server";
@@ -14,6 +15,11 @@ interface InvitationRow {
   status: string;
   groom_nickname: string;
   bride_nickname: string;
+  groom_full_name: string | null;
+  bride_full_name: string | null;
+  groom_parents: string | null;
+  bride_parents: string | null;
+  cover_photo_path: string | null;
   published_at: string | null;
   activated_at: string | null;
   deleted_at: string | null;
@@ -62,7 +68,7 @@ export default async function InvitationOverviewPage({
   const { data, error } = await supabase
     .from("invitations")
     .select(
-      "id, slug, status, groom_nickname, bride_nickname, published_at, activated_at, deleted_at",
+      "id, slug, status, groom_nickname, bride_nickname, groom_full_name, bride_full_name, groom_parents, bride_parents, cover_photo_path, published_at, activated_at, deleted_at",
     )
     .eq("id", invitationId)
     .maybeSingle();
@@ -75,7 +81,15 @@ export default async function InvitationOverviewPage({
 
   const viewDays = lastWibDays();
 
-  const [eventsResult, guestsResult, wishesResult, viewStatsResult] = await Promise.all([
+  const [
+    eventsResult,
+    guestsResult,
+    wishesResult,
+    viewStatsResult,
+    mediaResult,
+    giftsResult,
+    settingsResult,
+  ] = await Promise.all([
     supabase
       .from("events")
       .select("id, title, kind, starts_at, is_active")
@@ -92,12 +106,45 @@ export default async function InvitationOverviewPage({
       .eq("invitation_id", invitationId)
       .eq("status", "pending"),
     supabase.rpc("get_invitation_view_stats", { p_invitation: invitationId }),
+    supabase
+      .from("media")
+      .select("id", { count: "exact", head: true })
+      .eq("invitation_id", invitationId),
+    supabase
+      .from("gifts")
+      .select("id", { count: "exact", head: true })
+      .eq("invitation_id", invitationId),
+    supabase
+      .from("invitation_settings")
+      .select("theme_key")
+      .eq("invitation_id", invitationId)
+      .maybeSingle(),
   ]);
 
   const events = (eventsResult.data ?? []) as EventRow[];
   const activeEvents = events.filter((event) => event.is_active);
   const guestCount = guestsResult.count ?? 0;
   const pendingWishes = wishesResult.count ?? 0;
+  const mediaCount = mediaResult.count ?? 0;
+  const giftsCount = giftsResult.count ?? 0;
+  const themeKey =
+    (settingsResult.data as { theme_key: string } | null)?.theme_key ?? null;
+  const readiness = buildReadinessChecklist({
+    groomNickname: invitation.groom_nickname,
+    brideNickname: invitation.bride_nickname,
+    groomFullName: invitation.groom_full_name,
+    brideFullName: invitation.bride_full_name,
+    groomParents: invitation.groom_parents,
+    brideParents: invitation.bride_parents,
+    coverPhotoPath: invitation.cover_photo_path,
+    activeEventsCount: activeEvents.length,
+    mediaCount,
+    giftsCount,
+    themeConfigured: Boolean(themeKey) && themeKey !== "editorial-ivory",
+    status: invitation.status,
+    activatedAt: invitation.activated_at,
+    guestCount,
+  });
   const viewStatsRows = (viewStatsResult.data ?? []) as ViewStatsRow[];
   const viewStats = viewStatsRows[0];
   const viewsError = Boolean(viewStatsResult.error) || !viewStats;
@@ -317,6 +364,69 @@ export default async function InvitationOverviewPage({
             </p>
           </>
         )}
+      </section>
+
+      <section
+        aria-labelledby="readiness-heading"
+        className="border-b border-[var(--bp-line)] p-6 sm:p-8"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2
+            id="readiness-heading"
+            className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]"
+          >
+            Checklist kesiapan undangan
+          </h2>
+          <span className="text-sm font-medium tabular-nums text-[var(--bp-muted)]">
+            {readiness.completedCount}/{readiness.totalCount} selesai
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label="Progres kesiapan undangan"
+          aria-valuemin={0}
+          aria-valuemax={readiness.totalCount}
+          aria-valuenow={readiness.completedCount}
+          className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--bp-stub)]"
+        >
+          <div
+            className="h-full rounded-full bg-[var(--bp-teal)] transition-[width]"
+            style={{ width: `${readiness.percent}%` }}
+          />
+        </div>
+        <ul className="mt-4 divide-y divide-[var(--bp-line)]">
+          {readiness.items.map((item) => (
+            <li key={item.key} className="flex flex-wrap items-start gap-3 py-3">
+              <span
+                aria-hidden="true"
+                className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs ${
+                  item.done
+                    ? "border-[var(--bp-teal)] bg-[var(--bp-teal)] text-[var(--bp-paper)]"
+                    : "border-[var(--bp-line-strong)] text-[var(--bp-muted)]"
+                }`}
+              >
+                {item.done ? "✓" : ""}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-[var(--bp-ink)]">
+                  {item.label}
+                  <span className="sr-only">
+                    {item.done ? " — selesai" : " — belum selesai"}
+                  </span>
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[var(--bp-muted)]">
+                  {item.detail}
+                </p>
+              </div>
+              <Link
+                href={`/dashboard/${invitationId}${item.href}`}
+                className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--bp-teal)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
+              >
+                {item.done ? "Lihat" : "Lengkapi"}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="border-b border-[var(--bp-line)] p-6 sm:p-8">

@@ -22,7 +22,7 @@ export function InvitationActions({ invitationId, name, archived }: {
   }, [archiveState, router]);
   const pending = archiving || copying;
   return (
-    <div className="space-y-3 pb-5">
+    <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <form action={copyAction} aria-label={`Duplikasi undangan ${name}`} aria-busy={copying}>
           <input type="hidden" name="invitationId" value={invitationId} />
