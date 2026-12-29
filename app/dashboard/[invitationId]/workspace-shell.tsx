@@ -117,6 +117,7 @@ export function InvitationWorkspaceShell({
       : invitationStatusLabel(context.status);
   const isActive = context.status === "active";
   const roleLabel = role !== "owner" ? memberRoleLabel(role) : null;
+  const [groom, bride] = context.couple.split(" & ");
 
   const copyLink = useCallback(async () => {
     const url = `${window.location.origin}/${context.slug}`;
@@ -153,60 +154,49 @@ export function InvitationWorkspaceShell({
 
   return (
     <div className="space-y-4">
-      <section
-        aria-label="Konteks undangan"
-        className="bp-panel flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3"
-      >
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <Link
-            href="/dashboard"
-            className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--bp-muted)] underline-offset-4 hover:text-[var(--bp-ink)] hover:underline"
-          >
-            ← Semua undangan
-          </Link>
-          <span aria-hidden="true" className="hidden h-4 w-px bg-[var(--bp-line)] sm:block" />
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <p className="max-w-[14rem] truncate font-[family-name:var(--font-display)] text-lg leading-none tracking-[-0.02em] sm:max-w-none">
-              {context.couple}
+      <section aria-label="Konteks undangan" className="bp-ticket-card">
+        <div className="bp-ticket-head-bar">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+            <Link
+              href="/dashboard"
+              className="inline-flex min-h-11 items-center font-[family-name:var(--font-code)] text-[0.6875rem] uppercase tracking-[0.12em] text-[var(--bp-light)] underline-offset-4 hover:text-[var(--bp-paper)] hover:underline"
+            >
+              ← Semua undangan
+            </Link>
+            <span aria-hidden="true" className="hidden h-4 w-px bg-[var(--bp-line-light)] sm:block" />
+            <p className="min-w-0 max-w-[16rem] truncate font-[family-name:var(--font-display)] text-xl font-semibold leading-none tracking-[-0.02em] text-[var(--bp-paper)] sm:max-w-none">
+              {groom}{" "}
+              {bride ? (
+                <>
+                  <span className="font-normal italic text-[var(--bp-sage)]">&amp;</span>{" "}
+                  {bride}
+                </>
+              ) : null}
             </p>
-            <span className="truncate font-[family-name:var(--font-code)] text-xs text-[var(--bp-muted)]">
+            <span className="truncate font-[family-name:var(--font-code)] text-xs text-[var(--bp-light)]">
               /{context.slug}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              className={`rounded-full border px-2 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.08em] ${
-                isActive
-                  ? "border-[var(--bp-teal)] text-[var(--bp-teal)]"
-                  : "border-[var(--bp-line-strong)] text-[var(--bp-muted)]"
-              }`}
-            >
+            <span className={`bp-badge ${isActive ? "bp-badge--gold-solid" : "bp-badge--light"}`}>
               {statusLabel}
             </span>
             <span
-              className={`rounded-full border px-2 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.08em] ${
-                context.activated
-                  ? "border-emerald-300 text-emerald-800"
-                  : "border-[var(--bp-line-strong)] text-[var(--bp-muted)]"
-              }`}
+              className={`bp-badge ${context.activated ? "bp-badge--gold-solid" : "bp-badge--light"}`}
             >
               {context.activated ? "Paket Lengkap" : "Draf Gratis"}
             </span>
-            {roleLabel ? (
-              <span className="rounded-full border border-[var(--bp-line-strong)] px-2 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.08em] text-[var(--bp-muted)]">
-                {roleLabel}
-              </span>
-            ) : null}
+            {roleLabel ? <span className="bp-badge bp-badge--light">{roleLabel}</span> : null}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-4 py-3 sm:px-5">
           {isActive ? (
             <>
               <button
                 type="button"
                 onClick={copyLink}
-                className="inline-flex min-h-9 items-center rounded-full border border-[var(--bp-line-strong)] px-3 text-xs font-medium text-[var(--bp-ink)] transition hover:border-[var(--bp-ink)] hover:bg-[var(--bp-stub)]"
+                className="bp-button bp-button--ghost bp-button--sm"
               >
                 {copied ? "Tersalin" : "Salin tautan"}
               </button>
@@ -214,7 +204,7 @@ export function InvitationWorkspaceShell({
                 href={`/${context.slug}`}
                 target="_blank"
                 rel="noreferrer"
-                className="bp-button min-h-9 px-3 text-xs"
+                className="bp-button bp-button--sm"
               >
                 Buka undangan
               </Link>
@@ -225,14 +215,14 @@ export function InvitationWorkspaceShell({
                 href={`/dashboard/${invitationId}/preview`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-9 items-center rounded-full border border-[var(--bp-line-strong)] px-3 text-xs font-medium text-[var(--bp-ink)] transition hover:border-[var(--bp-ink)] hover:bg-[var(--bp-stub)]"
+                className="bp-button bp-button--ghost bp-button--sm"
               >
                 Pratinjau penuh
               </Link>
               {role === "owner" ? (
                 <Link
                   href={`/dashboard/${invitationId}/edit#publikasi`}
-                  className="bp-button min-h-9 px-3 text-xs"
+                  className="bp-button bp-button--sm"
                 >
                   Publikasikan
                 </Link>
@@ -245,7 +235,7 @@ export function InvitationWorkspaceShell({
             aria-haspopup="dialog"
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(true)}
-            className="inline-flex min-h-9 items-center rounded-full border border-[var(--bp-line-strong)] px-3 text-xs font-medium text-[var(--bp-ink)] transition hover:border-[var(--bp-ink)] hover:bg-[var(--bp-stub)] xl:hidden"
+            className="bp-button bp-button--ghost bp-button--sm xl:hidden"
           >
             Pratinjau mini
           </button>
@@ -253,7 +243,7 @@ export function InvitationWorkspaceShell({
             type="button"
             aria-pressed={desktopVisible}
             onClick={() => setDesktopPreference(!desktopVisible)}
-            className="hidden min-h-9 items-center rounded-full border border-[var(--bp-line-strong)] px-3 text-xs font-medium text-[var(--bp-ink)] transition hover:border-[var(--bp-ink)] hover:bg-[var(--bp-stub)] xl:inline-flex"
+            className="bp-button bp-button--ghost bp-button--sm hidden xl:inline-flex"
           >
             {desktopVisible ? "Sembunyikan pratinjau mini" : "Tampilkan pratinjau mini"}
           </button>
@@ -292,7 +282,7 @@ export function InvitationWorkspaceShell({
           event.preventDefault();
           closeMobilePreview();
         }}
-        className="m-auto max-h-[92dvh] w-[min(94vw,26rem)] overflow-y-auto rounded-2xl border border-[var(--bp-line)] bg-[var(--bp-paper-bright)] p-0 text-[var(--bp-ink)] shadow-[var(--bp-shadow)] backdrop:bg-[rgba(11,43,43,0.55)]"
+        className="m-auto max-h-[92dvh] w-[min(94vw,26rem)] overflow-y-auto rounded-2xl border border-[var(--bp-line)] bg-[var(--bp-paper-bright)] p-0 text-[var(--bp-ink)] shadow-[var(--bp-shadow)] backdrop:bg-[rgba(15,30,54,0.58)]"
       >
         {mobileOpen ? (
           <div className="p-3">

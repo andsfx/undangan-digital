@@ -161,7 +161,7 @@ export function CoverForm({
               message="Sampul undangan kembali ke latar kertas tanpa foto. Tindakan ini tidak bisa dibatalkan."
               confirmLabel="Hapus sampul"
               disabled={removing}
-              className="bp-button bp-button--ghost border-red-300 text-red-700"
+              className="bp-button bp-button--danger"
             >
               {removing ? "Menghapus…" : "Hapus foto sampul"}
             </ConfirmSubmit>

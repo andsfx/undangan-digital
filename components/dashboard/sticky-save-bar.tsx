@@ -26,11 +26,11 @@ export function StickySaveBar({
     <div
       role="region"
       aria-label="Simpan perubahan"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--bp-line-strong)] bg-[var(--bp-paper-bright)]/95 px-3 py-3 shadow-[0_-10px_30px_rgba(11,43,43,0.12)] backdrop-blur sm:px-5"
+      className="bp-on-dark fixed inset-x-0 bottom-0 z-40 border-t-2 border-[var(--bp-gold)] bg-[var(--bp-deep)] px-3 py-3 shadow-[0_-10px_30px_rgba(10,18,32,0.32)] sm:px-5"
     >
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-sm text-[var(--bp-ink)]" aria-live="polite">
-          <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-amber-500" />
+        <p className="flex items-center gap-2 text-sm text-[var(--bp-paper)]" aria-live="polite">
+          <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-[var(--bp-gold)]" />
           {message}
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -38,11 +38,11 @@ export function StickySaveBar({
             type="button"
             onClick={onDiscard}
             disabled={pending}
-            className="bp-button bp-button--ghost"
+            className="bp-button bp-button--ghost-light"
           >
             {discardLabel}
           </button>
-          <button type="submit" disabled={pending} className="bp-button">
+          <button type="submit" disabled={pending} className="bp-button bp-button--gold">
             {pending ? "Menyimpan…" : submitLabel}
           </button>
         </div>

@@ -140,21 +140,21 @@ export default async function VendorsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
-          Vendor
-        </h1>
-        <span className="rounded-full border border-[var(--bp-line-strong)] px-2 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.08em] text-[var(--bp-muted)]">
-          Pratinjau
-        </span>
-      </div>
-      <p className="mt-1 text-sm text-[var(--bp-muted)]">
-        Pratinjau database vendor internal: {total} baris cocok.
-      </p>
+      <header className="bp-sec-head">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+            Vendor
+          </h1>
+          <span className="bp-badge">Pratinjau</span>
+        </div>
+        <p className="text-sm text-[var(--bp-muted)]">
+          Pratinjau database vendor internal: {total} baris cocok.
+        </p>
+      </header>
 
       <p
         role="note"
-        className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950"
+        className="rounded-[10px] border border-[rgba(184,150,90,0.55)] bg-[var(--bp-gold-soft)] px-3 py-2 text-sm text-[var(--bp-ink)]"
       >
         <strong className="font-medium">Mode pratinjau.</strong> Database vendor masih dalam
         pengembangan. Saat ini Anda hanya dapat melihat katalog; fitur pengelolaan vendor akan
@@ -222,7 +222,7 @@ export default async function VendorsPage({
       </form>
 
       {error ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]">
           Gagal memuat vendor. Coba muat ulang halaman.
         </p>
       ) : null}
@@ -257,9 +257,7 @@ export default async function VendorsPage({
                     <p className="font-medium">
                       {vendor.name}
                       {vendor.isCatalog ? (
-                        <span className="ml-2 rounded-full border border-[var(--bp-line-strong)] px-2 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.08em] text-[var(--bp-muted)]">
-                          Katalog
-                        </span>
+                        <span className="bp-badge ml-2">Katalog</span>
                       ) : null}
                     </p>
                     <p className="text-sm text-[var(--bp-muted)]">
@@ -290,7 +288,7 @@ export default async function VendorsPage({
                     href={sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-teal)] underline underline-offset-4"
+                    className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
                   >
                     Lihat sumber
                   </a>

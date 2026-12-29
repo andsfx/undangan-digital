@@ -140,21 +140,23 @@ export default async function TeamPage({
 
   return (
     <div className="space-y-6">
-      <div className="bp-panel p-6 sm:p-8">
-        <span className="bp-label">Tim · {couple}</span>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl leading-none tracking-[-0.03em]">
-          Akses undangan
-        </h1>
+      <header className="bp-sec-head">
+        <div className="min-w-0">
+          <span className="bp-label">Tim · {couple}</span>
+          <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold leading-none tracking-[-0.03em]">
+            Akses undangan
+          </h1>
         <p className="mt-2 max-w-prose text-sm text-[var(--bp-muted)]">
           Editor bisa mengubah isi undangan. Hanya lihat bisa membaca tamu, RSVP, dan ucapan
           tanpa mengubah apa pun. Hanya pemilik yang bisa mengatur daftar ini.
         </p>
-      </div>
+        </div>
+      </header>
 
       {membersResult.error || invitesResult.error ? (
         <p
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          className="rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]"
         >
           Sebagian data tim gagal dimuat. Coba muat ulang halaman ini.
         </p>

@@ -22,8 +22,8 @@ export default async function OpengraphImage() {
           width: "100%",
           height: "100%",
           padding: "56px 68px",
-          background: "linear-gradient(135deg, #1f5f58 0%, #0b2b2b 62%)",
-          color: "#f8f2e7",
+          background: "linear-gradient(135deg, #172b4a 0%, #0f1e36 62%)",
+          color: "#f6f5f1",
         }}
       >
         <div
@@ -40,7 +40,7 @@ export default async function OpengraphImage() {
               fontSize: "16px",
               letterSpacing: "3px",
               textTransform: "uppercase",
-              color: "#b9d3c6",
+              color: "#d5bc8d",
             }}
           >
             VOWED · VOWED.WEB.ID
@@ -58,7 +58,7 @@ export default async function OpengraphImage() {
             }}
           >
             <span>Satu tiket</span>
-            <span style={{ color: "#b9d3c6" }}>untuk satu tamu.</span>
+            <span style={{ color: "#d5bc8d" }}>untuk satu tamu.</span>
           </div>
 
           <div
@@ -68,7 +68,7 @@ export default async function OpengraphImage() {
               fontFamily: "IBM Plex Mono",
               fontSize: "18px",
               lineHeight: 1.5,
-              color: "rgba(248, 242, 231, 0.82)",
+              color: "rgba(246, 245, 241, 0.82)",
             }}
           >
             RSVP per acara · Ucapan termoderasi · Tautan privat
@@ -81,9 +81,9 @@ export default async function OpengraphImage() {
             flexDirection: "column",
             width: "430px",
             overflow: "hidden",
-            borderRadius: "16px",
-            background: "#f8f2e7",
-            color: "#14231f",
+            borderRadius: "18px",
+            background: "#ffffff",
+            color: "#0f1e36",
             boxShadow: "0 32px 80px rgba(4, 18, 18, 0.55)",
           }}
         >
@@ -92,8 +92,8 @@ export default async function OpengraphImage() {
               display: "flex",
               justifyContent: "space-between",
               padding: "18px 24px",
-              borderBottom: "1px solid #d7ccba",
-              color: "#53615a",
+              borderBottom: "1px solid rgba(15, 30, 54, 0.13)",
+              color: "#58657a",
               fontFamily: "IBM Plex Mono",
               fontSize: "13px",
               letterSpacing: "2px",
@@ -120,7 +120,7 @@ export default async function OpengraphImage() {
               style={{
                 display: "flex",
                 marginTop: "14px",
-                color: "#53615a",
+                color: "#58657a",
                 fontFamily: "IBM Plex Mono",
                 fontSize: "14px",
                 letterSpacing: "1.5px",
@@ -136,9 +136,9 @@ export default async function OpengraphImage() {
               display: "flex",
               justifyContent: "space-between",
               padding: "18px 24px",
-              borderTop: "1px dashed #87948c",
-              background: "#efe6d6",
-              color: "#1f5f58",
+              borderTop: "1px dashed #76808f",
+              background: "#f6f5f1",
+              color: "#7d5e29",
               fontFamily: "IBM Plex Mono",
               fontSize: "13px",
               letterSpacing: "2px",

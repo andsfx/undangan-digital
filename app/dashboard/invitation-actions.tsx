@@ -32,7 +32,7 @@ export function InvitationActions({ invitationId, name, archived }: {
             confirmLabel="Buat salinan draf"
             disabled={pending}
             tone="default"
-            className="bp-button bp-button--ghost min-h-12 disabled:cursor-wait disabled:opacity-60"
+            className="bp-button bp-button--ghost bp-button--sm disabled:cursor-wait disabled:opacity-60"
           >
             {copying ? "Menyalin undangan…" : "Duplikasi"}
           </ConfirmSubmit>
@@ -40,7 +40,7 @@ export function InvitationActions({ invitationId, name, archived }: {
         <form action={archiveAction} aria-label={`${archived ? "Pulihkan" : "Arsipkan"} undangan ${name}`} aria-busy={archiving}>
           <input type="hidden" name="invitationId" value={invitationId} />
           {archived ? (
-            <button type="submit" disabled={pending} className="bp-button bp-button--ghost min-h-12 disabled:cursor-wait disabled:opacity-60">
+            <button type="submit" disabled={pending} className="bp-button bp-button--ghost bp-button--sm disabled:cursor-wait disabled:opacity-60">
               {archiving ? "Memulihkan…" : "Pulihkan ke draf"}
             </button>
           ) : (
@@ -49,7 +49,7 @@ export function InvitationActions({ invitationId, name, archived }: {
               message="Tautan publik langsung berhenti bisa dibuka. Semua data tetap tersimpan. Undangan bisa dipulihkan sebagai draf dari daftar ini."
               confirmLabel="Arsipkan undangan"
               disabled={pending}
-              className="bp-button bp-button--ghost min-h-12 disabled:cursor-wait disabled:opacity-60"
+              className="bp-button bp-button--ghost bp-button--sm disabled:cursor-wait disabled:opacity-60"
             >
               {archiving ? "Mengarsipkan…" : "Arsipkan"}
             </ConfirmSubmit>

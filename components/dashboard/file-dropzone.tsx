@@ -154,11 +154,11 @@ export function FileDropzone({
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         className={[
-          "mt-1 rounded-xl border border-dashed p-3 transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--bp-teal)]",
+          "mt-1 rounded-[12px] border border-dashed p-3 transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--bp-deep)]",
           error
-            ? "border-red-400"
+            ? "border-[var(--bp-danger)] bg-[var(--bp-danger-soft)]"
             : dragging
-              ? "border-[var(--bp-teal)] bg-[color-mix(in_srgb,var(--bp-teal)_6%,transparent)]"
+              ? "border-[var(--bp-gold-text)] bg-[var(--bp-gold-soft)]"
               : "border-[var(--bp-line-strong)] bg-[var(--bp-paper-bright)]",
           disabled ? "opacity-60" : "",
         ]
@@ -204,7 +204,7 @@ export function FileDropzone({
                 <img
                   src={preview.url}
                   alt={`Pratinjau ${preview.name}`}
-                  className="h-16 w-16 rounded-lg border border-[var(--bp-line)] object-cover"
+                  className="h-16 w-16 rounded-[10px] border border-[var(--bp-line)] object-cover"
                 />
               </li>
             ))}

@@ -1,58 +1,68 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-29T07:58:12Z",
-  "title": "Design System: Undangan Digital",
+  "generatedAt": "2026-12-29T00:00:00Z",
+  "title": "Design System: Undangan Digital — Boarding Wedding, First-Class Rimowa",
   "extensions": {
     "colorMeta": {
       "deep-field": {
         "role": "primary",
-        "displayName": "Deep Field",
-        "canonical": "#0b2b2b",
-        "tonalRamp": ["#071f1f", "#0b2b2b", "#103a39", "#174a45", "#1f5f58"]
+        "displayName": "First-Class Deep Navy",
+        "canonical": "#0f1e36",
+        "tonalRamp": ["#0a1424", "#0f1e36", "#172b4a", "#1b3154", "#243f66"]
       },
       "stamp-teal": {
+        "role": "primary",
+        "displayName": "Primary Action Navy",
+        "canonical": "#0f1e36",
+        "tonalRamp": ["#0f1e36", "#1b3154", "#243f66", "#3a5a8a", "#d5bc8d"]
+      },
+      "gold": {
         "role": "secondary",
-        "displayName": "Stamp Teal",
-        "canonical": "#1f5f58",
-        "tonalRamp": ["#174a45", "#1f5f58", "#2b766d", "#5c9a91", "#b9d3c6"]
+        "displayName": "Champagne Gold",
+        "canonical": "#b8965a",
+        "tonalRamp": ["#7d5e29", "#b8965a", "#c8a970", "#d5bc8d", "#efe2c6"]
       },
       "paper": {
         "role": "neutral",
-        "displayName": "Warm Paper",
-        "canonical": "#f8f2e7",
-        "tonalRamp": ["#fffdf8", "#f8f2e7", "#efe6d6", "#d7ccba", "#b7aa95"]
+        "displayName": "Rimowa Warm Ivory",
+        "canonical": "#f6f5f1",
+        "tonalRamp": ["#ffffff", "#f6f5f1", "#efede7", "#e4e1d8", "#76808f"]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ticket Ink",
-        "canonical": "#14231f",
-        "tonalRamp": ["#14231f", "#2a3a34", "#53615a", "#87948c", "#b7aa95"]
+        "canonical": "#0f1e36",
+        "tonalRamp": ["#0f1e36", "#172b4a", "#58657a", "#76808f", "#c9cdd4"]
       },
       "sage": {
         "role": "tertiary",
-        "displayName": "Focus Sage",
-        "canonical": "#b9d3c6",
-        "tonalRamp": ["#8fb9a7", "#b9d3c6", "#d3e4da", "#e7f0ea"]
+        "displayName": "Champagne Sage",
+        "canonical": "#d5bc8d",
+        "tonalRamp": ["#b8965a", "#d5bc8d", "#e5d4b4", "#f2e9d7"]
       },
       "error": {
         "role": "tertiary",
         "displayName": "Error Red",
-        "canonical": "#b3261e",
-        "tonalRamp": ["#b3261e", "#d64b3f", "#f0b4aa", "#f9e3df"]
+        "canonical": "#b42318",
+        "tonalRamp": ["#8a1c12", "#b42318", "#d64b3f", "#fdf4f3"]
       }
     },
     "typographyMeta": {
       "display": {
-        "displayName": "Bodoni Moda",
-        "purpose": "Couple names, landing headline, section titles, and countdown numerals."
+        "displayName": "Cormorant Garamond",
+        "purpose": "Couple names, landing headline, section titles, auth titles, and countdown numerals. Weight 600 for titles."
       },
       "body": {
-        "displayName": "Public Sans",
+        "displayName": "Plus Jakarta Sans",
         "purpose": "Reading copy, forms, owner controls, and action labels."
       },
       "label": {
-        "displayName": "IBM Plex Mono",
+        "displayName": "JetBrains Mono",
         "purpose": "Ticket fields, codes, counts, table headers, and mono navigation."
+      },
+      "script": {
+        "displayName": "Caveat",
+        "purpose": "One handwritten annotation per ticket or band."
       }
     },
     "shadows": [
@@ -60,6 +70,16 @@
         "name": "ticket-lift",
         "value": "0 30px 70px -36px rgba(4, 18, 18, 0.68)",
         "purpose": "The cover ticket, landing ticket, private-invitation card, and social ticket."
+      },
+      {
+        "name": "page-lift",
+        "value": "0 24px 56px -24px rgba(10, 18, 32, 0.52)",
+        "purpose": "Auth panel and landing specimen on the navy field (--bp-shadow)."
+      },
+      {
+        "name": "card-lift",
+        "value": "0 10px 30px rgba(15, 30, 54, 0.055), 0 1px 2px rgba(15, 30, 54, 0.04)",
+        "purpose": "Owner panels, showcase cards, pricing cards, privacy card (--bp-card-shadow)."
       }
     ],
     "motion": [
@@ -89,25 +109,57 @@
         "name": "Primary Button",
         "kind": "button",
         "refersTo": "button-primary",
-        "description": "The one action on a ticket or manifest band.",
+        "description": "The one action on a ticket or manifest band. 10px rectangle to separate it from 999px status pills.",
         "html": "<button class=\"bp-button\">Buka undangan</button>",
-        "css": ".bp-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--bp-teal); border-radius: 999px; background: var(--bp-teal); color: var(--bp-paper); font: 600 13px/1 var(--font-ui); letter-spacing: 0.04em; text-decoration: none; cursor: pointer; } .bp-button:hover { background: var(--bp-ink); border-color: var(--bp-ink); } .bp-button:focus-visible { outline: 2px solid var(--bp-teal); outline-offset: 3px; }"
+        "css": ".bp-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--bp-deep); border-radius: 10px; background: var(--bp-deep); color: #ffffff; font: 600 13px/1 var(--font-ui); letter-spacing: 0.03em; text-decoration: none; cursor: pointer; } .bp-button:hover { background: var(--bp-teal-strong); border-color: var(--bp-teal-strong); } .bp-button:focus-visible { outline: 2px solid var(--bp-deep); outline-offset: 3px; }"
+      },
+      {
+        "name": "Gold Button",
+        "kind": "button",
+        "refersTo": "button-gold",
+        "description": "Highlight action on navy surfaces; champagne fill with deep navy text.",
+        "html": "<button class=\"bp-button bp-button--gold\">Simpan</button>",
+        "css": ".bp-button--gold { border-color: var(--bp-gold); background: var(--bp-gold); color: var(--bp-deep); } .bp-button--gold:hover { border-color: #c8a970; background: #c8a970; }"
+      },
+      {
+        "name": "Boarding Ticket Card",
+        "kind": "card",
+        "refersTo": "ticket",
+        "description": "White 18px card with a navy head strip (2px champagne rule) and an optional perforated seam; used for 404/error, auth panel, and dashboard context.",
+        "html": "<div class=\"bp-ticket-card\"><div class=\"bp-ticket-head-bar\"><span class=\"bp-ticket-wordmark\">Undangan<span>.</span></span><span class=\"bp-label bp-label--light\">Status</span></div><div>…</div></div>",
+        "css": ".bp-ticket-card { position: relative; overflow: hidden; border: 1px solid var(--bp-line); border-radius: 18px; background: var(--bp-paper-bright); box-shadow: var(--bp-card-shadow); } .bp-ticket-head-bar { display: flex; justify-content: space-between; gap: 12px; padding: 12px 18px; background-color: var(--bp-deep); background-image: repeating-linear-gradient(90deg, transparent 0 11px, rgba(255,255,255,0.025) 11px 12px); color: var(--bp-paper); border-bottom: 2px solid var(--bp-gold); } .bp-perf-divider { position: relative; height: 0; border-top: 2px dashed var(--bp-line-strong); }"
       },
       {
         "name": "Invitation Ticket",
         "kind": "custom",
         "refersTo": "ticket",
-        "description": "The cover document: paper field, route names, guest block, data fields, and perforated stub.",
-        "html": "<article class=\"inv-cover__ticket\"><div class=\"inv-ticket-head\"><span>Boarding pass</span><span>Undangan pribadi</span></div><div class=\"inv-cover__route\"><div><span class=\"inv-label\">Mempelai</span><p class=\"inv-cover__names\">Rangga</p></div><div class=\"inv-cover__route-mid\">&amp;</div><div><span class=\"inv-label\">Mempelai</span><p class=\"inv-cover__names\">Ayu</p></div></div><div class=\"inv-cover__guest\"><span class=\"inv-label\">Kepada</span><p class=\"inv-cover__guest-name\">Bapak Budi Santoso</p></div><div class=\"inv-cover__stub\"><button class=\"inv-button\">Buka Undangan</button></div></article>",
-        "css": ".inv-cover__ticket { width: min(100%, 27rem); overflow: hidden; border-radius: 16px; background: var(--bp-paper); box-shadow: 0 30px 70px -36px rgba(4,18,18,0.68); color: var(--bp-ink); } .inv-ticket-head { display: flex; justify-content: space-between; padding: 16px 20px 13px; border-bottom: 1px solid var(--bp-line); color: var(--bp-muted); font-family: var(--font-code); font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase; } .inv-cover__stub { position: relative; padding: 16px 20px 18px; border-top: 1px dashed #87948c; background: var(--bp-stub); text-align: center; } .inv-cover__stub::before, .inv-cover__stub::after { content: ''; position: absolute; top: -0.55rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--bp-deep); } .inv-cover__stub::before { left: -0.55rem; } .inv-cover__stub::after { right: -0.55rem; }"
+        "description": "The cover document: navy head bar, paper field, route names, guest block, data fields, and perforated stub.",
+        "html": "<article class=\"bw-ticket-wrap\"><div class=\"bw-ticket-head-bar\"><span class=\"bw-ticket-airline bw-mono\">Kode undangan</span><span class=\"bw-ticket-flightno bw-mono\">VW-001</span></div><div class=\"bw-ticket-couple-row\"><p class=\"bw-ticket-couple bw-serif\">Rangga <span class=\"bw-ticket-amp\">&amp;</span> Ayu</p><span class=\"bw-suite-pill bw-mono\">Pribadi</span></div><div class=\"bw-ticket-stub-card\"><button class=\"bw-btn\">Buka Undangan</button></div></article>",
+        "css": ".bw-ticket-head-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 22px; background: var(--bw-dark-surface, #0f1e36); color: var(--bw-dark-ink, #f6f5f1); border-bottom: 2px solid var(--bw-accent, #b8965a); } .bw-ticket-top-card { background: var(--bw-card, #ffffff); border: 1px solid var(--bw-border-strong); border-bottom: none; border-radius: 18px 18px 0 0; overflow: hidden; } .bw-ticket-couple { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; } .bw-suite-pill { border-radius: 6px; border: 1px solid color-mix(in srgb, var(--bw-accent) 45%, transparent); background: var(--bw-accent-soft); color: var(--bw-accent-text); font: 700 9px/1.4 var(--font-code); letter-spacing: 0.14em; text-transform: uppercase; }"
+      },
+      {
+        "name": "Landing Specimen Ticket",
+        "kind": "custom",
+        "refersTo": "ticket",
+        "description": "Hero specimen with theme switcher over First Class, Deep Teal, Stub Sand, and Midnight; defaults to First Class.",
+        "html": "<article class=\"lp-ticket\"><div class=\"lp-ticket-head\"><span>Boarding pass</span><span>Undangan pribadi</span></div><div class=\"lp-route\"><p>Rangga</p><div class=\"lp-route-mid\"><span>&amp;</span></div><p>Ayu</p></div><div class=\"lp-stub\"><a class=\"bp-button\">Buka undangan</a></div></article>",
+        "css": ".lp-ticket { --lt-bg: #f6f5f1; --lt-surface: #ffffff; --lt-text: #0f1e36; --lt-muted: #58657a; --lt-accent: #7d5e29; --lt-fill: #0f1e36; --lt-on-fill: #ffffff; --lt-border: #76808f; --lt-head-bg: #0f1e36; --lt-head-fg: #ffffff; --lt-head-accent: #b8965a; border-radius: 18px; background: var(--lt-surface); box-shadow: var(--bp-shadow); } .lp-ticket-head { display: flex; justify-content: space-between; padding: 0.85rem 1.25rem; background: var(--lt-head-bg); border-bottom: 2px solid var(--lt-head-accent); color: var(--lt-head-fg); font: 700 0.6875rem/1.5 var(--font-code); letter-spacing: 0.16em; text-transform: uppercase; }"
       },
       {
         "name": "Ticket Field",
         "kind": "input",
         "refersTo": "field",
-        "description": "Owner form input and guest RSVP field; 44px, 8px corner, paper-bright ground.",
+        "description": "Owner form input and guest RSVP field; 44px, 10px corner, paper-bright ground.",
         "html": "<label class=\"inv-field\"><span class=\"inv-field__label\">Jumlah orang</span><input class=\"inv-input\" type=\"number\" value=\"2\" /></label>",
-        "css": ".inv-input { width: 100%; min-height: 44px; border: 1px solid color-mix(in srgb, var(--c-text) 28%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--c-surface), var(--c-bg) 36%); color: var(--c-text); font: 400 14px/1.6 var(--font-ui); padding: 10px 12px; } .inv-input:focus-visible { border-color: var(--c-accent); outline: 2px solid var(--c-accent); outline-offset: 1px; }"
+        "css": ".bp-field, .inv-input { width: 100%; min-height: 44px; border: 1px solid var(--bp-line-strong, #76808f); border-radius: 10px; background: #ffffff; color: #0f1e36; font: 400 14px/1.6 var(--font-ui); padding: 10px 12px; } .bp-field:focus-visible, .inv-input:focus-visible { border-color: var(--bp-deep); outline: 2px solid var(--bp-deep); outline-offset: 1px; }"
+      },
+      {
+        "name": "Status Badge",
+        "kind": "badge",
+        "refersTo": "button-primary",
+        "description": "999px pill in mono uppercase; distinct from 10px action buttons.",
+        "html": "<span class=\"bp-badge bp-badge--gold\">Paket Lengkap</span>",
+        "css": ".bp-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 2px 0.6rem; border: 1px solid var(--bp-line-strong); border-radius: 999px; background: var(--bp-stub); color: var(--bp-ink); font: 600 0.625rem/1.5 var(--font-code); letter-spacing: 0.12em; text-transform: uppercase; } .bp-badge--gold { border-color: color-mix(in srgb, var(--bp-gold) 55%, transparent); background: var(--bp-gold-soft); color: var(--bp-gold-text); } .bp-badge--light { border-color: rgba(246,245,241,0.45); background: transparent; color: var(--bp-paper); }"
       },
       {
         "name": "Manifest",
@@ -115,48 +167,57 @@
         "refersTo": "manifest",
         "description": "The owner's single working document: header, summary band, next action, events, and footer.",
         "html": "<section class=\"bp-panel\"><header>Manifest undangan</header><dl><div><dt>Tamu</dt><dd>3</dd></div><div><dt>Sudah RSVP</dt><dd>0</dd></div><div><dt>Ucapan menunggu</dt><dd>1</dd></div></dl><a class=\"bp-button\">Tambahkan tamu</a></section>",
-        "css": ".bp-panel { border: 1px solid var(--bp-line); border-radius: 14px; background: var(--bp-paper-bright); } .bp-panel > header { padding: 32px; border-bottom: 1px solid var(--bp-line); } .bp-panel dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--bp-line); } .bp-panel dl > div { padding: 20px 24px; } .bp-panel dl > div + div { border-left: 1px solid var(--bp-line); }"
+        "css": ".bp-panel { border: 1px solid var(--bp-line); border-radius: 16px; background: var(--bp-paper-bright); box-shadow: var(--bp-card-shadow); } .bp-panel > header { padding: 32px; border-bottom: 1px solid var(--bp-line); } .bp-panel dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--bp-line); } .bp-panel dl > div { padding: 20px 24px; } .bp-panel dl > div + div { border-left: 1px solid var(--bp-line); }"
       }
     ]
   },
   "narrative": {
-    "northStar": "The Personal Boarding Pass",
-    "overview": "A wedding invitation as one personal travel document per guest. Deep teal is the travel hall; warm paper is the ticket; teal is the single action. The couple issues the ticket, the guest recognises their name and the way in, and the owner reads the same data as a manifest. Airline branding, QR check-in, and invented classes are explicitly out of scope.",
+    "northStar": "The Personal Boarding Pass — First-Class Rimowa",
+    "overview": "A wedding invitation as one personal travel document per guest, in one First-Class Rimowa world across Landing, Auth, Dashboard, and Public Invitation. Deep navy #0f1e36 is the travel hall; Rimowa ivory #f6f5f1 with a 12px groove is the paper; champagne gold #b8965a is the single accent line and #7d5e29 the AA text gold on light surfaces. The couple issues the ticket, the guest recognises their name and the way in, and the owner reads the same data as a manifest. Airline branding, QR check-in, and invented classes are explicitly out of scope; Deep Teal survives only as one of the four guest theme presets.",
     "keyCharacteristics": [
-      "Paper ticket on a deep teal field, with a perforated stub and notches.",
-      "Bodoni Moda names, Public Sans reading, IBM Plex Mono data.",
+      "Paper ticket on a deep navy field, with a navy head bar, 2px champagne rule, perforated stub, and notches.",
+      "Cormorant Garamond 600 names and titles, Plus Jakarta Sans reading, JetBrains Mono data, Caveat one annotation per band.",
+      "Action buttons are 10px rectangles; status badges and filter chips are 999px pills.",
       "One action per ticket, stated on the stub.",
       "Owner surfaces as one manifest made of rules and bands, not card grids.",
       "Illustrative demo data is labelled, never presented as proof."
     ],
     "rules": [
       {
-        "name": "The One Stamp Rule",
-        "body": "Teal is for actions, active states, and status marks; it does not tint whole cards.",
+        "name": "The Champagne Line Rule",
+        "body": "Champagne gold is a line and a highlight, never a wash. Use --bp-gold on navy and --bp-gold-text (#7d5e29) for text on light surfaces.",
         "section": "colors"
       },
       {
-        "name": "The One Lift Rule",
-        "body": "Only the ticket carries a shadow; every other surface uses a rule or tonal shift.",
+        "name": "The One Action Rule",
+        "body": "Action buttons are 10px rectangles; status and filter chips are 999px pills.",
+        "section": "components"
+      },
+      {
+        "name": "The Two-Lift Rule",
+        "body": "Only the ticket gets the wide lift; cards inside use the short card lift; bands, inputs, and rows stay flat.",
         "section": "elevation"
       },
       {
         "name": "The Data-Only Mono Rule",
-        "body": "IBM Plex Mono is reserved for dates, codes, counts, labels, and table headers.",
+        "body": "JetBrains Mono is reserved for dates, codes, counts, labels, and table headers.",
         "section": "typography"
       }
     ],
     "dos": [
       "Do keep 44px targets for buttons, inputs, tabs, and chips.",
-      "Do set names and section titles in Bodoni Moda.",
+      "Do set names and section titles in Cormorant Garamond 600.",
+      "Do keep the 12px Rimowa groove on navy and ivory fields.",
       "Do label illustrative data and preserve the demo ticket's provenance.",
-      "Do keep owner surfaces operational and one-next-action."
+      "Do keep owner surfaces operational and one-next-action.",
+      "Do gate every animation with prefers-reduced-motion."
     ],
     "donts": [
       "Don't add airline logos, flight numbers, QR check-in, seat numbers, or fake classes.",
+      "Don't reintroduce the old teal field (#0b2b2b, #1f5f58, #f8f2e7) in Landing, Auth, Dashboard, or 404/error pages.",
       "Don't put a kicker or eyebrow above a display heading.",
       "Don't use gradient text, glass, nested cards, or a hero metric panel.",
-      "Don't use a border and a wide shadow on the same surface.",
+      "Don't pair the wide page shadow with a hairline border on a flat band.",
       "Don't invent testimonials, prices, attendance numbers, or vendor proof."
     ]
   }

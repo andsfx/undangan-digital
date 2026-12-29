@@ -254,9 +254,10 @@ export function MediaManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
+      <header className="bp-sec-head">
+        <div className="min-w-0">
+          <p className="bp-label">Manifest galeri</p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
             Galeri
           </h1>
           <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
@@ -279,7 +280,7 @@ export function MediaManager({
         >
           Tambah foto
         </button>
-      </div>
+      </header>
 
       {!canEdit ? (
         <p role="status" className="text-sm text-[var(--bp-muted)]">
@@ -365,9 +366,9 @@ export function MediaManager({
                   <span
                     className={
                       row.status === "gagal"
-                        ? "text-red-700"
+                        ? "text-[var(--bp-danger-strong)]"
                         : row.status === "selesai"
-                          ? "text-[var(--bp-teal)]"
+                          ? "text-[var(--bp-gold-text)]"
                           : "text-[var(--bp-muted)]"
                     }
                   >
@@ -487,7 +488,7 @@ export function MediaManager({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setKindFilter(option.value)}
-                className={active ? "bp-button" : "bp-button bp-button--ghost"}
+                className="bp-chip"
               >
                 {option.label}
                 <span className="ml-1.5 text-xs opacity-70">{kindCounts[option.value] ?? 0}</span>

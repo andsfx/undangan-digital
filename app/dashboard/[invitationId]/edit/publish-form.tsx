@@ -46,7 +46,7 @@ export function PublishForm({
             message="Tautan undangan berhenti bisa dibuka sampai dipublikasikan lagi. Slug tetap sama, tetapi bisa diubah setelah kembali ke draf."
             confirmLabel="Kembalikan ke draf"
             disabled={unpublishPending}
-            className="bp-button bp-button--ghost border-amber-300 text-amber-900"
+            className="bp-button bp-button--ghost"
           >
             {unpublishPending ? "Memproses…" : "Kembalikan ke draf"}
           </ConfirmSubmit>

@@ -150,7 +150,7 @@ export function EditInvitationForm({
           </p>
           <Link
             href={`/dashboard/${invitation.id}/media?kind=couple`}
-            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-teal)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
           >
             Atur foto mempelai di Galeri →
           </Link>
@@ -283,7 +283,7 @@ export function EditInvitationForm({
               href={`/dashboard/${invitation.id}/preview`}
               target="_blank"
               rel="noreferrer"
-              className="text-xs font-medium text-[var(--bp-teal)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
+              className="text-xs font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
             >
               Buka pratinjau penuh
             </Link>

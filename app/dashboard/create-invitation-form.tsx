@@ -68,7 +68,7 @@ export function CreateInvitationForm({ plain = false }: { plain?: boolean }) {
             aria-invalid={errors.slug ? true : undefined}
             aria-describedby={errors.slug ? "create-slug-error" : "create-slug-hint"}
           />
-          <p id="create-slug-hint" className="mt-1 text-xs text-neutral-500">
+          <p id="create-slug-hint" className="mt-1 text-xs text-[var(--bp-muted)]">
             Kosongkan untuk dibuat otomatis. 3–60 karakter: huruf kecil, angka,
             tanda hubung.
           </p>
@@ -85,15 +85,20 @@ export function CreateInvitationForm({ plain = false }: { plain?: boolean }) {
   if (plain) return form;
 
   return (
-    <section className="border-t border-[var(--bp-line)] pt-6">
-      <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
-        Buat undangan
-      </h2>
-      <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
-        Undangan baru dibuat sebagai draf. Anda bisa mengubah nama, acara, dan
-        tampilannya sebelum publikasi.
-      </p>
-      <div className="mt-5">{form}</div>
+    <section className="bp-ticket-card">
+      <div className="bp-ticket-head-bar">
+        <p className="bp-label bp-label--light">Undangan baru</p>
+      </div>
+      <div className="p-5 sm:p-6">
+        <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.02em]">
+          Buat undangan
+        </h2>
+        <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
+          Undangan baru dibuat sebagai draf. Anda bisa mengubah nama, acara, dan
+          tampilannya sebelum publikasi.
+        </p>
+        <div className="mt-5">{form}</div>
+      </div>
     </section>
   );
 }

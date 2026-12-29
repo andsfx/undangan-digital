@@ -48,12 +48,12 @@ export default async function MediaPage({
   return (
     <div className="space-y-4">
       {error ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]">
           Gagal memuat media. Coba muat ulang halaman.
         </p>
       ) : null}
       {signFailed ? (
-        <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p role="alert" className="rounded-[10px] border border-[rgba(184,150,90,0.55)] bg-[var(--bp-gold-soft)] px-3 py-2 text-sm text-[var(--bp-ink)]">
           Pratinjau tidak bisa dimuat karena tautan media gagal dibuat. Daftar & unggahan tetap
           bisa dipakai.
         </p>

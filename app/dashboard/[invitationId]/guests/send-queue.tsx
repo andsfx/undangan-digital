@@ -191,7 +191,7 @@ export function SendQueue({
       </div>
 
       {templatesUnavailable ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-[var(--bp-danger-strong)]">
           Template WhatsApp belum dimuat. Muat ulang halaman sebelum memakai mode ini.
         </p>
       ) : (
@@ -212,7 +212,7 @@ export function SendQueue({
               className="mt-1 h-3 overflow-hidden rounded-full bg-[var(--bp-stub)]"
             >
               <div
-                className="h-full bg-[var(--bp-teal)] transition-[width]"
+                className="h-full bg-[var(--bp-deep)] transition-[width]"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -254,7 +254,7 @@ export function SendQueue({
               </div>
 
               {error ? (
-                <p role="alert" className="mt-3 text-sm text-red-700">
+                <p role="alert" className="mt-3 text-sm text-[var(--bp-danger-strong)]">
                   {error}
                 </p>
               ) : null}
@@ -265,7 +265,7 @@ export function SendQueue({
                     href={blockedUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center font-medium text-[var(--bp-teal)] underline underline-offset-4"
+                    className="inline-flex min-h-11 items-center font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
                   >
                     Buka WhatsApp untuk tamu ini
                   </a>

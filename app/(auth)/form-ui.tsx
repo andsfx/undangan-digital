@@ -8,8 +8,8 @@ export function FormMessage({ tone, children }: { tone: "error" | "success"; chi
       role={tone === "error" ? "alert" : "status"}
       className={
         tone === "error"
-          ? "rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-          : "rounded-lg border border-[var(--bp-teal)] bg-[var(--bp-paper)] px-3 py-2 text-sm text-[var(--bp-teal)]"
+          ? "rounded-lg border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]"
+          : "rounded-lg border border-[var(--bp-deep)] bg-[var(--bp-paper)] px-3 py-2 text-sm text-[var(--bp-deep)]"
       }
     >
       {children}

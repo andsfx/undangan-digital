@@ -161,9 +161,10 @@ export default async function RsvpDashboardPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
+      <header className="bp-sec-head">
+        <div className="min-w-0">
+          <p className="bp-label">Manifest RSVP</p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
             RSVP
           </h1>
           <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
@@ -184,7 +185,7 @@ export default async function RsvpDashboardPage({
             Export CSV
           </a>
         </div>
-      </div>
+      </header>
 
       <RsvpClient
         invitationId={invitationId}

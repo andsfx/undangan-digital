@@ -54,11 +54,7 @@ export function PreviewToolbar({
         key={target}
         href={href({ mode: target })}
         aria-current={active ? "true" : undefined}
-        className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium transition ${
-          active
-            ? "border-[var(--bp-teal)] bg-[var(--bp-teal)] text-[var(--bp-paper)]"
-            : "border-[var(--bp-line-strong)] bg-transparent text-[var(--bp-ink)] hover:border-[var(--bp-ink)]"
-        }`}
+        className={`bp-seg-btn ${active ? "is-active" : ""}`}
       >
         {label}
       </Link>
@@ -72,11 +68,7 @@ export function PreviewToolbar({
         key={target}
         href={href({ viewport: target })}
         aria-current={active ? "true" : undefined}
-        className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium transition ${
-          active
-            ? "border-[var(--bp-ink)] bg-[var(--bp-ink)] text-[var(--bp-paper)]"
-            : "border-[var(--bp-line-strong)] bg-transparent text-[var(--bp-ink)] hover:border-[var(--bp-ink)]"
-        }`}
+        className={`bp-seg-btn ${active ? "is-active" : ""}`}
       >
         {label}
       </Link>
@@ -84,14 +76,14 @@ export function PreviewToolbar({
   };
 
   return (
-    <div className="bp-panel space-y-4 p-4 sm:p-5">
+    <div className="bp-ticket-card space-y-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p
           role="status"
-          className="flex-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-950"
+          className="flex-1 rounded-[10px] border border-[rgba(184,150,90,0.55)] bg-[var(--bp-gold-soft)] px-3 py-2 text-sm font-medium text-[var(--bp-ink)]"
         >
           Pratinjau undangan
-          <span className="ml-2 font-normal text-amber-900">
+          <span className="ml-2 font-normal text-[var(--bp-gold-text)]">
             Status: {invitationStatusLabel(status)}. Jawaban dan ucapan tidak dikirim.
           </span>
         </p>
@@ -106,15 +98,19 @@ export function PreviewToolbar({
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="bp-label">Tampilan</span>
-          {viewportLink("hp", "HP 390px")}
-          {viewportLink("desktop", "Desktop")}
+          <div className="bp-seg">
+            {viewportLink("hp", "HP 390px")}
+            {viewportLink("desktop", "Desktop")}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="bp-label">Tamu</span>
-          {modeLink("contoh", "Tamu Contoh")}
-          {modeLink("umum", "Umum")}
-          {modeLink("tamu", "Tamu Nyata")}
+          <div className="bp-seg">
+            {modeLink("contoh", "Tamu Contoh")}
+            {modeLink("umum", "Umum")}
+            {modeLink("tamu", "Tamu Nyata")}
+          </div>
         </div>
       </div>
 

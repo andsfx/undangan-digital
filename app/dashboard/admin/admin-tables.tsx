@@ -36,9 +36,9 @@ export interface AdminUserTableRow {
 }
 
 const STATUS_BADGE: Record<string, string> = {
-  draft: "border-[var(--bp-line-strong)] text-[var(--bp-muted)]",
-  active: "border-emerald-300 text-emerald-800",
-  archived: "border-amber-300 text-amber-800",
+  draft: "border-[var(--bp-line-strong)] bg-[var(--bp-stub)] text-[var(--bp-muted)]",
+  active: "border-[var(--bp-deep)] bg-[var(--bp-deep)] text-[var(--bp-paper)]",
+  archived: "border-[var(--bp-gold-text)] bg-[var(--bp-gold-soft)] text-[var(--bp-gold-text)]",
 };
 
 const INVITATION_STATUS_OPTIONS: {
@@ -347,7 +347,7 @@ export function AdminTables({
                           <span
                             className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
                               deleted
-                                ? "border-red-300 text-red-800"
+                                ? "border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] text-[var(--bp-danger-strong)]"
                                 : STATUS_BADGE[row.status] ?? STATUS_BADGE.draft
                             }`}
                           >
@@ -357,7 +357,7 @@ export function AdminTables({
                         <td className="px-3 py-3">
                           {row.activated_at ? (
                             <>
-                              <span className="inline-flex rounded-full border border-[var(--bp-teal)] px-2 py-0.5 text-xs font-medium text-[var(--bp-teal)]">
+                              <span className="inline-flex rounded-full border border-[var(--bp-gold-text)] bg-[var(--bp-gold-soft)] px-2 py-0.5 text-xs font-medium text-[var(--bp-gold-text)]">
                                 Paket Lengkap
                               </span>
                               <p className="mt-1 whitespace-nowrap text-xs text-[var(--bp-muted)]">
@@ -365,7 +365,7 @@ export function AdminTables({
                               </p>
                             </>
                           ) : (
-                            <span className="inline-flex rounded-full border border-[var(--bp-line-strong)] px-2 py-0.5 text-xs font-medium text-[var(--bp-muted)]">
+                            <span className="inline-flex rounded-full border border-[var(--bp-line-strong)] bg-[var(--bp-stub)] px-2 py-0.5 text-xs font-medium text-[var(--bp-muted)]">
                               Draf Gratis
                             </span>
                           )}
@@ -476,8 +476,8 @@ export function AdminTables({
                             <span
                               className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
                                 user.superadmin
-                                  ? "border-[var(--bp-teal)] text-[var(--bp-teal)]"
-                                  : "border-[var(--bp-line-strong)] text-[var(--bp-muted)]"
+                                  ? "border-[var(--bp-deep)] bg-[var(--bp-deep)] text-[var(--bp-paper)]"
+                                  : "border-[var(--bp-line-strong)] bg-[var(--bp-stub)] text-[var(--bp-muted)]"
                               }`}
                             >
                               {user.superadmin ? "Superadmin" : "Pengguna"}

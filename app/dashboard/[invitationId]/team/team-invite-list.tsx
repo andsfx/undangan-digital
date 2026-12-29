@@ -100,7 +100,7 @@ export function TeamInviteList({
                     className={
                       isOpen
                         ? "bp-label shrink-0"
-                        : "bp-label shrink-0 rounded-full border border-[var(--bp-line-strong)] px-2 py-1 text-[var(--bp-ink)]"
+                        : "bp-badge shrink-0"
                     }
                   >
                     {isOpen ? `Berlaku sampai ${formatEventDay(invite.expiresAt)}` : "Kedaluwarsa"}

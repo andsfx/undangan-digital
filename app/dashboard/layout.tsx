@@ -10,17 +10,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="owner-surface min-h-screen">
-      <header className="border-b border-[var(--bp-line)] bg-[var(--bp-paper-bright)]">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:gap-4 sm:px-5 sm:py-3">
+      <header className="bp-on-dark border-b-2 border-[var(--bp-gold)] bg-[var(--bp-deep)] bg-[repeating-linear-gradient(90deg,transparent_0px,transparent_11px,rgba(255,255,255,0.025)_11px,rgba(255,255,255,0.025)_12px)] text-[var(--bp-paper)]">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:gap-4 sm:px-5 sm:py-2.5">
           <TopNav superadmin={superadmin} />
           <div className="flex shrink-0 items-center gap-2 text-sm sm:gap-3">
-            <span className="hidden max-w-[16rem] truncate text-[var(--bp-muted)] sm:inline">
+            <span className="hidden max-w-[16rem] truncate text-[var(--bp-light)] sm:inline">
               {user.email}
             </span>
             <form action={signOut}>
               <button
                 type="submit"
-                className="inline-flex min-h-11 items-center rounded-full border border-[var(--bp-line-strong)] px-3 font-medium text-[var(--bp-ink)] transition hover:border-[var(--bp-ink)] hover:bg-[var(--bp-stub)] sm:px-4"
+                className="bp-button bp-button--ghost-light min-h-11 px-3 sm:px-4"
               >
                 Keluar
               </button>

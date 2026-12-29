@@ -41,15 +41,15 @@ export function TopNav({ superadmin }: { superadmin: boolean }) {
   return (
     <nav
       aria-label="Navigasi dashboard"
-      className="flex min-w-0 flex-1 items-center gap-1 sm:gap-4"
+      className="flex min-w-0 flex-1 items-center gap-1 sm:gap-5"
     >
       <Link
         href="/dashboard"
-        className="inline-flex min-h-11 shrink-0 items-center font-[family-name:var(--font-display)] text-lg leading-none tracking-[-0.02em] sm:text-2xl"
+        className="inline-flex min-h-11 shrink-0 items-center font-[family-name:var(--font-display)] text-xl font-semibold leading-none tracking-[-0.02em] text-[var(--bp-paper)] sm:text-2xl"
       >
-        Undangan<span className="text-[var(--bp-teal)]">.</span>
+        Undangan<span className="text-[var(--bp-gold)]">.</span>
       </Link>
-      <ul className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] sm:gap-2 [&::-webkit-scrollbar]:hidden">
+      <ul className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] sm:gap-3 [&::-webkit-scrollbar]:hidden">
         {links.map((link) => {
           const active = link.isActive(pathname);
           return (
@@ -57,24 +57,22 @@ export function TopNav({ superadmin }: { superadmin: boolean }) {
               <Link
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-1 text-xs font-medium transition sm:px-2 sm:text-sm ${
+                className={`relative inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-1.5 text-xs font-medium transition sm:px-2 sm:text-sm ${
                   active
-                    ? "text-[var(--bp-ink)]"
-                    : "text-[var(--bp-muted)] hover:text-[var(--bp-ink)]"
+                    ? "text-[var(--bp-paper)]"
+                    : "text-[rgba(246,245,241,0.78)] hover:text-[var(--bp-paper)]"
                 }`}
               >
                 {link.label}
                 {link.preview ? (
-                  <span
-                    className="hidden rounded-full border border-[var(--bp-line-strong)] px-1.5 py-0.5 font-[family-name:var(--font-code)] text-[0.5625rem] uppercase leading-none tracking-[0.08em] text-[var(--bp-muted)] sm:inline-block"
-                  >
+                  <span className="hidden rounded-full border border-[rgba(184,150,90,0.55)] bg-[rgba(184,150,90,0.12)] px-1.5 py-0.5 font-[family-name:var(--font-code)] text-[0.5625rem] uppercase leading-none tracking-[0.08em] text-[var(--bp-sage)] sm:inline-block">
                     Pratinjau
                   </span>
                 ) : null}
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-x-1 bottom-1.5 h-0.5 rounded-full transition sm:inset-x-2 ${
-                    active ? "bg-[var(--bp-teal)]" : "bg-transparent"
+                  className={`absolute inset-x-1.5 bottom-1 h-0.5 rounded-full transition sm:inset-x-2 ${
+                    active ? "bg-[var(--bp-gold)]" : "bg-transparent"
                   }`}
                 />
               </Link>

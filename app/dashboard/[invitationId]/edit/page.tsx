@@ -35,14 +35,17 @@ export default async function EditInvitationPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
-          Editor undangan
-        </h1>
-        <p className="mt-1 text-sm text-[var(--bp-muted)]">
-          Data ini tampil di halaman publik undangan Anda.
-        </p>
-      </div>
+      <header className="bp-sec-head">
+        <div className="min-w-0">
+          <p className="bp-label">Editor</p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+            Editor undangan
+          </h1>
+          <p className="mt-1 text-sm text-[var(--bp-muted)]">
+            Data ini tampil di halaman publik undangan Anda.
+          </p>
+        </div>
+      </header>
 
       <EditInvitationForm invitation={invitation} canEdit={role !== "viewer"} />
 
@@ -76,13 +79,13 @@ export default async function EditInvitationPage({
       >
         <Link
           href={`/dashboard/${invitationId}/events`}
-          className="inline-flex min-h-11 items-center font-medium text-[var(--bp-teal)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
+          className="inline-flex min-h-11 items-center font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
         >
           Lanjut atur Acara →
         </Link>
         <Link
           href={`/dashboard/${invitationId}/theme`}
-          className="inline-flex min-h-11 items-center font-medium text-[var(--bp-teal)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
+          className="inline-flex min-h-11 items-center font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
         >
           Atur Tema &amp; Tampilan →
         </Link>

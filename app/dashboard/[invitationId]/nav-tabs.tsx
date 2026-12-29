@@ -84,33 +84,34 @@ export function InvitationTabs({
   }, [pathname, updateOverflow]);
 
   return (
-    <div className="relative -mx-1">
+    <div className="relative">
       <nav
         ref={navRef}
         aria-label="Navigasi undangan"
-        className="overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="overflow-x-auto border-y border-[var(--bp-line)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <div className="flex min-w-max items-stretch border-y border-[var(--bp-line)] text-sm">
+        <div className="flex min-w-max items-stretch gap-0 py-1.5 text-sm">
           {groups.map((group) => (
             <div
               key={group.label}
               role="group"
               aria-label={group.label}
-              className="flex items-center gap-0 border-r border-[var(--bp-line)] px-2 last:border-r-0"
+              className="flex items-center gap-0.5 border-r border-[var(--bp-line)] px-2 last:border-r-0"
             >
-              <span className="hidden px-2 py-1 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.12em] text-[var(--bp-muted)] sm:inline">
+              <span className="hidden px-2 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.12em] text-[var(--bp-muted)] sm:inline">
                 {group.label}
               </span>
               {group.tabs.map((tab) => {
                 const href = `${base}${tab.segment}`;
+                const active = pathname === href;
                 const showWishesBadge = tab.segment === "/wishes" && pendingWishes > 0;
                 const badge = showWishesBadge ? (
                   <span
                     aria-hidden="true"
                     className={
-                      pathname === href
-                        ? "ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--bp-paper)] px-1.5 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] leading-none text-[var(--bp-teal)]"
-                        : "ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--bp-teal)] px-1.5 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] leading-none text-[var(--bp-paper)]"
+                      active
+                        ? "ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--bp-gold)] px-1.5 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] font-semibold leading-none text-[var(--bp-deep)]"
+                        : "ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--bp-deep)] px-1.5 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] font-semibold leading-none text-[var(--bp-paper)]"
                     }
                   >
                     {pendingWishes > 99 ? "99+" : pendingWishes}
@@ -119,13 +120,13 @@ export function InvitationTabs({
                 const tabAriaLabel = showWishesBadge
                   ? `${tab.label}, ${pendingWishes} menunggu moderasi`
                   : undefined;
-                if (pathname === href) {
+                if (active) {
                   return (
                     <span
                       key={tab.label}
                       aria-current="page"
                       aria-label={tabAriaLabel}
-                      className="inline-flex min-h-11 items-center rounded-full bg-[var(--bp-teal)] px-3 font-medium text-[var(--bp-paper)]"
+                      className="inline-flex min-h-11 items-center rounded-[10px] bg-[var(--bp-deep)] px-3 font-medium text-[var(--bp-paper)]"
                     >
                       {tab.label}
                       {badge}
@@ -137,7 +138,7 @@ export function InvitationTabs({
                     key={tab.label}
                     href={href}
                     aria-label={tabAriaLabel}
-                    className="inline-flex min-h-11 items-center rounded-full px-3 text-[var(--bp-muted)] transition hover:bg-[var(--bp-stub)] hover:text-[var(--bp-ink)]"
+                    className="inline-flex min-h-11 items-center rounded-[10px] px-3 text-[var(--bp-muted)] transition hover:bg-[var(--bp-stub)] hover:text-[var(--bp-ink)]"
                   >
                     {tab.label}
                     {badge}
@@ -151,7 +152,7 @@ export function InvitationTabs({
       {overflowRight ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[var(--bp-paper)] to-transparent"
+          className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[var(--bp-paper)] via-[var(--bp-paper)]/80 to-transparent"
         />
       ) : null}
     </div>

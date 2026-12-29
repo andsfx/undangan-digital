@@ -1,14 +1,21 @@
 .lp-page {
   min-height: 100dvh;
-  background:
-    radial-gradient(1100px 620px at 78% -8%, rgba(31, 95, 88, 0.66), transparent 64%),
-    var(--bp-deep);
+  background-color: var(--bp-deep);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 11px,
+      rgba(255, 255, 255, 0.025) 11px,
+      rgba(255, 255, 255, 0.025) 12px
+    ),
+    radial-gradient(1100px 620px at 78% -8%, rgba(184, 150, 90, 0.14), transparent 64%);
   color: var(--bp-paper);
   font-family: var(--font-ui);
 }
 
 .lp-page :focus-visible {
-  outline-color: var(--bp-sage);
+  outline-color: var(--bp-gold);
 }
 
 .lp-page .bp-button {
@@ -58,7 +65,7 @@
   justify-content: space-between;
   gap: 1.5rem;
   padding-block: 1.5rem;
-  border-bottom: 1px solid var(--bp-line-light);
+  border-bottom: 1px solid rgba(184, 150, 90, 0.42);
 }
 
 .lp-brand {
@@ -74,7 +81,7 @@
 }
 
 .lp-brand span {
-  color: var(--bp-sage);
+  color: var(--bp-gold);
 }
 
 .lp-nav {
@@ -106,8 +113,8 @@
 }
 
 .lp-nav .lp-nav-cta {
-  border: 1px solid var(--bp-sage);
-  border-radius: 999px;
+  border: 1px solid var(--bp-gold);
+  border-radius: 10px;
   color: var(--bp-paper);
   padding: 0.65rem 0.95rem;
   transition:
@@ -123,9 +130,9 @@
 
 @media (hover: hover) and (pointer: fine) {
   .lp-nav .lp-nav-cta:hover {
-    border-color: var(--bp-sage);
-    background: var(--bp-paper);
-    color: var(--bp-ink);
+    border-color: var(--bp-gold);
+    background: var(--bp-gold);
+    color: var(--bp-deep);
   }
 }
 
@@ -222,7 +229,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(3.5rem, 7vw, 6rem);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 0.92;
   text-wrap: balance;
@@ -231,7 +238,7 @@
 .lp-title em {
   color: var(--bp-sage);
   font-style: italic;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .lp-lede {
@@ -358,7 +365,7 @@
 }
 
 .lp-theme-pill:focus-visible {
-  outline-color: var(--bp-sage);
+  outline-color: var(--bp-gold);
 }
 
 .lp-theme-pill:active {
@@ -382,19 +389,22 @@
 }
 
 .lp-ticket {
-  --lt-bg: #f3ede2;
-  --lt-surface: #fffcf6;
-  --lt-text: #1d2a2d;
-  --lt-muted: #656b66;
-  --lt-accent: #1f5a60;
-  --lt-fill: #1f5a60;
-  --lt-on-fill: #fffcf6;
-  --lt-border: #868a86;
+  --lt-bg: #f6f5f1;
+  --lt-surface: #ffffff;
+  --lt-text: #0f1e36;
+  --lt-muted: #58657a;
+  --lt-accent: #7d5e29;
+  --lt-fill: #0f1e36;
+  --lt-on-fill: #ffffff;
+  --lt-border: #76808f;
+  --lt-head-bg: #0f1e36;
+  --lt-head-fg: #ffffff;
+  --lt-head-accent: #b8965a;
 
   position: relative;
   width: 100%;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--lt-surface);
   box-shadow: var(--bp-shadow);
   color: var(--lt-text);
@@ -409,14 +419,16 @@
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1rem 1.25rem 0.75rem;
-  border-bottom: 1px solid var(--lt-border);
-  color: var(--lt-muted);
+  padding: 0.85rem 1.25rem;
+  background: var(--lt-head-bg);
+  border-bottom: 2px solid var(--lt-head-accent);
+  color: var(--lt-head-fg);
   font-family: var(--font-code);
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  transition: border-color 200ms ease, color 200ms ease;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 
 .lp-route {
@@ -431,6 +443,7 @@
   margin: 0.3rem 0 0;
   font-family: var(--font-display);
   font-size: clamp(1.8rem, 2.6vw, 2.25rem);
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1;
 }
@@ -562,7 +575,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(2.4rem, 4.6vw, 4rem);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 0.98;
   text-wrap: balance;
@@ -579,13 +592,20 @@
 /* --- Showcase "Show, Don't Tell" di atas kertas terang --- */
 
 .lp-showcase {
-  background: var(--bp-paper);
+  background-color: var(--bp-paper);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 11px,
+    var(--bp-groove) 11px,
+    var(--bp-groove) 12px
+  );
   color: var(--bp-ink);
   padding-block: clamp(3.5rem, 8vh, 6rem);
 }
 
 .lp-page .lp-showcase :focus-visible {
-  outline-color: var(--bp-teal);
+  outline-color: var(--bp-deep);
 }
 
 .lp-showcase h2 {
@@ -594,7 +614,7 @@
   color: var(--bp-ink);
   font-family: var(--font-display);
   font-size: clamp(2.4rem, 4.6vw, 4rem);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 0.98;
   text-wrap: balance;
@@ -621,8 +641,9 @@
   gap: 0.85rem;
   min-width: 0;
   border: 1px solid var(--bp-line);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--bp-paper-bright);
+  box-shadow: var(--bp-card-shadow);
   padding: clamp(1rem, 2.5vw, 1.5rem);
 }
 
@@ -631,7 +652,7 @@
   color: var(--bp-ink);
   font-family: var(--font-display);
   font-size: clamp(1.35rem, 2vw, 1.7rem);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
@@ -802,7 +823,7 @@
   min-height: 34px;
   margin-top: 0.55rem;
   border: 1px solid var(--bp-teal);
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--bp-teal);
   color: var(--bp-paper);
   cursor: default;
@@ -937,7 +958,7 @@
   margin: 0.4rem 0 0;
   font-family: var(--font-display);
   font-size: clamp(1.4rem, 2vw, 1.75rem);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
@@ -987,7 +1008,7 @@
   margin: 0.35rem 0 0;
   font-family: var(--font-display);
   font-size: 1.55rem;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
@@ -1021,18 +1042,21 @@
 }
 
 .lp-price-card--full {
+  border-color: var(--bp-gold);
+  border-top: 3px solid var(--bp-gold);
   background: var(--bp-paper-bright);
+  box-shadow: var(--bp-card-shadow);
 }
 
 .lp-page .lp-price-card :focus-visible {
-  outline-color: var(--bp-teal);
+  outline-color: var(--bp-deep);
 }
 
 .lp-price-card h3 {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(1.6rem, 2.6vw, 2.1rem);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.05;
 }
@@ -1121,7 +1145,7 @@
   padding-block: 1.1rem;
   font-family: var(--font-display);
   font-size: clamp(1.2rem, 1.8vw, 1.5rem);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.25;
   list-style: none;
@@ -1163,9 +1187,16 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 2rem;
   align-items: end;
-  border: 1px solid var(--bp-line-light);
-  border-radius: 16px;
-  background: var(--bp-deep-2);
+  border: 1px solid rgba(184, 150, 90, 0.45);
+  border-radius: 18px;
+  background-color: var(--bp-deep-2);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 11px,
+    rgba(255, 255, 255, 0.025) 11px,
+    rgba(255, 255, 255, 0.025) 12px
+  );
   padding: clamp(1.4rem, 4vw, 2.5rem);
 }
 
@@ -1174,7 +1205,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(2.4rem, 4.4vw, 3.6rem);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 0.98;
 }
@@ -1198,8 +1229,8 @@
   white-space: nowrap;
 }
 
-.lp-close-actions .bp-button:not(.bp-button--light) {
-  border-color: var(--bp-sage);
+.lp-close-actions .bp-button--ghost-light {
+  border-color: var(--bp-gold);
 }
 
 .lp-close-card .lp-close-note {
@@ -1293,20 +1324,21 @@
   max-width: 50rem;
   border: 1px solid var(--bp-line);
   border-radius: 16px;
-  background: var(--bp-paper);
+  background: var(--bp-paper-bright);
+  box-shadow: var(--bp-card-shadow);
   color: var(--bp-ink);
   padding: clamp(1.5rem, 5vw, 3rem);
 }
 
 .lp-page .lp-legal-card :focus-visible {
-  outline-color: var(--bp-teal);
+  outline-color: var(--bp-deep);
 }
 
 .lp-legal-card h1 {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(2.5rem, 5vw, 3.6rem);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1;
 }
@@ -1322,7 +1354,7 @@
   margin: 2rem 0 0;
   font-family: var(--font-display);
   font-size: clamp(1.4rem, 2.6vw, 1.85rem);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
@@ -1359,20 +1391,6 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 1rem;
-}
-
-.lp-legal-actions .bp-button {
-  border-color: var(--bp-teal);
-  background: var(--bp-teal);
-  color: var(--bp-paper);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .lp-legal-actions .bp-button:hover {
-    border-color: var(--bp-ink);
-    background: var(--bp-ink);
-    color: var(--bp-paper);
-  }
 }
 
 /* --- Responsif --- */

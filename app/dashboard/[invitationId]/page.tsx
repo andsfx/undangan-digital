@@ -241,82 +241,83 @@ export default async function InvitationOverviewPage({
   }
 
   return (
-    <div className="bp-panel overflow-hidden">
-      <header className="border-b border-[var(--bp-line)] p-6 sm:p-8">
-        <span className="bp-label">Manifest undangan</span>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="font-[family-name:var(--font-display)] text-4xl leading-none tracking-[-0.035em] sm:text-5xl">
-              {invitation.groom_nickname} &amp; {invitation.bride_nickname}
-            </h1>
-            <p className="mt-3 text-sm text-[var(--bp-muted)]">
-              <Link
-                href={
-                  invitation.status === "active"
-                    ? `/${invitation.slug}`
-                    : `/dashboard/${invitationId}/preview`
-                }
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center font-medium underline decoration-[var(--bp-sage)] underline-offset-4 hover:text-[var(--bp-ink)]"
-              >
-                {invitation.status === "active"
-                  ? `/${invitation.slug}`
-                  : "Pratinjau undangan"}
-              </Link>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-[var(--bp-teal)] px-3 py-1 font-[family-name:var(--font-code)] text-[0.6875rem] uppercase tracking-[0.08em] text-[var(--bp-teal)]">
-              {invitationStatusLabel(invitation.status)}
-            </span>
-            <span
-              className={`rounded-full border px-3 py-1 font-[family-name:var(--font-code)] text-[0.6875rem] uppercase tracking-[0.08em] ${
-                invitation.activated_at
-                  ? "border-emerald-300 text-emerald-800"
-                  : "border-[var(--bp-line-strong)] text-[var(--bp-muted)]"
-              }`}
-            >
-              {invitation.activated_at ? "Paket Lengkap" : "Draf Gratis"}
-            </span>
-          </div>
+    <div className="bp-ticket-card overflow-hidden">
+      <div className="bp-ticket-head-bar">
+        <span className="bp-label bp-label--light">Manifest undangan</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="bp-badge bp-badge--light">
+            {invitationStatusLabel(invitation.status)}
+          </span>
+          <span
+            className={`bp-badge ${
+              invitation.activated_at ? "bp-badge--gold-solid" : "bp-badge--light"
+            }`}
+          >
+            {invitation.activated_at ? "Paket Lengkap" : "Draf Gratis"}
+          </span>
         </div>
+      </div>
+
+      <header className="px-6 py-5 sm:px-8">
+        <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tracking-[-0.035em] sm:text-5xl">
+          {invitation.groom_nickname}{" "}
+          <span className="font-normal italic text-[var(--bp-gold-text)]">&amp;</span>{" "}
+          {invitation.bride_nickname}
+        </h1>
+        <p className="mt-2 text-sm text-[var(--bp-muted)]">
+          <Link
+            href={
+              invitation.status === "active"
+                ? `/${invitation.slug}`
+                : `/dashboard/${invitationId}/preview`
+            }
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center font-[family-name:var(--font-code)] font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
+          >
+            {invitation.status === "active"
+              ? `/${invitation.slug}`
+              : "Pratinjau undangan"}
+          </Link>
+        </p>
       </header>
 
-      <dl className="grid border-b border-[var(--bp-line)] sm:grid-cols-3">
-        <div className="border-b border-[var(--bp-line)] p-5 sm:border-r sm:border-b-0 sm:px-6">
-          <dt className="bp-label">Tamu</dt>
-          <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl leading-none tabular-nums">
-            {guestCount}
-          </dd>
-        </div>
-        <div className="border-b border-[var(--bp-line)] p-5 sm:border-r sm:border-b-0 sm:px-6">
-          <dt className="bp-label">Sudah RSVP</dt>
-          <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl leading-none tabular-nums">
-            {rsvpGuests}
-            <span className="ml-1 font-[family-name:var(--font-ui)] text-sm text-[var(--bp-muted)]">
-              / {guestCount}
-            </span>
-          </dd>
-          <p className="mt-1 text-xs text-[var(--bp-muted)]">
-            {attendingGuests} menyatakan hadir
-          </p>
-          {rsvpLoadError ? (
-            <p role="alert" className="mt-1 text-xs text-red-800">
-              Data RSVP gagal dimuat. Muat ulang halaman.
+      <div className="px-4 pb-4 sm:px-6">
+        <dl className="bp-solari-band grid sm:grid-cols-3">
+          <div className="border-b border-[rgba(246,245,241,0.14)] p-5 sm:border-b-0 sm:border-r sm:px-6">
+            <dt className="bp-label bp-label--light">Tamu</dt>
+            <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tabular-nums text-[var(--bp-paper)] sm:text-5xl">
+              {guestCount}
+            </dd>
+          </div>
+          <div className="border-b border-[rgba(246,245,241,0.14)] p-5 sm:border-b-0 sm:border-r sm:px-6">
+            <dt className="bp-label bp-label--light">Sudah RSVP</dt>
+            <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tabular-nums text-[var(--bp-paper)] sm:text-5xl">
+              {rsvpGuests}
+              <span className="ml-1 font-[family-name:var(--font-ui)] text-sm font-normal text-[var(--bp-light)]">
+                / {guestCount}
+              </span>
+            </dd>
+            <p className="mt-1 text-xs text-[var(--bp-light)]">
+              {attendingGuests} menyatakan hadir
             </p>
-          ) : null}
-        </div>
-        <div className="p-5 sm:px-6">
-          <dt className="bp-label">Ucapan menunggu</dt>
-          <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl leading-none tabular-nums">
-            {pendingWishes}
-          </dd>
-        </div>
-      </dl>
+            {rsvpLoadError ? (
+              <p role="alert" className="mt-1 text-xs text-red-300">
+                Data RSVP gagal dimuat. Muat ulang halaman.
+              </p>
+            ) : null}
+          </div>
+          <div className="p-5 sm:px-6">
+            <dt className="bp-label bp-label--light">Ucapan menunggu</dt>
+            <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tabular-nums text-[var(--bp-paper)] sm:text-5xl">
+              {pendingWishes}
+            </dd>
+          </div>
+        </dl>
+      </div>
 
       <section aria-labelledby="visits-heading" className="border-b border-[var(--bp-line)] p-6 sm:p-8">
-        <h2 id="visits-heading" className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+        <h2 id="visits-heading" className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.02em]">
           Statistik kunjungan
         </h2>
         {!trackingEnabled ? (
@@ -326,7 +327,7 @@ export default async function InvitationOverviewPage({
           </p>
         ) : null}
         {viewsError ? (
-          <p role="alert" className="mt-3 text-sm text-red-800">
+          <p role="alert" className="mt-3 text-sm text-[var(--bp-danger-strong)]">
             Statistik kunjungan gagal dimuat. Coba muat ulang halaman.
           </p>
         ) : (
@@ -349,15 +350,21 @@ export default async function InvitationOverviewPage({
               <p role="status" className="mt-4 text-sm text-[var(--bp-muted)]">Belum ada kunjungan dalam 7 hari terakhir.</p>
             ) : null}
             <ul aria-label="Tayangan harian dalam 7 hari terakhir, waktu WIB" className="mt-5 space-y-2">
-              {dailyViews.map((day) => (
-                <li key={day.date} className="grid grid-cols-[7rem_minmax(0,1fr)_3rem] items-center gap-2 text-xs sm:gap-4">
-                  <time dateTime={day.date} className="text-[var(--bp-muted)]">{viewDayLabel(day.date)}</time>
-                  <div aria-hidden="true" className="h-3 overflow-hidden rounded-sm bg-[var(--bp-stub)]">
-                    <div className="h-full bg-[var(--bp-teal)]" style={{ width: `${(day.count / maxDailyViews) * 100}%` }} />
-                  </div>
-                  <span className="text-right tabular-nums">{day.count.toLocaleString("id-ID")}<span className="sr-only"> tayangan</span></span>
-                </li>
-              ))}
+              {dailyViews.map((day) => {
+                const peak = day.count > 0 && day.count === maxDailyViews;
+                return (
+                  <li key={day.date} className="grid grid-cols-[7rem_minmax(0,1fr)_3rem] items-center gap-2 text-xs sm:gap-4">
+                    <time dateTime={day.date} className="text-[var(--bp-muted)]">{viewDayLabel(day.date)}</time>
+                    <div aria-hidden="true" className="h-3 overflow-hidden rounded-sm bg-[var(--bp-stub)]">
+                      <div
+                        className={`h-full ${peak ? "bg-[var(--bp-gold)]" : "bg-[var(--bp-deep)]"}`}
+                        style={{ width: `${(day.count / maxDailyViews) * 100}%` }}
+                      />
+                    </div>
+                    <span className="text-right tabular-nums">{day.count.toLocaleString("id-ID")}<span className="sr-only"> tayangan</span></span>
+                  </li>
+                );
+              })}
             </ul>
             <p className="mt-4 text-xs text-[var(--bp-muted)]">
               Tayangan adalah jumlah kunjungan tercatat, bukan jumlah orang berbeda. Hari dihitung dari pukul 00.00 WIB.
@@ -373,7 +380,7 @@ export default async function InvitationOverviewPage({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2
             id="readiness-heading"
-            className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]"
+            className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.02em]"
           >
             Checklist kesiapan undangan
           </h2>
@@ -390,7 +397,7 @@ export default async function InvitationOverviewPage({
           className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--bp-stub)]"
         >
           <div
-            className="h-full rounded-full bg-[var(--bp-teal)] transition-[width]"
+            className="h-full rounded-full bg-[var(--bp-deep)] transition-[width]"
             style={{ width: `${readiness.percent}%` }}
           />
         </div>
@@ -401,7 +408,7 @@ export default async function InvitationOverviewPage({
                 aria-hidden="true"
                 className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs ${
                   item.done
-                    ? "border-[var(--bp-teal)] bg-[var(--bp-teal)] text-[var(--bp-paper)]"
+                    ? "border-[var(--bp-deep)] bg-[var(--bp-deep)] text-[var(--bp-paper)]"
                     : "border-[var(--bp-line-strong)] text-[var(--bp-muted)]"
                 }`}
               >
@@ -420,7 +427,7 @@ export default async function InvitationOverviewPage({
               </div>
               <Link
                 href={`/dashboard/${invitationId}${item.href}`}
-                className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--bp-teal)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
+                className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
               >
                 {item.done ? "Lihat" : "Lengkapi"}
               </Link>
@@ -429,22 +436,26 @@ export default async function InvitationOverviewPage({
         </ul>
       </section>
 
-      <section className="border-b border-[var(--bp-line)] p-6 sm:p-8">
-        <span className="bp-label">Langkah berikutnya</span>
-        <p className="mt-2 max-w-prose text-sm text-[var(--bp-ink)]">{nextAction.detail}</p>
-        <Link href={nextAction.href} className="bp-button mt-4">
-          {nextAction.label}
-        </Link>
+      <section className="bg-[var(--bp-stub)]/50 p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <span className="bp-label">Langkah berikutnya</span>
+            <p className="mt-2 max-w-prose text-sm text-[var(--bp-ink)]">{nextAction.detail}</p>
+          </div>
+          <Link href={nextAction.href} className="bp-button shrink-0">
+            {nextAction.label}
+          </Link>
+        </div>
       </section>
 
       <section className="border-b border-[var(--bp-line)] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.02em]">
             Acara
           </h2>
           <Link
             href={`/dashboard/${invitationId}/events`}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-teal)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
           >
             Kelola acara
           </Link>

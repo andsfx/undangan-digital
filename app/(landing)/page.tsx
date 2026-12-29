@@ -540,7 +540,7 @@ export default function Home() {
                 <Link href="/register" className="bp-button bp-button--light">
                   Coba buat gratis
                 </Link>
-                <Link href="/demo-undangan/budi-santoso" className="bp-button">
+                <Link href="/demo-undangan/budi-santoso" className="bp-button bp-button--ghost-light">
                   Buka contoh undangan
                 </Link>
               </div>

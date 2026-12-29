@@ -1,25 +1,76 @@
 @import "tailwindcss";
 
+/* Boarding Wedding — First-Class Rimowa local typography (self-hosted woff2). */
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/cormorant-garamond.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: italic;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url("/fonts/cormorant-garamond-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/caveat-latin-400.woff2") format("woff2");
+}
+
 :root {
-  --bp-deep: #0b2b2b;
-  --bp-deep-2: #103a39;
-  --bp-teal: #1f5f58;
-  --bp-teal-strong: #174a45;
-  --bp-paper: #f8f2e7;
-  --bp-paper-bright: #fffdf8;
-  --bp-stub: #efe6d6;
-  --bp-ink: #14231f;
-  --bp-muted: #53615a;
-  --bp-line: #d7ccba;
-  --bp-line-strong: #91826d;
-  --bp-sage: #b9d3c6;
-  --bp-light: rgba(248, 242, 231, 0.78);
-  --bp-line-light: rgba(248, 242, 231, 0.22);
-  --bp-shadow: 0 30px 70px -36px rgba(4, 18, 18, 0.68);
+  /* First-Class Rimowa Boarding Palette */
+  --bp-deep: #0f1e36;
+  --bp-deep-2: #172b4a;
+  --bp-teal: #0f1e36;
+  --bp-teal-strong: #1b3154;
+  --bp-gold: #b8965a;
+  --bp-gold-text: #7d5e29;
+  --bp-gold-soft: rgba(184, 150, 90, 0.1);
+  --bp-paper: #f6f5f1;
+  --bp-paper-bright: #ffffff;
+  --bp-stub: #efede7;
+  --bp-ink: #0f1e36;
+  --bp-muted: #58657a;
+  --bp-line: rgba(15, 30, 54, 0.13);
+  /* #76808f = 4.0:1 on #ffffff, 3.66:1 on #f6f5f1 (>= 3:1 field boundary). */
+  --bp-line-strong: #76808f;
+  --bp-sage: #d5bc8d;
+  --bp-groove: rgba(15, 30, 54, 0.032);
+  --bp-light: rgba(246, 245, 241, 0.8);
+  --bp-line-light: rgba(246, 245, 241, 0.18);
+  --bp-danger: #b42318;
+  --bp-danger-strong: #8a1c12;
+  --bp-danger-soft: #fdf4f3;
+  --bp-card-shadow: 0 10px 30px rgba(15, 30, 54, 0.055), 0 1px 2px rgba(15, 30, 54, 0.04);
+  --bp-shadow: 0 24px 56px -24px rgba(10, 18, 32, 0.52);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --font-display: var(--font-bodoni), Georgia, "Times New Roman", serif;
-  --font-ui: var(--font-public), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-code: var(--font-plex), ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
   --font-script: "Caveat", "Segoe Script", "Bradley Hand", cursive;
   --background: var(--bp-paper);
   --foreground: var(--bp-ink);
@@ -111,14 +162,14 @@ body {
   justify-content: center;
   gap: 0.5rem;
   border: 1px solid var(--bp-teal);
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--bp-teal);
-  color: var(--bp-paper);
+  color: #ffffff;
   cursor: pointer;
   font-family: var(--font-ui);
   font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   padding: 0 1.15rem;
   text-decoration: none;
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
@@ -126,8 +177,8 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .bp-button:hover {
-    border-color: var(--bp-ink);
-    background: var(--bp-ink);
+    border-color: var(--bp-teal-strong);
+    background: var(--bp-teal-strong);
   }
 }
 
@@ -139,8 +190,35 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .bp-button--ghost:hover {
-    border-color: var(--bp-ink);
-    background: transparent;
+    border-color: var(--bp-gold);
+    background: var(--bp-gold-soft);
+  }
+}
+
+.bp-button--ghost-light {
+  border-color: rgba(246, 245, 241, 0.45);
+  background: transparent;
+  color: var(--bp-paper);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bp-button--ghost-light:hover {
+    border-color: var(--bp-gold);
+    background: rgba(246, 245, 241, 0.08);
+  }
+}
+
+.bp-button--gold {
+  border-color: var(--bp-gold);
+  background: var(--bp-gold);
+  color: var(--bp-deep);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bp-button--gold:hover {
+    border-color: #c8a970;
+    background: #c8a970;
+    color: var(--bp-deep);
   }
 }
 
@@ -170,16 +248,32 @@ body {
 }
 
 .bp-button--danger {
-  border-color: #fca5a5;
+  border-color: var(--bp-danger);
   background: transparent;
-  color: #b91c1c;
+  color: var(--bp-danger-strong);
+}
+
+/* Tombol konfirmasi destruktif di dalam <dialog>: solid agar tegas dibanding
+   tombol batal dan pemicu inline. */
+.bp-button--danger-solid {
+  border-color: var(--bp-danger);
+  background: var(--bp-danger);
+  color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bp-button--danger-solid:hover {
+    border-color: var(--bp-danger-strong);
+    background: var(--bp-danger-strong);
+    color: #ffffff;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .bp-button--danger:hover {
-    border-color: #dc2626;
-    background: #fef2f2;
-    color: #991b1b;
+    border-color: var(--bp-danger-strong);
+    background: var(--bp-danger-soft);
+    color: var(--bp-danger-strong);
   }
 }
 
@@ -193,7 +287,7 @@ body {
   width: 100%;
   min-height: 44px;
   border: 1px solid var(--bp-line-strong);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bp-paper-bright);
   color: var(--bp-ink);
   font-family: var(--font-ui);
@@ -221,8 +315,9 @@ body {
 
 .bp-panel {
   border: 1px solid var(--bp-line);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--bp-paper-bright);
+  box-shadow: var(--bp-card-shadow);
 }
 
 /* `.bp-panel` unlayered, jadi utility Tailwind `border-[var(...)]` kalah
@@ -247,9 +342,261 @@ body {
   outline-offset: 3px;
 }
 
+/* Boarding-pass grammar shared by dashboard cards, headers, and summaries. */
+.bp-ticket-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--bp-line);
+  border-radius: 18px;
+  background: var(--bp-paper-bright);
+  box-shadow: var(--bp-card-shadow);
+}
+
+.bp-ticket-head-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 18px;
+  background-color: var(--bp-deep);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 11px,
+    rgba(255, 255, 255, 0.025) 11px,
+    rgba(255, 255, 255, 0.025) 12px
+  );
+  color: var(--bp-paper);
+  border-bottom: 2px solid var(--bp-gold);
+}
+
+.bp-ticket-head-bar :focus-visible {
+  outline-color: var(--bp-gold);
+}
+
+.bp-perf-divider {
+  position: relative;
+  height: 0;
+  margin: 0;
+  border-top: 2px dashed var(--bp-line-strong);
+}
+
+.bp-perf-divider::before,
+.bp-perf-divider::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--bp-perf-notch, var(--bp-paper));
+  transform: translateY(-50%);
+}
+
+.bp-perf-divider::before {
+  left: -10px;
+}
+
+.bp-perf-divider::after {
+  right: -10px;
+}
+
+.bp-solari-band {
+  border: 1px solid color-mix(in srgb, var(--bp-gold) 32%, rgba(255, 255, 255, 0.12));
+  border-radius: 16px;
+  background-color: var(--bp-deep);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 11px,
+    rgba(255, 255, 255, 0.025) 11px,
+    rgba(255, 255, 255, 0.025) 12px
+  );
+  color: var(--bp-paper);
+  box-shadow: 0 18px 42px rgba(10, 18, 32, 0.22);
+}
+
+.bp-solari-band :focus-visible,
+.bp-on-dark :focus-visible {
+  outline-color: var(--bp-gold);
+}
+
+/* Full-page navy field with the same Rimowa groove as the Solari band. */
+.bp-night-surface {
+  background-color: var(--bp-deep);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 11px,
+    rgba(255, 255, 255, 0.025) 11px,
+    rgba(255, 255, 255, 0.025) 12px
+  );
+  color: var(--bp-paper);
+}
+
+.bp-night-surface :focus-visible {
+  outline-color: var(--bp-gold);
+}
+
+.bp-ticket-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  color: var(--bp-paper);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.bp-ticket-wordmark span {
+  color: var(--bp-gold);
+}
+
+.bp-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--bp-line);
+}
+
+.bp-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--bp-line);
+  border-radius: 12px;
+  background: var(--bp-paper-bright);
+}
+
+.bp-seg-btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--bp-muted);
+  cursor: pointer;
+  font-family: var(--font-code);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bp-seg-btn:hover {
+    background: var(--bp-stub);
+    color: var(--bp-ink);
+  }
+}
+
+.bp-seg-btn[aria-pressed="true"],
+.bp-seg-btn[aria-selected="true"],
+.bp-seg-btn.is-active {
+  background: var(--bp-deep);
+  color: var(--bp-paper);
+}
+
+.bp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 2px 0.6rem;
+  border: 1px solid var(--bp-line-strong);
+  border-radius: 999px;
+  background: var(--bp-stub);
+  color: var(--bp-ink);
+  font-family: var(--font-code);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bp-badge--gold {
+  border-color: color-mix(in srgb, var(--bp-gold) 55%, transparent);
+  background: var(--bp-gold-soft);
+  color: var(--bp-gold-text);
+}
+
+.bp-badge--navy {
+  border-color: var(--bp-deep);
+  background: var(--bp-deep);
+  color: var(--bp-paper);
+}
+
+/* Badge di atas strip navy (.bp-ticket-head-bar / .bp-solari-band). */
+.bp-badge--light {
+  border-color: rgba(246, 245, 241, 0.45);
+  background: transparent;
+  color: var(--bp-paper);
+}
+
+.bp-badge--gold-solid {
+  border-color: var(--bp-gold);
+  background: var(--bp-gold);
+  color: var(--bp-deep);
+}
+
+/* Chip filter: tetap pill (rounded-full) agar beda dari tombol aksi 10px. */
+.bp-chip {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--bp-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bp-ink);
+  font-family: var(--font-code);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bp-chip:hover {
+    border-color: var(--bp-gold);
+    background: var(--bp-gold-soft);
+  }
+}
+
+.bp-chip[aria-pressed="true"],
+.bp-chip[aria-current="page"] {
+  border-color: var(--bp-deep);
+  background: var(--bp-deep);
+  color: var(--bp-paper);
+}
+
 /* Dashboard and auth inherit the ticket language without becoming a poster. */
 .owner-surface {
-  background: var(--bp-paper);
+  background-color: var(--bp-paper);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 11px,
+    var(--bp-groove) 11px,
+    var(--bp-groove) 12px
+  );
   color: var(--bp-ink);
   font-family: var(--font-ui);
 }
@@ -288,7 +635,7 @@ body {
 .owner-surface .bg-neutral-900:hover,
 .owner-surface .hover\:bg-neutral-700:hover,
 .owner-surface .hover\:bg-neutral-800:hover {
-  background-color: var(--bp-ink);
+  background-color: var(--bp-teal-strong);
 }
 
 .owner-surface .hover\:bg-neutral-100:hover,
@@ -302,7 +649,7 @@ body {
 
 .owner-surface .rounded-2xl,
 .owner-surface .rounded-xl {
-  border-radius: 14px;
+  border-radius: 16px;
 }
 
 .owner-surface .shadow-sm,
@@ -339,7 +686,7 @@ body {
 .owner-surface h1,
 .owner-surface h2 {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.025em;
 }
 

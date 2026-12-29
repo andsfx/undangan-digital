@@ -56,9 +56,10 @@ export default async function WishesDashboardPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
+      <header className="bp-sec-head">
+        <div className="min-w-0">
+          <p className="bp-label">Manifest ucapan</p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
             Ucapan &amp; doa
           </h1>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
@@ -72,10 +73,10 @@ export default async function WishesDashboardPage({
         >
           Kembali ke RSVP
         </Link>
-      </div>
+      </header>
 
       {wishesResult.error ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]">
           Gagal memuat ucapan. Coba muat ulang halaman.
         </p>
       ) : null}
@@ -92,11 +93,7 @@ export default async function WishesDashboardPage({
               key={filterOption.value}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={
-                active
-                  ? "bp-button"
-                  : "bp-button bp-button--ghost"
-              }
+              className="bp-chip"
             >
               {filterOption.label} ({counts[filterOption.value] ?? 0})
             </Link>

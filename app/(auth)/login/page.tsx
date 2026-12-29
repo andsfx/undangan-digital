@@ -24,7 +24,7 @@ export default async function LoginPage({
         Kelola undangan pernikahan Anda.
       </p>
       {error ? (
-        <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="mb-4 rounded-lg border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]">
           {error}
         </p>
       ) : null}

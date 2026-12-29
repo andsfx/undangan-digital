@@ -189,9 +189,10 @@ export function GiftsManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
+      <header className="bp-sec-head">
+        <div className="min-w-0">
+          <p className="bp-label">Manifest hadiah</p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
             Hadiah
           </h1>
           <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
@@ -213,7 +214,7 @@ export function GiftsManager({
         >
           Tambah hadiah
         </button>
-      </div>
+      </header>
 
       {!canEdit ? (
         <p role="status" className="text-sm text-[var(--bp-muted)]">

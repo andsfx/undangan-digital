@@ -42,7 +42,7 @@ export function WhatsappTemplatesForm({
             Nama acara dan kuota kursi mengikuti data setiap tamu.
           </p>
         </div>
-        {unavailable ? <p role="alert" className="text-sm text-red-800">Template gagal dimuat. Muat ulang halaman sebelum mengirim pesan atau menyimpan perubahan.</p> : null}
+        {unavailable ? <p role="alert" className="text-sm text-[var(--bp-danger-strong)]">Template gagal dimuat. Muat ulang halaman sebelum mengirim pesan atau menyimpan perubahan.</p> : null}
         <FormAlert state={state} />
         <fieldset disabled={!canEdit || pending || unavailable} className="space-y-2">
           <legend className="text-sm font-medium">Template bawaan untuk kategori lain</legend>
@@ -51,7 +51,7 @@ export function WhatsappTemplatesForm({
               <label key={preset.key} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                 <input type="radio" name="preset" value={preset.key} checked={draft.preset === preset.key}
                   onChange={() => setDraft((current) => ({ ...current, preset: preset.key }))}
-                  className="accent-[var(--bp-teal)]"
+                  className="accent-[var(--bp-deep)]"
                   aria-describedby={state.fieldErrors?.preset ? "wa-preset-error" : undefined} />
                 {preset.label}
               </label>

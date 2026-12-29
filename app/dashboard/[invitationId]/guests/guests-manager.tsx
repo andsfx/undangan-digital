@@ -363,9 +363,12 @@ export function GuestsManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">Tamu</h1>
+      <header className="bp-sec-head">
+        <div className="min-w-0">
+          <p className="bp-label">Manifest tamu</p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+            Tamu
+          </h1>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
             {visibleGuests.length} dari {guests.length} tamu. Undangan per tamu memakai tautan
             pribadi.
@@ -409,7 +412,7 @@ export function GuestsManager({
             Mode Sebar Cepat
           </button>
         </div>
-      </div>
+      </header>
 
       {notice ? <FormAlert state={notice} /> : null}
       {!canEdit ? <p role="status" className="text-sm text-[var(--bp-muted)]">Akses Anda hanya lihat. Pemilik atau editor dapat mengubah tamu dan template pesan.</p> : null}
@@ -503,7 +506,7 @@ export function GuestsManager({
           </div>
 
           {importState.rowErrors && importState.rowErrors.length > 0 ? (
-            <ul role="alert" className="space-y-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <ul role="alert" className="space-y-1 rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]">
               {importState.rowErrors.map((rowError) => (
                 <li key={rowError.line}>
                   Baris {rowError.line}: {rowError.message}
@@ -536,11 +539,7 @@ export function GuestsManager({
               type="button"
               onClick={() => changeStatusFilter(filterOption.value)}
               aria-pressed={active}
-              className={
-                active
-                  ? "bp-button bp-button--sm"
-                  : "bp-button bp-button--ghost bp-button--sm"
-              }
+              className="bp-chip"
             >
               {filterOption.label} ({filterCounts[filterOption.value]})
             </button>
@@ -804,7 +803,7 @@ export function GuestsManager({
                       )}
                     </td>
                     <td className="px-3 py-2">
-                      <span className="rounded-full bg-[var(--bp-stub)] px-2 py-0.5 text-xs text-[var(--bp-ink)]">
+                      <span className="bp-badge">
                         {guest.first_opened_at
                           ? DELIVERY_LABELS.dibuka
                           : (DELIVERY_LABELS[guest.delivery] ?? guest.delivery)}
@@ -815,7 +814,7 @@ export function GuestsManager({
                         </span>
                       ) : null}
                       {guest.hasRsvp ? (
-                        <span className="mt-1 block text-xs text-[var(--bp-teal)]">Sudah RSVP</span>
+                        <span className="mt-1 block text-xs text-[var(--bp-gold-text)]">Sudah RSVP</span>
                       ) : null}
                     </td>
                     <td className="px-3 py-2">
@@ -946,7 +945,7 @@ export function GuestsManager({
                     <p className="break-words font-medium">{display}</p>
                     <p className="break-all text-xs text-[var(--bp-muted)]">/{guest.slug}</p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-[var(--bp-stub)] px-2 py-0.5 text-xs text-[var(--bp-ink)]">
+                  <span className="bp-badge shrink-0">
                     {guest.first_opened_at
                       ? DELIVERY_LABELS.dibuka
                       : (DELIVERY_LABELS[guest.delivery] ?? guest.delivery)}
@@ -977,7 +976,7 @@ export function GuestsManager({
                 </dl>
 
                 {guest.hasRsvp ? (
-                  <p className="mt-2 text-xs font-medium text-[var(--bp-teal)]">Sudah RSVP</p>
+                  <p className="mt-2 text-xs font-medium text-[var(--bp-gold-text)]">Sudah RSVP</p>
                 ) : null}
 
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -1081,7 +1080,7 @@ export function GuestsManager({
           event.preventDefault();
           setQueueOpen(false);
         }}
-        className="m-auto max-h-[92dvh] w-[min(94vw,40rem)] overflow-y-auto rounded-2xl border border-[var(--bp-line)] bg-[var(--bp-paper-bright)] p-0 text-[var(--bp-ink)] shadow-[var(--bp-shadow)] backdrop:bg-[rgba(11,43,43,0.55)]"
+        className="m-auto max-h-[92dvh] w-[min(94vw,40rem)] overflow-y-auto rounded-2xl border border-[var(--bp-line)] bg-[var(--bp-paper-bright)] p-0 text-[var(--bp-ink)] shadow-[var(--bp-shadow)] backdrop:bg-[rgba(15,30,54,0.58)]"
       >
         {queueOpen ? (
           <div className="p-5">

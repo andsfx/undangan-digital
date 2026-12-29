@@ -36,9 +36,9 @@ function WishButton({
       disabled={pending}
       className={
         tone === "approve"
-          ? "bp-button border-emerald-300 bg-emerald-50 text-emerald-900"
+          ? "bp-button"
           : tone === "hide"
-            ? "bp-button border-red-300 bg-red-50 text-red-700"
+            ? "bp-button bp-button--danger"
             : "bp-button bp-button--ghost"
       }
     >
@@ -149,7 +149,7 @@ export function WishesManager({
                 name="status"
                 value="approved"
                 disabled={bulkPending}
-                className="bp-button border-emerald-300 bg-emerald-50 text-emerald-900"
+                className="bp-button"
               >
                 Setujui
               </button>
@@ -158,7 +158,7 @@ export function WishesManager({
                 name="status"
                 value="hidden"
                 disabled={bulkPending}
-                className="bp-button border-red-300 bg-red-50 text-red-700"
+                className="bp-button bp-button--danger"
               >
                 Sembunyikan
               </button>

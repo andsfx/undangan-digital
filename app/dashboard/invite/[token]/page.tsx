@@ -37,12 +37,16 @@ export const metadata: Metadata = {
 /** Kerangka jawaban singkat: satu label, satu judul, satu isi. */
 function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="bp-panel p-6 sm:p-8">
-      <span className="bp-label">Undangan tim</span>
-      <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl leading-none tracking-[-0.03em]">
-        {title}
-      </h1>
-      <div className="mt-3 space-y-4 text-sm text-[var(--bp-muted)]">{children}</div>
+    <section className="bp-ticket-card overflow-hidden">
+      <div className="bp-ticket-head-bar">
+        <span className="bp-label bp-label--light">Undangan tim</span>
+      </div>
+      <div className="p-6 sm:p-8">
+        <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none tracking-[-0.03em]">
+          {title}
+        </h1>
+        <div className="mt-3 space-y-4 text-sm text-[var(--bp-muted)]">{children}</div>
+      </div>
     </section>
   );
 }
@@ -229,10 +233,13 @@ export default async function AcceptInvitePage({
   }
 
   return (
-    <section className="bp-panel overflow-hidden">
-      <header className="border-b border-[var(--bp-line)] p-6 sm:p-8">
-        <span className="bp-label">Undangan tim · {roleLabel}</span>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl leading-none tracking-[-0.03em] sm:text-4xl">
+    <section className="bp-ticket-card overflow-hidden">
+      <div className="bp-ticket-head-bar">
+        <span className="bp-label bp-label--light">Undangan tim</span>
+        <span className="bp-badge bp-badge--light">{roleLabel}</span>
+      </div>
+      <header className="px-6 py-5 sm:px-8">
+        <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none tracking-[-0.03em] sm:text-4xl">
           {couple}
         </h1>
         <p className="mt-3 max-w-prose text-sm text-[var(--bp-ink)]">
@@ -241,7 +248,7 @@ export default async function AcceptInvitePage({
         </p>
       </header>
 
-      <dl className="grid border-b border-[var(--bp-line)] sm:grid-cols-2">
+      <dl className="grid border-t border-[var(--bp-line)] sm:grid-cols-2">
         <div className="border-b border-[var(--bp-line)] p-5 sm:border-r sm:border-b-0 sm:px-6">
           <dt className="bp-label">Email yang diundang</dt>
           <dd className="mt-2 break-words text-sm font-medium">{invite.email}</dd>

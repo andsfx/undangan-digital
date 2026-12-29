@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { requireUser, type MemberRole } from "@/lib/dashboard/guard";
 import { invitationStatusLabel, memberRoleLabel } from "@/lib/dashboard/labels";
 import { formatShortDate } from "@/lib/invitation/format";
@@ -130,10 +131,11 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="space-y-7">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-[family-name:var(--font-display)] text-4xl leading-none tracking-[-0.035em] sm:text-5xl">
+    <div className="space-y-6">
+      <header className="bp-sec-head">
+        <div className="min-w-0">
+          <p className="bp-label">Manifest</p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tracking-[-0.035em] sm:text-5xl">
             Undangan saya
           </h1>
           <p className="mt-2 max-w-prose text-sm text-[var(--bp-muted)]">
@@ -150,10 +152,10 @@ export default async function DashboardPage() {
             <CreateInvitationToggle />
           </div>
         ) : null}
-      </div>
+      </header>
 
       {error ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]">
           Gagal memuat daftar undangan.{" "}
           <Link href="/dashboard" className="font-medium underline underline-offset-4">
             Muat ulang
@@ -174,67 +176,85 @@ export default async function DashboardPage() {
               guestCount: 0,
               rsvpCount: 0,
             };
+            const active = invitation.status === "active";
             return (
-              <li key={`${invitation.id}-${invitation.status}`} className="bp-panel flex flex-col">
-                <Link
-                  href={`/dashboard/${invitation.id}`}
-                  className="block flex-1 p-5 transition hover:bg-[var(--bp-stub)] sm:p-6"
-                >
+              <li
+                key={`${invitation.id}-${invitation.status}`}
+                className="bp-ticket-card flex flex-col"
+              >
+                <div className="bp-ticket-head-bar">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`rounded-full border px-2.5 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.08em] ${
-                        invitation.status === "active"
-                          ? "border-[var(--bp-teal)] text-[var(--bp-teal)]"
-                          : "border-[var(--bp-line-strong)] text-[var(--bp-muted)]"
-                      }`}
+                      className={`bp-badge ${active ? "bp-badge--gold-solid" : "bp-badge--light"}`}
                     >
                       {invitationStatusLabel(invitation.status)}
                     </span>
                     <span
-                      className={`rounded-full border px-2.5 py-0.5 font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.08em] ${
-                        invitation.activated_at
-                          ? "border-emerald-300 text-emerald-800"
-                          : "border-[var(--bp-line-strong)] text-[var(--bp-muted)]"
+                      className={`bp-badge ${
+                        invitation.activated_at ? "bp-badge--gold-solid" : "bp-badge--light"
                       }`}
                     >
                       {invitation.activated_at ? "Paket Lengkap" : "Draf Gratis"}
                     </span>
-                    <span className="ml-auto text-xs text-[var(--bp-muted)]">
-                      Peran {memberRoleLabel(row.role)}
-                    </span>
                   </div>
+                  <span className="font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.12em] text-[var(--bp-light)]">
+                    Peran {memberRoleLabel(row.role)}
+                  </span>
+                </div>
 
-                  <p className="mt-3 font-[family-name:var(--font-display)] text-2xl leading-tight tracking-[-0.02em]">
-                    {invitation.groom_nickname} &amp; {invitation.bride_nickname}
+                <Link
+                  href={`/dashboard/${invitation.id}`}
+                  className="block flex-1 px-5 py-5 transition-colors hover:bg-[var(--bp-stub)]/50 sm:px-6"
+                >
+                  <p className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-tight tracking-[-0.02em]">
+                    {invitation.groom_nickname}{" "}
+                    <span className="font-normal italic text-[var(--bp-gold-text)]">&amp;</span>{" "}
+                    {invitation.bride_nickname}
                   </p>
-                  <p className="mt-1 text-sm text-[var(--bp-muted)]">/{invitation.slug}</p>
+                  <p className="mt-1 font-[family-name:var(--font-code)] text-xs text-[var(--bp-muted)]">
+                    /{invitation.slug}
+                  </p>
+                </Link>
 
-                  <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--bp-line)] pt-3 text-sm">
+                <div
+                  className="bp-perf-divider"
+                  aria-hidden="true"
+                  style={{ "--bp-perf-notch": "var(--bp-paper)" } as CSSProperties}
+                />
+
+                <div className="flex flex-1 flex-col justify-between bg-[var(--bp-stub)]/55">
+                  <dl className="grid grid-cols-3 gap-2 px-5 pt-4 text-sm sm:px-6">
                     <div className="min-w-0">
                       <dt className="bp-label">Acara terdekat</dt>
-                      <dd className="mt-1 truncate text-[var(--bp-ink)]">
+                      <dd className="mt-1 truncate font-medium text-[var(--bp-ink)]">
                         {stats.nextEvent ? formatShortDate(stats.nextEvent) : "Belum ada"}
                       </dd>
                     </div>
                     <div className="min-w-0">
                       <dt className="bp-label">Tamu</dt>
-                      <dd className="mt-1 tabular-nums text-[var(--bp-ink)]">{stats.guestCount}</dd>
+                      <dd className="mt-1 tabular-nums font-medium text-[var(--bp-ink)]">
+                        {stats.guestCount}
+                      </dd>
                     </div>
                     <div className="min-w-0">
                       <dt className="bp-label">RSVP</dt>
-                      <dd className="mt-1 tabular-nums text-[var(--bp-ink)]">{stats.rsvpCount}</dd>
+                      <dd className="mt-1 tabular-nums font-medium text-[var(--bp-ink)]">
+                        {stats.rsvpCount}
+                      </dd>
                     </div>
                   </dl>
-                </Link>
-                {row.role === "owner" ? (
-                  <div className="border-t border-[var(--bp-line)] px-4 pb-3 pt-3 sm:px-5">
-                    <InvitationActions
-                      invitationId={invitation.id}
-                      name={`${invitation.groom_nickname} & ${invitation.bride_nickname}`}
-                      archived={invitation.status === "archived"}
-                    />
-                  </div>
-                ) : null}
+                  {row.role === "owner" ? (
+                    <div className="mt-4 border-t border-[var(--bp-line)] px-5 pb-4 pt-3 sm:px-6">
+                      <InvitationActions
+                        invitationId={invitation.id}
+                        name={`${invitation.groom_nickname} & ${invitation.bride_nickname}`}
+                        archived={invitation.status === "archived"}
+                      />
+                    </div>
+                  ) : (
+                    <div className="h-4" />
+                  )}
+                </div>
               </li>
             );
           })}

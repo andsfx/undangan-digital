@@ -25,7 +25,7 @@ export default async function EventsPage({
   return (
     <div className="space-y-4">
       {error ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]">
           Gagal memuat acara. Coba muat ulang halaman.
         </p>
       ) : null}

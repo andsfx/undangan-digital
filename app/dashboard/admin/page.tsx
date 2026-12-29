@@ -123,18 +123,21 @@ export default async function AdminPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
-          Admin Platform
-        </h1>
-        <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
-          Kelola seluruh undangan, aktivasi manual Paket Lengkap, dan peran superadmin. Hanya
-          terlihat oleh superadmin.
-        </p>
-      </div>
+      <header className="bp-sec-head">
+        <div className="min-w-0">
+          <p className="bp-label">Admin platform</p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+            Admin Platform
+          </h1>
+          <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
+            Kelola seluruh undangan, aktivasi manual Paket Lengkap, dan peran superadmin. Hanya
+            terlihat oleh superadmin.
+          </p>
+        </div>
+      </header>
 
       {profilesRes.error || invitationsRes.error || adminsRes.error ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]">
           Sebagian data admin gagal dimuat. Muat ulang halaman; bila berulang, periksa penyimpanan database.
         </p>
       ) : null}
@@ -142,8 +145,8 @@ export default async function AdminPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {stats.map((item) => (
           <div key={item.label} className="bp-panel p-4">
-            <p className="text-xs uppercase tracking-wide text-[var(--bp-muted)]">{item.label}</p>
-            <p className="mt-1 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+            <p className="bp-label">{item.label}</p>
+            <p className="mt-1 font-[family-name:var(--font-display)] text-2xl font-semibold tabular-nums tracking-[-0.02em]">
               {item.value}
             </p>
           </div>

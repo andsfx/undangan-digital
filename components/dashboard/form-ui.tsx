@@ -11,8 +11,8 @@ export function FormAlert({ state }: { state: ActionState }) {
       role={state.ok ? "status" : "alert"}
       className={
         state.ok
-          ? "rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
-          : "rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          ? "rounded-[10px] border border-[rgba(184,150,90,0.55)] bg-[var(--bp-gold-soft)] px-3 py-2 text-sm text-[var(--bp-ink)]"
+          : "rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]"
       }
     >
       {state.message}
@@ -23,7 +23,7 @@ export function FormAlert({ state }: { state: ActionState }) {
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={`${id}-error`} className="mt-1 text-xs text-red-700">
+    <p id={`${id}-error`} className="mt-1 text-xs font-medium text-[var(--bp-danger-strong)]">
       {message}
     </p>
   );

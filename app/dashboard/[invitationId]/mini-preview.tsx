@@ -62,21 +62,18 @@ export function MiniPreview({
   }${skipCover && focusSection ? `&section=${encodeURIComponent(focusSection)}` : ""}`;
 
   return (
-    <section
-      aria-label="Pratinjau mini undangan"
-      className="bp-panel overflow-hidden"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bp-line)] px-4 py-3">
+    <section aria-label="Pratinjau mini undangan" className="bp-ticket-card overflow-hidden">
+      <div className="bp-ticket-head-bar">
         <div className="min-w-0">
-          <p className="bp-label">Pratinjau mini</p>
-          <p className="text-xs text-[var(--bp-muted)]">Tampilan HP 390px</p>
+          <p className="bp-label bp-label--light">Pratinjau mini</p>
+          <p className="text-xs text-[var(--bp-light)]">Tampilan HP 390px</p>
         </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={reload}
             aria-label="Muat ulang pratinjau mini"
-            className="inline-flex min-h-11 items-center rounded-full border border-[var(--bp-line-strong)] px-3 text-xs font-medium text-[var(--bp-ink)] transition hover:border-[var(--bp-ink)] hover:bg-[var(--bp-stub)]"
+            className="bp-button bp-button--ghost-light bp-button--sm"
           >
             Muat ulang
           </button>
@@ -85,7 +82,7 @@ export function MiniPreview({
               type="button"
               onClick={onHide}
               aria-label="Sembunyikan pratinjau mini"
-              className="inline-flex min-h-11 items-center rounded-full border border-[var(--bp-line-strong)] px-3 text-xs font-medium text-[var(--bp-muted)] transition hover:border-[var(--bp-ink)] hover:text-[var(--bp-ink)]"
+              className="bp-button bp-button--ghost-light bp-button--sm"
             >
               Tutup
             </button>
@@ -93,8 +90,8 @@ export function MiniPreview({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bp-line)] bg-[var(--bp-paper)] px-4 py-2">
-        <div role="group" aria-label="Mode pratinjau" className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bp-line)] px-4 py-2.5">
+        <div role="group" aria-label="Mode pratinjau" className="bp-seg">
           <button
             type="button"
             aria-pressed={mode === "contoh"}
@@ -103,11 +100,7 @@ export function MiniPreview({
               setLoading(true);
               setMode("contoh");
             }}
-            className={`inline-flex min-h-11 items-center rounded-full px-3 text-xs font-medium transition ${
-              mode === "contoh"
-                ? "bg-[var(--bp-teal)] text-[var(--bp-paper)]"
-                : "text-[var(--bp-muted)] hover:bg-[var(--bp-stub)] hover:text-[var(--bp-ink)]"
-            }`}
+            className="bp-seg-btn"
           >
             Tamu contoh
           </button>
@@ -119,11 +112,7 @@ export function MiniPreview({
               setLoading(true);
               setMode("umum");
             }}
-            className={`inline-flex min-h-11 items-center rounded-full px-3 text-xs font-medium transition ${
-              mode === "umum"
-                ? "bg-[var(--bp-teal)] text-[var(--bp-paper)]"
-                : "text-[var(--bp-muted)] hover:bg-[var(--bp-stub)] hover:text-[var(--bp-ink)]"
-            }`}
+            className="bp-seg-btn"
           >
             Umum
           </button>
@@ -133,14 +122,14 @@ export function MiniPreview({
           href={fullPreviewHref}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--bp-teal)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
+          className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
         >
           Layar penuh
         </Link>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bp-line)] bg-[var(--bp-paper)] px-4 py-1.5">
-        <div role="group" aria-label="Mulai pratinjau dari" className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bp-line)] px-4 py-2">
+        <div role="group" aria-label="Mulai pratinjau dari" className="bp-seg">
           <button
             type="button"
             aria-pressed={!skipCover}
@@ -149,11 +138,7 @@ export function MiniPreview({
               setLoading(true);
               setSkipCover(false);
             }}
-            className={`inline-flex min-h-10 items-center rounded-full px-2.5 text-xs font-medium transition ${
-              !skipCover
-                ? "text-[var(--bp-ink)] underline decoration-[var(--bp-teal)] decoration-2 underline-offset-4"
-                : "text-[var(--bp-muted)] hover:text-[var(--bp-ink)]"
-            }`}
+            className="bp-seg-btn"
           >
             Sampul
           </button>
@@ -165,11 +150,7 @@ export function MiniPreview({
               setLoading(true);
               setSkipCover(true);
             }}
-            className={`inline-flex min-h-10 items-center rounded-full px-2.5 text-xs font-medium transition ${
-              skipCover
-                ? "text-[var(--bp-ink)] underline decoration-[var(--bp-teal)] decoration-2 underline-offset-4"
-                : "text-[var(--bp-muted)] hover:text-[var(--bp-ink)]"
-            }`}
+            className="bp-seg-btn"
           >
             Isi
           </button>
@@ -181,7 +162,7 @@ export function MiniPreview({
 
       <div className="flex flex-col items-center bg-[var(--bp-stub)]/45 p-3 sm:p-4">
         {/* Bingkai HP proporsional: 280px di layar sempit (<sm), 312px di sm+ */}
-        <div className="rounded-[32px] border border-[var(--bp-line-strong)] bg-[var(--bp-deep)] p-2 shadow-sm">
+        <div className="rounded-[32px] border border-[var(--bp-deep-2)] bg-[var(--bp-deep)] p-2 shadow-[var(--bp-card-shadow)]">
           <div
             className="mx-auto mb-1.5 h-1.5 w-14 rounded-full bg-white/20"
             aria-hidden="true"

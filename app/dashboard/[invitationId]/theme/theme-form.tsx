@@ -217,10 +217,12 @@ export function ThemeForm({
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">
-          Tema &amp; pengaturan
-        </h1>
+      <header className="bp-sec-head">
+        <div className="min-w-0">
+          <p className="bp-label">Manifest tampilan</p>
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+            Tema &amp; pengaturan
+          </h1>
         <p className="mt-1 text-sm text-[var(--bp-muted)]">
           {status === "active" ? (
             <>
@@ -250,10 +252,11 @@ export function ThemeForm({
             </>
           )}
         </p>
-      </div>
+        </div>
+      </header>
 
       {settingsError ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]">
           {settingsError}
         </p>
       ) : null}
@@ -291,7 +294,7 @@ export function ThemeForm({
                   key={preset.key}
                   className={
                     active
-                      ? "cursor-pointer rounded-xl border-2 border-[var(--bp-teal)] p-3"
+                      ? "cursor-pointer rounded-xl border-2 border-[var(--bp-deep)] p-3"
                       : "cursor-pointer rounded-xl border border-[var(--bp-line)] p-3 hover:border-[var(--bp-line-strong)]"
                   }
                 >
@@ -369,7 +372,7 @@ export function ThemeForm({
             <div
               role="status"
               aria-live="polite"
-              className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+              className="mt-4 rounded-xl border border-[rgba(184,150,90,0.55)] bg-[var(--bp-gold-soft)] p-4 text-sm text-[var(--bp-ink)]"
             >
               <p className="font-medium">Kontras warna belum aman dibaca.</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
@@ -769,7 +772,7 @@ export function ThemeForm({
             title="Hapus musik?"
             message="Berkas musik dilepas dari undangan. Unggah ulang bila ingin memakainya lagi."
             disabled={removePending || !musicTrackPath}
-            className="bp-button bp-button--ghost border-red-300 text-red-700"
+            className="bp-button bp-button--danger"
           >
             {removePending ? "Menghapus…" : "Hapus musik"}
           </ConfirmSubmit>

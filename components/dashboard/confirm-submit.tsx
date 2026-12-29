@@ -63,33 +63,35 @@ export function ConfirmSubmit({
         aria-describedby={descriptionId}
         onClose={() => setOpen(false)}
         onCancel={() => setOpen(false)}
-        className="bp-panel m-auto w-[min(92vw,28rem)] p-5 text-[var(--bp-ink)] shadow-[var(--bp-shadow)] backdrop:bg-[rgba(11,43,43,0.55)]"
+        className="m-auto w-[min(92vw,28rem)] overflow-hidden rounded-2xl border border-[var(--bp-line)] bg-[var(--bp-paper-bright)] p-0 text-[var(--bp-ink)] shadow-[var(--bp-shadow)] backdrop:bg-[rgba(15,30,54,0.58)]"
       >
-        <h2 id={titleId} className="text-lg font-semibold tracking-tight text-[var(--bp-ink)]">
-          {title}
-        </h2>
-        <p id={descriptionId} className="mt-2 text-sm text-[var(--bp-muted)]">
-          {message}
-        </p>
-        <div className="mt-4 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="bp-button bp-button--ghost"
-          >
-            Batal
-          </button>
-          <button
-            type="button"
-            onClick={confirm}
-            className={
-              tone === "default"
-                ? "bp-button"
-                : "inline-flex min-h-11 items-center justify-center rounded-full border border-red-700 bg-red-700 px-4 text-sm font-semibold text-white transition hover:bg-red-800"
-            }
-          >
-            {confirmLabel}
-          </button>
+        <div className="border-b-2 border-[var(--bp-gold)] bg-[var(--bp-deep)] px-5 py-3">
+          <h2 id={titleId} className="text-lg font-semibold tracking-tight text-[var(--bp-paper)]">
+            {title}
+          </h2>
+        </div>
+        <div className="p-5">
+          <p id={descriptionId} className="text-sm text-[var(--bp-muted)]">
+            {message}
+          </p>
+          <div className="mt-5 flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="bp-button bp-button--ghost"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={confirm}
+              className={
+                tone === "default" ? "bp-button" : "bp-button bp-button--danger-solid"
+              }
+            >
+              {confirmLabel}
+            </button>
+          </div>
         </div>
       </dialog>
     </>

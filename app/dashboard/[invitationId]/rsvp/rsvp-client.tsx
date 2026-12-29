@@ -192,7 +192,7 @@ export function RsvpClient({
       {rowsError ? (
         <p
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          className="rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]"
         >
           Gagal memuat RSVP. Coba muat ulang halaman.
         </p>
@@ -268,11 +268,7 @@ export function RsvpClient({
                       </p>
                       <h2 className="mt-1 font-medium">{event.title}</h2>
                     </div>
-                    {active ? (
-                      <span className="shrink-0 rounded-full border border-[var(--bp-teal)] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--bp-teal)]">
-                        Difilter
-                      </span>
-                    ) : null}
+                  {active ? <span className="bp-badge shrink-0">Difilter</span> : null}
                   </div>
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                     <div>
@@ -300,7 +296,7 @@ export function RsvpClient({
                     Potensi katering: {stat.pax + stat.raguPax} pax ({stat.pax} pasti +{" "}
                     {stat.raguPax} estimasi ragu).
                   </p>
-                  <p className="mt-2 text-xs font-medium text-[var(--bp-teal)]">
+                  <p className="mt-2 text-xs font-medium text-[var(--bp-gold-text)]">
                     {active ? "Klik untuk menampilkan semua acara" : "Klik untuk memfilter respons acara ini"}
                   </p>
                 </div>
@@ -350,7 +346,7 @@ export function RsvpClient({
                     <p className="flex flex-wrap items-center gap-2 font-medium text-[var(--bp-ink)]">
                       <span>{guestDisplayName(guest.title, guest.name)}</span>
                       {reminded ? (
-                        <span className="rounded-full border border-[var(--bp-line-strong)] bg-[var(--bp-stub)] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--bp-muted)]">
+                        <span className="bp-badge">
                           Baru diingatkan
                         </span>
                       ) : null}
@@ -384,14 +380,14 @@ export function RsvpClient({
               {showAllFollowUp ? (
                 <Link
                   href={`/dashboard/${invitationId}/rsvp`}
-                  className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-teal)] underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
                 >
                   Tampilkan lebih sedikit
                 </Link>
               ) : (
                 <Link
                   href={`/dashboard/${invitationId}/rsvp?followup=semua`}
-                  className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-teal)] underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--bp-gold-text)] underline underline-offset-4 hover:text-[var(--bp-ink)]"
                 >
                   Tampilkan semua {followUpGuests.length} tamu
                 </Link>
