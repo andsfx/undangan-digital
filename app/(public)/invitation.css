@@ -279,12 +279,25 @@ html:has(.inv-lightbox[open]),
 
 .bw-ticket-top {
   position: relative;
+  z-index: 2;
+  overflow: visible;
+  filter: drop-shadow(0 16px 28px rgba(15, 30, 54, 0.08));
+}
+
+.bw-ticket-top-card {
   background: var(--bw-card, #ffffff);
   border: 1px solid var(--bw-border-strong);
   border-bottom: none;
   border-radius: 18px 18px 0 0;
   overflow: hidden;
-  box-shadow: 0 18px 36px rgba(15, 30, 54, 0.1);
+  -webkit-mask-image:
+    radial-gradient(circle 10px at 0 100%, transparent 9.5px, #000 10px),
+    radial-gradient(circle 10px at 100% 100%, transparent 9.5px, #000 10px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle 10px at 0 100%, transparent 9.5px, #000 10px),
+    radial-gradient(circle 10px at 100% 100%, transparent 9.5px, #000 10px);
+  mask-composite: intersect;
 }
 
 .bw-ticket-head-bar {
@@ -316,7 +329,7 @@ html:has(.inv-lightbox[open]),
 }
 
 .bw-ticket-body {
-  padding: 20px 22px 16px;
+  padding: 20px 22px 28px;
 }
 
 .bw-route-row {
@@ -461,45 +474,117 @@ html:has(.inv-lightbox[open]),
   color: var(--bw-accent-text);
 }
 
+.bw-tear-teeth {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  width: calc(100% - 20px);
+  height: 9px;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 3;
+}
+
+.bw-tear-teeth--top {
+  top: calc(100% - 1px);
+}
+
+.bw-tear-teeth--stub {
+  bottom: calc(100% - 1px);
+}
+
 .bw-ticket-perf {
   position: relative;
-  height: 24px;
+  z-index: 6;
+  height: 44px;
+  margin: -22px 0;
   display: flex;
   align-items: center;
-  padding: 0 18px;
-  background:
-    radial-gradient(
-      circle at 0 50%,
-      transparent 10.5px,
-      var(--bw-border-strong) 10.5px,
-      var(--bw-border-strong) 11.6px,
-      var(--bw-card) 11.6px
-    )
-    left center / 50.5% 100% no-repeat,
-    radial-gradient(
-      circle at 100% 50%,
-      transparent 10.5px,
-      var(--bw-border-strong) 10.5px,
-      var(--bw-border-strong) 11.6px,
-      var(--bw-card) 11.6px
-    )
-    right center / 50.5% 100% no-repeat;
+  padding: 0 12px;
+  overflow: visible;
+  touch-action: pan-y;
 }
 
 .bw-ticket-perf-line {
-  display: block;
-  width: 100%;
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 50%;
   border-top: 1.5px dashed var(--bw-border-strong);
+  pointer-events: none;
+}
+
+.bw-tear-seam-label {
+  position: absolute;
+  inset: 0 18px 0 62px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bw-accent-text);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.bw-tear-seam-label > span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bw-card);
+  border: 1px solid var(--bw-border);
+}
+
+.bw-tear-thumb {
+  position: relative;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--bw-accent) 55%, transparent);
+  background: var(--bw-fill);
+  color: var(--bw-on-fill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: pan-y;
+  box-shadow: 0 6px 16px rgba(15, 30, 54, 0.22);
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.bw-tear-thumb:active {
+  cursor: grabbing;
+}
+
+.bw-tear-thumb:disabled {
+  cursor: default;
 }
 
 .bw-ticket-stub {
   position: relative;
+  z-index: 2;
+  overflow: visible;
+  filter: drop-shadow(0 16px 26px rgba(15, 30, 54, 0.08));
+}
+
+.bw-ticket-stub-card {
   background: var(--bw-card, #ffffff);
   border: 1px solid var(--bw-border-strong);
   border-top: none;
   border-radius: 0 0 18px 18px;
-  padding: 14px 22px 20px;
-  box-shadow: 0 18px 34px rgba(15, 30, 54, 0.09);
+  padding: 28px 22px 20px;
+  -webkit-mask-image:
+    radial-gradient(circle 10px at 0 0, transparent 9.5px, #000 10px),
+    radial-gradient(circle 10px at 100% 0, transparent 9.5px, #000 10px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle 10px at 0 0, transparent 9.5px, #000 10px),
+    radial-gradient(circle 10px at 100% 0, transparent 9.5px, #000 10px);
+  mask-composite: intersect;
 }
 
 .bw-barcode-row {
@@ -551,73 +636,6 @@ html:has(.inv-lightbox[open]),
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.bw-tear-rail {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 52px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--bw-card-alt);
-  border: 1px solid var(--bw-border-strong);
-  box-shadow: inset 0 1px 3px rgba(15, 30, 54, 0.08);
-  overflow: hidden;
-  touch-action: pan-y;
-}
-
-.bw-tear-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--bw-accent-soft);
-  transform: scaleX(0);
-  transform-origin: left center;
-  pointer-events: none;
-}
-
-.bw-tear-label {
-  position: absolute;
-  inset: 0 16px 0 58px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--bw-ink);
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-.bw-tear-thumb {
-  position: relative;
-  z-index: 2;
-  width: 48px;
-  height: 44px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--bw-accent) 45%, transparent);
-  background: var(--bw-fill);
-  color: var(--bw-on-fill);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: grab;
-  touch-action: pan-y;
-  box-shadow: 0 4px 12px rgba(15, 30, 54, 0.18);
-  transition: background-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.bw-tear-thumb:active {
-  cursor: grabbing;
-}
-
-.bw-tear-thumb:disabled {
-  cursor: default;
 }
 
 .bw-cover-hint {
@@ -1447,6 +1465,7 @@ html:has(.inv-lightbox[open]),
 .bw-mrz-code {
   color: var(--bw-dark-accent);
   text-align: left;
+  white-space: nowrap;
 }
 
 .bw-mrz-plane {
@@ -1456,6 +1475,7 @@ html:has(.inv-lightbox[open]),
 
 .bw-mrz-date {
   text-align: right;
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- events (flight itinerary stubs) */
