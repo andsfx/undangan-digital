@@ -502,12 +502,28 @@ export function useBoardingScrollMotion({
               addReveal(section, (tl) => {
                 const head = query(".bw-sec-head", section);
                 const stamps = query(".bw-stamp-btn", section);
+                const visaMarks = query(".bw-visa-stamp-wrap", section);
                 const log = query(".bw-stamp-log", section);
                 if (head.length) tl.from(head, { y: dist * 0.75, opacity: 0, duration: 0.35 });
                 if (stamps.length) {
-                  tl.from(stamps, { y: 12, opacity: 0, duration: 0.36, stagger: 0.05 }, "-=0.18");
+                  tl.from(stamps, { y: 12, opacity: 0, duration: 0.32, stagger: 0.06 }, "-=0.18");
                 }
-                if (log.length) tl.from(log, { y: dist, opacity: 0, duration: 0.45 }, "-=0.2");
+                if (visaMarks.length) {
+                  tl.fromTo(
+                    visaMarks,
+                    { scale: 1.5, opacity: 0 },
+                    {
+                      scale: 1,
+                      opacity: 1,
+                      duration: 0.28,
+                      stagger: 0.07,
+                      ease: "back.out(1.8)",
+                      clearProps: "opacity",
+                    },
+                    "-=0.22",
+                  );
+                }
+                if (log.length) tl.from(log, { y: dist, opacity: 0, duration: 0.45 }, "-=0.18");
               });
               continue;
             }
@@ -613,26 +629,45 @@ export function useBoardingScrollMotion({
                   const couple = query(".bw-closing-couple", section);
                   const parents = query(".bw-closing-parents", section);
 
-                  if (head.length) tl.from(head, { y: dist * 0.75, opacity: 0, duration: 0.32 }, 0);
+                  if (head.length) tl.from(head, { y: dist * 0.75, opacity: 0, duration: 0.3 }, 0);
                   if (stamp.length) {
-                    tl.from(
+                    // Hentakan cap tinta paspor: jatuh cepat lalu mantul tipis sebelum menempel diam.
+                    tl.fromTo(
                       stamp,
-                      { scale: 1.12, rotation: -3, opacity: 0, duration: 0.38 },
-                      0.08,
+                      { scale: 1.75, rotation: -12, opacity: 0 },
+                      {
+                        scale: 0.93,
+                        rotation: -1.5,
+                        opacity: 1,
+                        duration: 0.24,
+                        ease: "power4.in",
+                        clearProps: "",
+                      },
+                      0.06,
+                    ).to(
+                      stamp,
+                      {
+                        scale: 1,
+                        rotation: 0,
+                        duration: 0.2,
+                        ease: "back.out(2.2)",
+                        clearProps: CLEAR_PROPS,
+                      },
+                      ">",
                     );
                   }
                   if (textGroup.length) {
                     tl.from(
                       textGroup,
                       { y: dist, opacity: 0, duration: 0.4, stagger: 0.06 },
-                      0.18,
+                      0.26,
                     );
                   }
                   if (couple.length) {
-                    tl.from(couple, { y: distLg, opacity: 0, duration: 0.44 }, 0.36);
+                    tl.from(couple, { y: distLg, opacity: 0, duration: 0.44 }, 0.42);
                   }
                   if (parents.length) {
-                    tl.from(parents, { y: 10, opacity: 0, duration: 0.32 }, 0.46);
+                    tl.from(parents, { y: 10, opacity: 0, duration: 0.32 }, 0.52);
                   }
                 },
                 "top 92%",

@@ -8,6 +8,7 @@ import { eventSchedule } from "@/lib/invitation/schedule";
 import type { InvitationPageData, RsvpAnswer, SectionKey } from "@/lib/invitation/types";
 import { Flip, prefersReducedMotion, refreshBoardingTriggers } from "../boarding-motion";
 import { InvitationShell, type QuickJumpItem } from "../invitation-shell";
+import { ClosingSection, type ClosingData } from "./closing";
 import { CoupleSection, type CoupleData } from "./couple";
 import { DepartureBoard, HeroDeparture } from "./hero-departure";
 import { RsvpSection } from "./rsvp";
@@ -20,6 +21,7 @@ export interface SectionSlot {
     data: CoupleData;
     photos: { groom?: MediaItem; bride?: MediaItem };
   };
+  closing?: ClosingData;
 }
 
 type SessionData = RsvpPage & Pick<InvitationPageData, "groomNickname" | "brideNickname" | "coverUrl"> & {
@@ -137,7 +139,7 @@ export function InvitationSections({ data, initialNow, preview, slots, quickNav,
       >
         {adjacent || split ? board : null}
       </HeroDeparture>
-      {slots.map(({ key, content, couple }) => {
+      {slots.map(({ key, content, couple, closing }) => {
         if (key === "countdown") {
           if (adjacent || split) return null;
           return (
@@ -154,6 +156,16 @@ export function InvitationSections({ data, initialNow, preview, slots, quickNav,
               photos={couple.photos}
               flightNumber={flightNumber}
               compactDate={compactDate}
+            />
+          );
+        }
+        if (key === "closing" && closing) {
+          return (
+            <ClosingSection
+              key={key}
+              data={closing}
+              compactDate={compactDate}
+              hasEvent={Boolean(primaryDate)}
             />
           );
         }

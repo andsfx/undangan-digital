@@ -1732,13 +1732,18 @@ html:has(.inv-lightbox[open]),
 
 .bw-stamps-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
 
+.bw-stamps-grid.is-single {
+  grid-template-columns: minmax(0, 260px);
+  justify-content: center;
+}
+
 .bw-stamp-btn {
-  padding: 16px 14px;
+  padding: 16px 12px 14px;
   border-radius: 14px;
   border: 1.5px dashed var(--bw-border-strong);
   background: var(--bw-card);
@@ -1746,9 +1751,30 @@ html:has(.inv-lightbox[open]),
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 10px;
   cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bw-visa-stamp-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bw-muted);
+  transition: color 0.2s ease;
+}
+
+.bw-stamp-btn.is-active .bw-visa-stamp-wrap {
+  color: var(--bw-accent-text);
+}
+
+.bw-stamp-btn-label {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--bw-ink);
+  text-align: center;
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -1765,6 +1791,24 @@ html:has(.inv-lightbox[open]),
   background: var(--bw-accent-soft);
   color: var(--bw-accent-text);
   box-shadow: 0 10px 26px color-mix(in srgb, var(--bw-accent) 18%, transparent);
+}
+
+.bw-stamp-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.bw-stamp-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bw-accent);
+  display: inline-block;
+  margin-right: 6px;
 }
 
 .bw-stamp-log {
@@ -2648,16 +2692,9 @@ html:has(.inv-lightbox[open]),
 
 .bw-closing-stamp {
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 10px 22px;
-  border-radius: 999px;
-  border: 1.5px dashed color-mix(in srgb, var(--bw-accent) 60%, var(--bw-border));
-  background: var(--bw-accent-soft);
-  color: var(--bw-accent-text);
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .bw-closing-text {
@@ -2731,6 +2768,10 @@ html:has(.inv-lightbox[open]),
   .bw-events-grid,
   .bw-bank-grid,
   .bw-rsvp-grid,
+  .bw-stamps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .bw-stamp-log {
     grid-template-columns: 1fr;
   }

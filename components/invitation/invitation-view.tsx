@@ -1,7 +1,6 @@
 import type { ComponentType } from "react";
 import type { QuickJumpItem } from "./invitation-shell";
 import { InvitationSections, type SectionSlot } from "./sections";
-import { ClosingSection } from "./sections/closing";
 import { EventsSection } from "./sections/events";
 import { GallerySection } from "./sections/gallery";
 import { GiftSection } from "./sections/gift";
@@ -14,7 +13,7 @@ import { couplePhotos } from "@/lib/invitation/couple-media";
 import { rsvpState } from "@/lib/invitation/rsvp-state";
 import type { InvitationPageData, SectionKey } from "@/lib/invitation/types";
 
-const STATIC_SECTIONS: Record<Exclude<SectionKey, "cover" | "countdown" | "rsvp" | "couple" | "story">,
+const STATIC_SECTIONS: Record<Exclude<SectionKey, "cover" | "countdown" | "rsvp" | "couple" | "story" | "closing">,
   ComponentType<{ data: InvitationPageData }>> = {
   quote: QuoteSection,
   events: EventsSection,
@@ -22,7 +21,6 @@ const STATIC_SECTIONS: Record<Exclude<SectionKey, "cover" | "countdown" | "rsvp"
   gallery: GallerySection,
   gift: GiftSection,
   live_stream: LiveStreamSection,
-  closing: ClosingSection,
 };
 
 const NAV_LABELS: Partial<Record<SectionKey, string>> = {
@@ -70,6 +68,12 @@ export function InvitationView({
       const items = media.filter((item) => item.kind === "story" && (item.url || item.caption?.trim()));
       if (!items.length) continue;
       slots.push({ key, content: <StorySection items={items} /> });
+    } else if (key === "closing") {
+      const { groomNickname, brideNickname, groomParents, brideParents } = data;
+      slots.push({
+        key,
+        closing: { groomNickname, brideNickname, groomParents, brideParents, guest },
+      });
     } else {
       const Component = STATIC_SECTIONS[key];
       slots.push({ key, content: <Component data={data} /> });

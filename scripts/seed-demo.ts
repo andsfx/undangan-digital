@@ -24,7 +24,7 @@ const MEDIA_BUCKET = "invitation-media";
 const DEMO_MEDIA_DIR = path.join(process.cwd(), "prisma", "data", "demo-media");
 
 interface DemoMediaSeed {
-  kind: "couple" | "gallery";
+  kind: "couple" | "gallery" | "story";
   file: string;
   caption: string | null;
   width: number;
@@ -45,6 +45,42 @@ const DEMO_MEDIA: DemoMediaSeed[] = [
   { kind: "gallery", file: "gallery-01.jpg", caption: "Potret pasangan", width: 900, height: 1412, sortOrder: 10 },
   { kind: "gallery", file: "gallery-02.jpg", caption: "Kebun teh sore hari", width: 900, height: 1354, sortOrder: 20 },
   { kind: "gallery", file: "gallery-03.jpg", caption: "Buket pengantin", width: 900, height: 1348, sortOrder: 30 },
+  {
+    kind: "story",
+    file: "gallery-01.jpg",
+    caption:
+      "2021 · Pertemuan Pertama — Segalanya bermula dari pertemuan tak terduga di ruang diskusi desain Jakarta Selatan. Percakapan pertama tentang arsitektur, kopi, dan rencana perjalanan menjadi tiket awal kisah kami.",
+    width: 900,
+    height: 1412,
+    sortOrder: 40,
+  },
+  {
+    kind: "story",
+    file: "gallery-02.jpg",
+    caption:
+      "2023 · Menjalin Kasih — Melintasi dua tahun penuh cerita, kami menemukan ketenangan di ketinggian yang sama. Saling menguatkan dalam pekerjaan, tawa, dan impian membuat kami mantap berjalan seiring.",
+    width: 900,
+    height: 1354,
+    sortOrder: 50,
+  },
+  {
+    kind: "story",
+    file: "gallery-03.jpg",
+    caption:
+      "2025 · Lamaran Keluarga — Dengan restu penuh kedua orang tua dan keluarga besar, niat tulus kami dikukuhkan dalam momen lamaran yang hangat menuju hari yang dinantikan.",
+    width: 900,
+    height: 1348,
+    sortOrder: 60,
+  },
+  {
+    kind: "story",
+    file: "couple-01.jpg",
+    caption:
+      "2026 · Menuju Hari Bahagia — Sabtu, 12 Desember 2026 menjadi titik pendaratan paling indah dalam perjalanan kami untuk resmi memulai kehidupan baru bersama. Mohon doa restu dari Anda semua.",
+    width: 900,
+    height: 676,
+    sortOrder: 70,
+  },
 ];
 
 /**
@@ -97,7 +133,7 @@ const SECTION_ORDER = [
 ];
 
 const SECTION_VISIBILITY = {
-  story: false,
+  story: true,
   live_stream: false,
 };
 
@@ -179,17 +215,17 @@ async function uploadDemoMedia(invitationId: string) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  for (const item of DEMO_MEDIA) {
-    const body = await readFile(path.join(DEMO_MEDIA_DIR, item.file));
+  for (const file of new Set(DEMO_MEDIA.map((item) => item.file))) {
+    const body = await readFile(path.join(DEMO_MEDIA_DIR, file));
     const { error } = await supabase.storage
       .from(MEDIA_BUCKET)
-      .upload(`${invitationId}/${item.file}`, body, {
+      .upload(`${invitationId}/${file}`, body, {
         contentType: "image/jpeg",
         upsert: true,
       });
 
     if (error) {
-      throw new Error(`gagal mengunggah ${item.file}: ${error.message}`);
+      throw new Error(`gagal mengunggah ${file}: ${error.message}`);
     }
   }
 }
