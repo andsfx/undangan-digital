@@ -674,7 +674,9 @@ html:has(.inv-lightbox[open]),
   top: 0;
   z-index: 35;
   flex: none;
-  background: var(--bw-bg);
+  background: color-mix(in srgb, var(--bw-bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--bw-border);
 }
 
@@ -786,10 +788,12 @@ html:has(.inv-lightbox[open]),
   flex: none;
   display: flex;
   justify-content: center;
-  gap: 2px;
-  padding: 6px;
+  gap: 4px;
+  padding: 6px 10px;
   border-bottom: 1px solid var(--bw-border);
-  background: var(--bw-bg);
+  background: color-mix(in srgb, var(--bw-bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .bw-quick-nav__item {
@@ -2785,14 +2789,26 @@ html:has(.inv-lightbox[open]),
 
 /* ---------------------------------------------------------------- responsive */
 
-@container (max-width: 760px) {
+@container invitation (max-width: 760px) {
+  .bw-section-wrap {
+    padding: 24px 14px;
+  }
+
   .bw-hero-grid.is-split,
   .bw-passport-grid,
   .bw-events-grid,
   .bw-bank-grid,
   .bw-rsvp-grid,
+  .bw-location-grid {
+    grid-template-columns: 1fr;
+  }
+
   .bw-stamps-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .bw-stamps-grid.is-single {
+    grid-template-columns: 1fr !important;
   }
 
   .bw-stamp-log {
@@ -2802,11 +2818,30 @@ html:has(.inv-lightbox[open]),
   .inv-choice-group {
     grid-template-columns: 1fr;
   }
+
+  .bw-solari-board {
+    padding: 18px 14px;
+    gap: 14px;
+  }
+
+  .bw-solari-grid {
+    gap: 7px;
+  }
 }
 
-@container invitation (max-width: 760px) {
-  .bw-section-wrap { padding: 24px 14px; }
-  .bw-solari-board { padding: 18px 12px; }
+@container invitation (max-width: 640px) {
+  .bw-gallery-card {
+    padding: 14px;
+  }
+
+  .inv-gallery__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .inv-gallery__caption {
+    font-size: 12px;
+  }
 }
 
 @container invitation (max-width: 520px) {
@@ -2822,54 +2857,79 @@ html:has(.inv-lightbox[open]),
     flex-basis: 100%;
   }
 
-  .inv-demo-bar__chip { justify-content: center; }
-  .bw-nav-inner { padding-inline: 10px; }
-  .bw-cover-overlay { padding-inline: 12px; }
-  .bw-ticket-head-bar { padding: 10px 14px; }
-  .bw-ticket-couple-row > div { flex: 1 1 150px; }
-  .bw-ticket-couple { font-size: clamp(28px, 8.5cqi, 36px); }
-  .bw-ticket-meta-grid { gap: 5px; }
-  .bw-ticket-meta-val { font-size: 11px; }
-  .bw-stub-body, .bw-rsvp-panel, .bw-metallic-card, .bw-cargo-card { padding: 16px; }
-  .bw-stub-lower { padding: 12px; }
-  .bw-hero-title { font-size: clamp(38px, 10cqi, 50px); }
-  .bw-hero-main { gap: 9px; }
-  .bw-passenger-chip { margin: 0 0 6px; }
-  .bw-hero-date { letter-spacing: 0.1em; }
-  .bw-stub-actions { justify-content: center; }
-  .bw-sec-head { gap: 8px; }
-  .bw-seg { margin-inline-start: auto; }
-  .bw-wish-head, .inv-rsvp__summary li { flex-wrap: wrap; }
-
-  .bw-ticket-body {
-    padding: 16px 16px 14px;
+  .inv-demo-bar__chip {
+    justify-content: center;
   }
 
-  .bw-ticket-stub {
-    padding: 14px 16px 18px;
+  .bw-nav-inner {
+    padding-inline: 10px;
+  }
+
+  .bw-cover-overlay {
+    padding-inline: 12px;
+  }
+
+  .bw-ticket-head-bar {
+    padding: 10px 14px;
+  }
+
+  .bw-ticket-body {
+    padding: 16px 16px 26px;
+  }
+
+  .bw-ticket-stub-card {
+    padding: 26px 16px 18px;
   }
 
   .bw-iata {
     font-size: 25px;
   }
 
-  .bw-passport-body {
-    padding: 16px;
-    gap: 14px;
+  .bw-ticket-couple-row > div {
+    flex: 1 1 150px;
   }
 
-  .bw-kpi-row {
-    gap: 10px;
+  .bw-ticket-couple {
+    font-size: clamp(28px, 8.5cqi, 36px);
   }
 
-  .bw-kpi-card {
-    padding: 13px;
-    flex-direction: column;
-    align-items: flex-start;
+  .bw-ticket-meta-grid {
+    gap: 5px;
   }
 
-  .bw-kpi-val {
-    font-size: 22px;
+  .bw-ticket-meta-val {
+    font-size: 11px;
+  }
+
+  .bw-sec-head {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .bw-seg {
+    margin-inline-start: auto;
+  }
+
+  .bw-seg-btn {
+    padding: 5px 9px;
+    font-size: 9.5px;
+  }
+
+  .bw-hero-main {
+    padding: 24px 16px;
+    gap: 9px;
+  }
+
+  .bw-hero-title {
+    font-size: clamp(36px, 10cqi, 48px);
+  }
+
+  .bw-hero-date {
+    letter-spacing: 0.1em;
+  }
+
+  .bw-passenger-chip {
+    margin: 0 0 6px;
   }
 
   .bw-hero-actions {
@@ -2883,22 +2943,194 @@ html:has(.inv-lightbox[open]),
     width: 100%;
   }
 
-  .bw-solari-grid {
-    gap: 7px;
-  }
-
   .bw-flap-tile {
-    padding: 12px 2px 10px;
+    padding: 12px 4px 10px;
   }
 
   .bw-flap-num {
     font-size: clamp(20px, 6.2cqi, 26px);
+  }
+
+  .bw-quote-card {
+    padding: 24px 18px;
+  }
+
+  .bw-passport-top {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+
+  .bw-passport-body {
+    padding: 18px 16px;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .bw-monogram-seal {
+    width: 58px;
+    height: 58px;
+    font-size: 25px;
+  }
+
+  .bw-monogram-seal--photo {
+    width: 72px;
+    height: 88px;
+  }
+
+  .bw-mrz {
+    padding: 8px 14px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    gap: 6px;
+  }
+
+  .bw-stub-body {
+    padding: 18px 16px 14px;
+  }
+
+  .bw-stub-lower {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px 16px;
+  }
+
+  .bw-stub-lower > .bw-mono {
+    text-align: center;
+  }
+
+  .bw-stub-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .bw-stub-actions > .bw-btn--primary {
+    grid-column: 1 / -1;
+  }
+
+  .bw-stub-actions .bw-btn,
+  .bw-stub-actions .inv-button {
+    width: 100%;
+    padding-inline: 10px;
+    font-size: 11.5px;
+  }
+
+  .bw-dress-card {
+    padding: 18px 16px;
+  }
+
+  .bw-swatch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .bw-swatch-btn {
+    padding: 9px;
+    gap: 8px;
+  }
+
+  .bw-location-card {
+    padding: 18px 16px;
+  }
+
+  .bw-location-card .bw-btn {
+    width: 100%;
+  }
+
+  .bw-stamp-btn {
+    padding: 12px 8px;
+    gap: 6px;
+  }
+
+  .bw-stamp-log {
+    padding: 18px 16px;
+    gap: 16px;
+  }
+
+  .bw-stamp-photo {
+    aspect-ratio: 4 / 3;
+    max-height: 260px;
+  }
+
+  .bw-metallic-card {
+    padding: 18px 16px;
+  }
+
+  .bw-bank-num {
+    font-size: clamp(14.5px, 4.3cqi, 18px);
+    letter-spacing: 0.07em;
+    word-break: break-word;
+  }
+
+  .bw-metallic-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .bw-metallic-foot .inv-gift__copy {
+    width: 100%;
+  }
+
+  .bw-cargo-card {
+    padding: 18px 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .bw-cargo-info {
+    min-width: 0;
+  }
+
+  .bw-cargo-card > :last-child,
+  .bw-cargo-card .inv-gift__copy {
+    width: 100%;
+  }
+
+  .bw-kpi-row {
+    gap: 10px;
+  }
+
+  .bw-kpi-card {
+    padding: 13px 14px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .bw-kpi-val {
+    font-size: 22px;
+  }
+
+  .bw-rsvp-panel {
+    padding: 18px 16px;
+  }
+
+  .bw-wish-head,
+  .inv-rsvp__summary li {
+    flex-wrap: wrap;
+  }
+
+  .bw-closing-card {
+    padding: 28px 18px;
+  }
+
+  .bw-closing-stamp svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .bw-watermark {
+    font-size: clamp(76px, 24cqi, 128px);
   }
 }
 
 @container invitation (max-width: 360px) {
   .bw-ticket-meta-grid { grid-template-columns: 1fr 1.1fr 0.8fr; }
   .bw-ticket-meta-label, .bw-flap-label { letter-spacing: 0.08em; }
+  .bw-tear-seam-label { font-size: 8.5px; letter-spacing: 0.08em; }
   .bw-btn--full { padding-inline: 8px; }
   .bw-solari-grid { gap: 4px; }
   .bw-kpi-label { letter-spacing: 0.08em; }

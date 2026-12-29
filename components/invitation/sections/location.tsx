@@ -15,7 +15,7 @@ export function LocationSection({ data }: { data: InvitationPageData }) {
         <div className="bw-location-grid">
           {data.events.map((event) => (
             <article className="bw-card bw-location-card" key={event.id}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
                 <h3 className="bw-serif" style={{ margin: 0, fontSize: "24px", fontWeight: 600, color: "var(--bw-ink)" }}>
                   {event.venueName ?? event.title}
                 </h3>
