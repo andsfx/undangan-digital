@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { invitationStatusLabel } from "@/lib/dashboard/labels";
 
 export interface PreviewGuestOption {
   slug: string;
@@ -88,9 +89,9 @@ export function PreviewToolbar({
         role="status"
         className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-950"
       >
-        Mode Pratinjau — belum dilihat publik
+        Pratinjau undangan
         <span className="ml-2 font-normal text-amber-900">
-          (status: {status === "active" ? "aktif" : status})
+          Status: {invitationStatusLabel(status)}. Jawaban dan ucapan tidak dikirim.
         </span>
       </p>
 
@@ -114,7 +115,7 @@ export function PreviewToolbar({
           <label className="flex flex-wrap items-center gap-2 text-sm">
             <span className="bp-label">Pilih tamu</span>
             <select
-              className="bp-field max-w-xs"
+              className="bp-field w-full max-w-xs min-w-0"
               value={guestSlug}
               onChange={(event) => selectGuest(event.target.value)}
             >

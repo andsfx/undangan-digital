@@ -30,9 +30,9 @@ export function IcsButton({ event }: { event: EventData }) {
       type="button"
       className="inv-button inv-button--ghost"
       onClick={handleDownload}
-      aria-label={`Unduh file kalender .ics untuk ${event.title}`}
+      aria-label={`Unduh jadwal (.ics) untuk ${event.title}`}
     >
-      Apple / .ics
+      Unduh jadwal (.ics)
     </button>
   );
 }

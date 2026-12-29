@@ -41,7 +41,7 @@ Batasan Fase 2:
 
 | Item | Status |
 | --- | --- |
-| `/api/rsvp` | selesai; upsert batch per guest+event, kursi tamu (`seats`) ditegakkan, verifikasi double POST = 1 baris |
+| `/api/rsvp` | RPC `save_rsvp` khusus server menyimpan jawaban per tamu dan acara beserta ucapan dalam satu transaksi. Kuota kursi berlaku dan pengiriman ulang tidak menggandakan jawaban atau ucapan yang sama. |
 | `/api/wishes` | selesai; `pending`, `ip_hash`, blokir URL, rate limit 5/10 menit |
 | Form RSVP + ucapan | selesai; satu form multi-acara tanpa pilihan default, ringkasan + "Ubah jawaban"; RSVP hanya di halaman tamu, ucapan juga di halaman non-guest |
 | Verifikasi | 49/49 remote tetap, build/tsc/lint hijau, fixture `rsvp=0`, deadline 2026-12-05 |
@@ -220,6 +220,8 @@ kebenaran DDL hanya `prisma/migrations/*.sql`. Prisma schema tidak bisa menyatak
 partial index (`invitations`, `guests`, `vendors_source_url_uniq`) dan tidak menulis
 `dress_code_colors NOT NULL`; migrasi yang digenerate Prisma akan menghapus keduanya.
 Untuk produksi pakai `npm run db:migrate` (`prisma migrate deploy`).
+
+Sebelum merilis API RSVP, terapkan migrasi `20261229000000_save_rsvp` di lingkungan tujuan. Jalankan `npm run db:verify` untuk menguji migrasi secara lokal tanpa terhubung ke Supabase.
 
 ## Keamanan kredensial
 

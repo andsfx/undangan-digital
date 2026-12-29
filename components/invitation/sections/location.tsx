@@ -9,10 +9,7 @@ export function LocationSection({ data }: { data: InvitationPageData }) {
     <section className="bw-section-wrap" id="location" data-section="location">
       <div className="bw-section-inner">
         <div className="bw-sec-head">
-          <span className="bw-sec-kicker">
-            <strong>MAP</strong>/<span>TERMINAL &amp; NAVIGATION</span>
-          </span>
-          <span className="bw-sec-meta">PETA LOKASI ACARA</span>
+          <span className="bw-sec-kicker"><span>Lokasi acara</span></span>
         </div>
 
         <div className="bw-location-grid">
@@ -41,7 +38,7 @@ export function LocationSection({ data }: { data: InvitationPageData }) {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Buka di Google Maps ↗
+                    Buka di Google Maps
                   </a>
                 </div>
               ) : null}

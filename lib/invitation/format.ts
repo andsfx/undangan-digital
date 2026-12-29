@@ -83,9 +83,7 @@ export function calendarUrl(event: {
   address: string | null;
 }): string {
   const start = calendarStamp(event.startsAt);
-  const end = calendarStamp(
-    event.endsAt ?? new Date(Date.parse(event.startsAt) + 2 * 60 * 60 * 1000).toISOString(),
-  );
+  const end = event.endsAt ? calendarStamp(event.endsAt) : start;
   const location = [event.venueName, event.address].filter(Boolean).join(", ");
   const params = new URLSearchParams({
     action: "TEMPLATE",
@@ -117,9 +115,6 @@ export function buildIcsContent(event: {
   address: string | null;
 }): string {
   const start = calendarStamp(event.startsAt);
-  const end = calendarStamp(
-    event.endsAt ?? new Date(Date.parse(event.startsAt) + 2 * 60 * 60 * 1000).toISOString(),
-  );
   const now = calendarStamp(new Date().toISOString());
   const location = [event.venueName, event.address].filter(Boolean).join(", ");
 
@@ -133,7 +128,7 @@ export function buildIcsContent(event: {
     `UID:${event.id}@undangan-digital`,
     `DTSTAMP:${now}`,
     `DTSTART:${start}`,
-    `DTEND:${end}`,
+    ...(event.endsAt ? [`DTEND:${calendarStamp(event.endsAt)}`] : []),
     `SUMMARY:${escapeIcsText(event.title)}`,
   ];
   if (location) {

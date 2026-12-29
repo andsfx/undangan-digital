@@ -232,6 +232,12 @@ async function main() {
     ),
   );
   await db.exec(
+    readFileSync(
+      path.join(process.cwd(), "prisma/migrations/20261229000000_save_rsvp/migration.sql"),
+      "utf8",
+    ),
+  );
+  await db.exec(
     "grant select, insert, delete on table public.invitation_invites to authenticated",
   );
   await db.exec(
@@ -435,22 +441,22 @@ async function main() {
     db.query("insert into invitation_views (invitation_id, guest_id) values ($1,$2)", [invId, guestId]),
   );
 
-  // ---------- Jalur service_role (server route) ----------
+  const submitRsvp = async (paxCount: number) => {
+    const result = await db.query<{ code: string }>(
+      "select public.save_rsvp('andi-nama', 'budi', $1::jsonb, null, false, null) as code",
+      [JSON.stringify([{ eventId, attendance: "hadir", paxCount }])],
+    );
+    return result.rows[0].code;
+  };
+  await expectDenied("editor tidak bisa memanggil save_rsvp", () => submitRsvp(1));
+  await actAs(null, "anon");
+  await expectDenied("anon tidak bisa memanggil save_rsvp", () => submitRsvp(1));
   await actAs(null, "service_role");
-  await db.query(
-    `insert into rsvp (guest_id, event_id, attendance, pax_count)
-     values ($1,$2,'hadir',2)
-     on conflict (guest_id, event_id)
-     do update set attendance = excluded.attendance, pax_count = excluded.pax_count`,
-    [guestId, eventId],
-  );
-  await db.query(
-    `insert into rsvp (guest_id, event_id, attendance, pax_count)
-     values ($1,$2,'hadir',3)
-     on conflict (guest_id, event_id)
-     do update set attendance = excluded.attendance, pax_count = excluded.pax_count`,
-    [guestId, eventId],
-  );
+  eq("RPC menolak RSVP untuk draf", await submitRsvp(1), "not_found");
+  await db.query("update invitations set activated_at = now(), status = 'active' where id = $1", [invId]);
+  await db.query("update guests set seats = 3 where id = $1", [guestId]);
+  eq("RPC menyimpan RSVP", await submitRsvp(2), "ok");
+  eq("RPC memperbarui RSVP", await submitRsvp(3), "ok");
   eq("rsvp dobel tetap 1 baris", await count(
     "select count(*)::int as count from rsvp where guest_id = $1 and event_id = $2",
     [guestId, eventId],

@@ -4,6 +4,7 @@ import { useId, useState, type SyntheticEvent } from "react";
 
 interface WishesFormProps {
   invitation: string;
+  preview: boolean;
   /** Slug tamu; bila diisi, nama diambil dari data tamu dan tidak bisa diubah. */
   guest?: string;
   guestName?: string;
@@ -21,11 +22,12 @@ function errorMessageFor(code: string | null): string {
   if (code === "url") return "Ucapan tidak boleh memuat tautan.";
   if (code === "rate_limited") return "Terlalu banyak ucapan dalam waktu singkat. Coba lagi nanti.";
   if (code === "not_found") return "Undangan tidak ditemukan.";
+  if (code === "server") return "Ucapan belum tersimpan. Coba kirim lagi nanti.";
   if (code === "invalid") return "Periksa kembali nama dan ucapan Anda.";
   return "Ucapan belum terkirim. Periksa koneksi lalu coba lagi.";
 }
 
-export function WishesForm({ invitation, guest, guestName }: WishesFormProps) {
+export function WishesForm({ invitation, guest, guestName, preview }: WishesFormProps) {
   const id = useId();
   const isGuest = Boolean(guest);
 
@@ -37,7 +39,7 @@ export function WishesForm({ invitation, guest, guestName }: WishesFormProps) {
 
   async function onSubmit(formEvent: SyntheticEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    if (submitting) return;
+    if (preview || submitting) return;
 
     const trimmedMessage = message.trim();
     const trimmedName = name.trim();
@@ -48,6 +50,7 @@ export function WishesForm({ invitation, guest, guestName }: WishesFormProps) {
     }
 
     setSubmitting(true);
+    setSuccess(false);
     setError(null);
 
     const payload = {
@@ -64,7 +67,7 @@ export function WishesForm({ invitation, guest, guestName }: WishesFormProps) {
       });
       const body: unknown = await response.json().catch(() => null);
 
-      if (response.ok) {
+      if (response.ok && body && typeof body === "object" && "ok" in body && body.ok === true) {
         setSuccess(true);
         setMessage("");
       } else {
@@ -79,8 +82,8 @@ export function WishesForm({ invitation, guest, guestName }: WishesFormProps) {
     }
   }
 
-  return (
-    <form className="inv-rsvp-form" onSubmit={onSubmit}>
+  const fields = (
+    <>
       <label className="inv-field" htmlFor={`${id}-name`}>
         <span className="inv-field__label">Nama</span>
         {isGuest ? (
@@ -98,8 +101,9 @@ export function WishesForm({ invitation, guest, guestName }: WishesFormProps) {
             type="text"
             value={name}
             maxLength={80}
-            required
-            autoComplete="name"
+            readOnly={preview || submitting}
+            required={!preview}
+            autoComplete={preview ? "off" : "name"}
             onChange={(changeEvent) => setName(changeEvent.target.value)}
           />
         )}
@@ -112,13 +116,24 @@ export function WishesForm({ invitation, guest, guestName }: WishesFormProps) {
           className="inv-textarea"
           rows={4}
           maxLength={500}
-          required
+          readOnly={preview || submitting}
+          required={!preview}
           value={message}
-          onChange={(changeEvent) => setMessage(changeEvent.target.value)}
+          onChange={(changeEvent) => {
+            setMessage(changeEvent.target.value);
+            setSuccess(false);
+          }}
         />
         <span className="inv-form__counter">{message.length}/500</span>
       </label>
+    </>
+  );
 
+  if (preview) return <div className="inv-rsvp-form">{fields}</div>;
+
+  return (
+    <form className="inv-rsvp-form" aria-label="Kirim ucapan" onSubmit={onSubmit}>
+      {fields}
       {error ? (
         <p className="inv-form__error" role="alert">
           {error}
@@ -127,7 +142,7 @@ export function WishesForm({ invitation, guest, guestName }: WishesFormProps) {
 
       {success ? (
         <p className="inv-form__success" role="status">
-          Ucapan terkirim dan menunggu moderasi.
+          Ucapan terkirim dan menunggu persetujuan mempelai.
         </p>
       ) : null}
 

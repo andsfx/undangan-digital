@@ -6,7 +6,7 @@ import {
   parseSectionOrder,
   sectionVisibilitySchema,
 } from "@/lib/invitation/types";
-import { isThemeKey, THEME_PRESETS, themePreset, type ThemeColors } from "@/lib/invitation/themes";
+import { isThemeKey, resolveThemeColors, THEME_PRESETS } from "@/lib/invitation/themes";
 import { createServerClient } from "@/lib/supabase/server";
 import { ThemeForm } from "./theme-form";
 
@@ -104,9 +104,7 @@ export default async function ThemePage({
     sectionVisibility[key] = key === "cover" ? true : visibilityParsed[key] !== false;
   }
 
-  const themeColors: ThemeColors = settings
-    ? tokens.colors
-    : themePreset(THEME_PRESETS[0].key).colors;
+  const themeColors = resolveThemeColors(themeKey, tokens.colors);
 
   return (
     <ThemeForm

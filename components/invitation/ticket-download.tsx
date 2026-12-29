@@ -108,7 +108,7 @@ export function drawTicket(canvas: HTMLCanvasElement, fields: TicketFields, pale
   ctx.fillStyle = palette.muted;
   ctx.font = "500 12px ui-monospace, 'SFMono-Regular', monospace";
   ctx.textAlign = "left";
-  ctx.fillText("BOARDING PASS", innerX, cardY + 52);
+  ctx.fillText("E-TIKET PERNIKAHAN", innerX, cardY + 52);
   ctx.textAlign = "right";
   ctx.fillText("UNDANGAN PRIBADI", innerX + innerW, cardY + 52);
 
@@ -198,7 +198,7 @@ export function drawTicket(canvas: HTMLCanvasElement, fields: TicketFields, pale
   ctx.fillText(boardingCode(fields.code), cardX + cardW / 2, barY + barH + 32);
 
   ctx.font = "400 12px system-ui, -apple-system, sans-serif";
-  ctx.fillText("Tunjukkan tiket ini di meja penerimaan.", cardX + cardW / 2, barY + barH + 62);
+  ctx.fillText("Simpan tiket ini sebagai pengingat jadwal acara.", cardX + cardW / 2, barY + barH + 62);
 }
 
 export function TicketDownload({ fields }: { fields: TicketFields }) {

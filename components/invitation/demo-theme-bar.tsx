@@ -5,8 +5,8 @@ import { useState } from "react";
 import { buildBoardingThemeVars } from "@/components/invitation/theme";
 import { THEME_PRESETS, type ThemePreset } from "@/lib/invitation/themes";
 
-function applyPresetToRoot(preset: ThemePreset): void {
-  const root = document.querySelector<HTMLElement>(".inv-root");
+function applyPresetToRoot(trigger: HTMLElement, preset: ThemePreset): void {
+  const root = trigger.closest<HTMLElement>(".inv-root");
   if (!root) return;
   const vars = buildBoardingThemeVars(preset.colors, preset.key);
   for (const [key, value] of Object.entries(vars)) {
@@ -16,11 +16,6 @@ function applyPresetToRoot(preset: ThemePreset): void {
 
 export function DemoThemeBar({ initialThemeKey }: { initialThemeKey: string }) {
   const [activeKey, setActiveKey] = useState(initialThemeKey);
-
-  function handleSelect(preset: ThemePreset) {
-    setActiveKey(preset.key);
-    applyPresetToRoot(preset);
-  }
 
   return (
     <aside className="inv-demo-bar" aria-label="Coba preset tema demo">
@@ -33,7 +28,10 @@ export function DemoThemeBar({ initialThemeKey }: { initialThemeKey: string }) {
               key={preset.key}
               type="button"
               className={`inv-demo-bar__chip${isActive ? " is-active" : ""}`}
-              onClick={() => handleSelect(preset)}
+              onClick={(event) => {
+                setActiveKey(preset.key);
+                applyPresetToRoot(event.currentTarget, preset);
+              }}
               aria-pressed={isActive}
               title={preset.label}
             >

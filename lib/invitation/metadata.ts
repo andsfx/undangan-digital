@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { formatEventDay } from "./format";
+import { eventSchedule } from "./schedule";
 import type { InvitationPageData } from "./types";
 
 export const NOINDEX_ROBOTS: Metadata["robots"] = {
@@ -16,7 +17,8 @@ export function buildInvitationMetadata(
   const couple = `${data.groomNickname} & ${data.brideNickname}`;
   const title = guestLabel ? `Undangan untuk ${guestLabel} — ${couple}` : `${couple} — Undangan Pernikahan`;
 
-  const date = data.events[0] ? formatEventDay(data.events[0].startsAt) : null;
+  const { event } = eventSchedule(data.events, Date.now());
+  const date = event ? formatEventDay(event.startsAt) : null;
   const fullCouple = `${data.groomFullName ?? data.groomNickname} & ${data.brideFullName ?? data.brideNickname}`;
   const description = `Undangan pernikahan ${fullCouple}${date ? `, ${date}` : ""}.`;
 

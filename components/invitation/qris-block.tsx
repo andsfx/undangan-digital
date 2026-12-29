@@ -67,7 +67,7 @@ export function QrisBlock({
         disabled={state === "saving"}
         aria-busy={state === "saving"}
       >
-        {state === "saving" ? "Menyimpan…" : state === "failed" ? "Coba lagi" : "Simpan QR"}
+        {state === "saving" ? "Menyimpan…" : state === "failed" ? "Coba simpan lagi" : "Simpan QRIS"}
       </button>
       {state === "failed" ? (
         <p className="inv-gift__qris-note" role="alert">
@@ -75,10 +75,10 @@ export function QrisBlock({
         </p>
       ) : imageFailed ? (
         <p className="inv-gift__qris-note" role="alert">
-          Gambar QRIS gagal dimuat. Muat ulang halaman atau gunakan nomor rekening yang tersedia.
+          Gambar QRIS gagal dimuat. Muat ulang halaman untuk mencoba lagi.
         </p>
       ) : (
-        <p className="inv-gift__qris-note">Pindai lewat aplikasi bank atau e-wallet.</p>
+        <p className="inv-gift__qris-note">Pindai kode QRIS lewat aplikasi bank atau dompet digital.</p>
       )}
     </div>
   );

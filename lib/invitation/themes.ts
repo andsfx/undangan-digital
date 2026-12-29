@@ -1,7 +1,3 @@
-/**
- * Preset warna tema undangan (kode, bukan tabel). Font tidak diubah di sini:
- * hanya Bodoni Moda + Public Sans yang dibundel `components/invitation/theme.tsx`.
- */
 export interface ThemeColors {
   bg: string;
   surface: string;
@@ -64,6 +60,25 @@ export const THEME_PRESETS = [
 ] as const satisfies readonly ThemePreset[];
 
 export type ThemeKey = (typeof THEME_PRESETS)[number]["key"];
+
+export function samePalette(colors: ThemeColors, preset: ThemeColors) {
+  return (Object.keys(preset) as (keyof ThemeColors)[]).every(
+    (key) => colors[key].toLowerCase() === preset[key].toLowerCase(),
+  );
+}
+
+// Dua versi Paper Teal pernah disimpan, termasuk versi data demo sebelum koreksi kontras.
+const paperTeal = {
+  bg: "#f3ede2", surface: "#fffcf6", text: "#1d2a2d", muted: "#656b66", accent: "#1f5a60",
+};
+const paperTealDemo = { ...paperTeal, muted: "#7d827e" };
+
+export function resolveThemeColors(key: string, colors: ThemeColors): ThemeColors {
+  if (key === "editorial-ivory" && (samePalette(colors, paperTeal) || samePalette(colors, paperTealDemo))) {
+    return THEME_PRESETS[0].colors;
+  }
+  return colors;
+}
 
 /**
  * Warna bidang latar belakang undangan pada desktop.

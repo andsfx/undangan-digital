@@ -8,7 +8,7 @@ export function GallerySection({ data }: { data: InvitationPageData }) {
     .map((item) => ({
       id: item.id,
       url: item.url,
-      caption: item.caption,
+      caption: item.caption?.trim() || null,
       width: item.width,
       height: item.height,
     }));
@@ -18,10 +18,10 @@ export function GallerySection({ data }: { data: InvitationPageData }) {
     <section className="bw-section-wrap" id="gallery" data-section="gallery">
       <div className="bw-section-inner">
         <div className="bw-sec-head">
-          <span className="bw-sec-kicker">
-            <strong>06</strong>/<span>CABIN GALLERY</span>
-          </span>
-          <span className="bw-sec-meta">{items.length} FOTO MOMEN</span>
+          <h2 className="bw-sec-kicker">
+            Galeri perjalanan kami
+          </h2>
+          <span className="bw-sec-meta">{items.length} foto</span>
         </div>
 
         <div className="bw-card bw-gallery-card" {...ksuAnim("fade-up", 120)}>

@@ -8,10 +8,7 @@ export function QuoteSection({ data }: { data: InvitationPageData }) {
     <section className="bw-section-wrap" id="quote" data-section="quote">
       <div className="bw-section-inner">
         <div className="bw-sec-head">
-          <span className="bw-sec-kicker">
-            <strong>02</strong>/<span>IN-FLIGHT MANIFESTO</span>
-          </span>
-          <span className="bw-sec-meta">FIRST CLASS • CABIN NOTE</span>
+          <span className="bw-sec-kicker"><span>Kutipan pilihan kami</span></span>
         </div>
 
         <div className="bw-card bw-quote-card">
@@ -30,7 +27,7 @@ export function QuoteSection({ data }: { data: InvitationPageData }) {
 
           {data.quoteSource ? (
             <cite className="bw-mono bw-quote-source" {...ksuAnim("fade-up", 260)}>
-              — {data.quoteSource} —
+              {data.quoteSource}
             </cite>
           ) : null}
         </div>

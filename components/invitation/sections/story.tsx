@@ -1,102 +1,112 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
-import { ksuAnim } from "@/lib/invitation/flight";
-import type { InvitationPageData } from "@/lib/invitation/types";
+import { useId, useState, type KeyboardEvent } from "react";
+import type { MediaItem } from "@/lib/invitation/types";
 
-const STAMP_CODES = ["CHECK-IN", "CRUISING", "APPROACH", "CLEARED"];
-
-export function StorySection({ data }: { data: InvitationPageData }) {
-  const items = data.media.filter((item) => item.kind === "story" && item.url);
-  const [activeIndex, setActiveIndex] = useState(0);
+export function StorySection({ items }: { items: MediaItem[] }) {
+  const [selected, setSelected] = useState(0);
+  const id = useId();
 
   if (items.length === 0) return null;
-  const current = items[activeIndex] ?? items[0];
+  const activeIndex = Math.min(selected, items.length - 1);
+
+  function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    let next: number;
+    switch (event.key) {
+      case "ArrowLeft":
+      case "ArrowUp":
+        next = (activeIndex + items.length - 1) % items.length;
+        break;
+      case "ArrowRight":
+      case "ArrowDown":
+        next = (activeIndex + 1) % items.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = items.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setSelected(next);
+    document.getElementById(`${id}-tab-${next}`)?.focus();
+  }
 
   return (
     <section className="bw-section-wrap" id="story" data-section="story">
       <div className="bw-section-inner">
         <div className="bw-sec-head">
-          <span className="bw-sec-kicker">
-            <strong>05</strong>/<span>PASSPORT VISA STAMPS</span>
-          </span>
-          <span className="bw-sec-meta">KETUK STEMPEL UNTUK BACA LOG</span>
+          <span className="bw-sec-kicker"><span>Perjalanan kami</span></span>
+          {items.length > 1 ? <span className="bw-sec-meta">Pilih stempel untuk membaca kisahnya</span> : null}
         </div>
 
-        <div className="bw-stamps-grid" role="tablist" aria-label="Tahapan kisah kami">
+        <div className="bw-stamps-grid" role="tablist" aria-label="Kisah perjalanan kami" onKeyDown={navigateTabs}>
           {items.map((item, index) => {
-            const code = STAMP_CODES[index % STAMP_CODES.length];
             const active = index === activeIndex;
             return (
               <button
                 key={item.id}
                 type="button"
                 role="tab"
+                id={`${id}-tab-${index}`}
+                aria-controls={`${id}-panel-${index}`}
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 className={`bw-stamp-btn${active ? " is-active" : ""}`}
-                onClick={() => setActiveIndex(index)}
+                onClick={() => setSelected(index)}
               >
-                <span className="bw-mono" style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.16em" }}>
-                  STAMP {String(index + 1).padStart(2, "0")} • {code}
-                </span>
-                <span className="bw-serif" style={{ fontSize: "19px", fontWeight: 600, color: "var(--bw-ink)" }}>
-                  Babak {index + 1}
+                <span className="bw-serif" style={{ fontSize: "19px", fontWeight: 600 }}>
+                  Stempel {index + 1}
                 </span>
               </button>
             );
           })}
         </div>
 
-        <article className={`bw-card bw-stamp-log${current.url ? "" : " bw-stamp-log--text-only"}`}>
-          {current.url ? (
-            <div className="bw-stamp-photo">
-              <Image
-                src={current.url}
-                alt={current.caption ?? `Kisah perjalanan ${activeIndex + 1}`}
-                width={current.width ?? 900}
-                height={current.height ?? 1125}
-                sizes="(max-width: 760px) 100vw, 240px"
-              />
-            </div>
-          ) : null}
-
-          <div>
-            <div className="bw-stamp-log-head">
-              <span className="bw-mono" style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.16em", color: "var(--bw-accent-text)" }}>
-                STAMP {String(activeIndex + 1).padStart(2, "0")} • {STAMP_CODES[activeIndex % STAMP_CODES.length]}
-              </span>
-              <span className="bw-stamp-code-pill bw-mono" {...ksuAnim("fade-right", 160)}>
-                FLIGHT LOG
-              </span>
-            </div>
-
-            <h3
-              className="bw-serif"
-              {...ksuAnim("fade-up", 200, {
-                margin: "0 0 10px",
-                fontSize: "30px",
-                fontWeight: 600,
-                lineHeight: 1.15,
-                color: "var(--bw-ink)",
-              })}
-            >
-              Kisah Perjalanan #{activeIndex + 1}
-            </h3>
-
-            <p
-              className="bw-sans"
-              {...ksuAnim("fade-up", 240, {
-                margin: 0,
-                fontSize: "14px",
-                lineHeight: 1.7,
-                color: "var(--bw-muted)",
-              })}
-            >
-              {current.caption ?? "Momen berharga dalam perjalanan kami menuju hari bahagia."}
-            </p>
+        {items.map((item, index) => (
+          <div
+            key={item.id}
+            role="tabpanel"
+            id={`${id}-panel-${index}`}
+            aria-labelledby={`${id}-tab-${index}`}
+            hidden={index !== activeIndex}
+            tabIndex={index === activeIndex ? 0 : -1}
+          >
+            {index === activeIndex ? (
+              <article className={`bw-card bw-stamp-log${item.url ? "" : " bw-stamp-log--text-only"}`}>
+                {item.url ? (
+                  <div className="bw-stamp-photo">
+                    <Image
+                      src={item.url}
+                      alt={item.caption ? "" : `Foto perjalanan kami, bagian ${index + 1}`}
+                      width={item.width ?? 900}
+                      height={item.height ?? 1125}
+                      unoptimized
+                    />
+                  </div>
+                ) : null}
+                <div>
+                  <h3
+                    className="bw-serif"
+                    style={{ margin: "0 0 10px", fontSize: "30px", fontWeight: 600, lineHeight: 1.15, color: "var(--bw-ink)" }}
+                  >
+                    Kisah {index + 1} dari {items.length}
+                  </h3>
+                  {item.caption ? (
+                    <p className="bw-sans" style={{ margin: 0, fontSize: "14px", lineHeight: 1.7, color: "var(--bw-muted)" }}>
+                      {item.caption}
+                    </p>
+                  ) : null}
+                </div>
+              </article>
+            ) : null}
           </div>
-        </article>
+        ))}
       </div>
     </section>
   );

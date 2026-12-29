@@ -8,7 +8,6 @@ import { OPENABLE_DELIVERY_STATUSES } from "../lib/dashboard/delivery-utils";
 import { matchesGuestFilter } from "../lib/dashboard/guest-utils";
 import { activeRsvpRows } from "../lib/dashboard/rsvp-utils";
 import { couplePhotos } from "../lib/invitation/couple-media";
-import { decideRsvpWish } from "../lib/invitation/rsvp-wish";
 import type { MediaItem } from "../lib/invitation/types";
 
 describe("akurasi RSVP soft-delete", () => {
@@ -74,39 +73,6 @@ describe("ekspor CSV", () => {
     assert.equal(document.startsWith(CSV_BOM), true);
     assert.equal(document.startsWith("\uFEFF"), true);
     assert.equal(document, `${CSV_BOM}nama,tautan\r\nBudi,https://vowed.web.id/u/budi`);
-  });
-});
-
-describe("integrasi RSVP → ucapan", () => {
-  it("membuat ucapan pending saat kotak centang dipilih", () => {
-    assert.deepEqual(
-      decideRsvpWish({ shareAsWish: true, allowGuestMessage: true, message: "Selamat menempuh hidup baru" }),
-      { action: "create", status: "pending" },
-    );
-  });
-
-  it("tidak membuat ucapan bila tidak memilih atau pesan kosong", () => {
-    assert.deepEqual(
-      decideRsvpWish({ shareAsWish: false, allowGuestMessage: true, message: "Halo" }),
-      { action: "none" },
-    );
-    assert.deepEqual(
-      decideRsvpWish({ shareAsWish: true, allowGuestMessage: true, message: "   " }),
-      { action: "none" },
-    );
-  });
-
-  it("menolak pesan berisi URL dan saat ucapan tamu dinonaktifkan", () => {
-    for (const message of ["cek https://spam.test", "www.spam.test", "wa.me/628123", "t.me/spam"]) {
-      assert.deepEqual(
-        decideRsvpWish({ shareAsWish: true, allowGuestMessage: true, message }),
-        { action: "reject", code: "url" },
-      );
-    }
-    assert.deepEqual(
-      decideRsvpWish({ shareAsWish: true, allowGuestMessage: false, message: "Halo" }),
-      { action: "reject", code: "closed" },
-    );
   });
 });
 

@@ -1,36 +1,34 @@
-import { isRsvpClosed } from "@/lib/invitation/deadline";
 import { ksuAnim } from "@/lib/invitation/flight";
 import { formatShortDate } from "@/lib/invitation/format";
-import type { InvitationPageData } from "@/lib/invitation/types";
+import type { RsvpPage, RsvpState } from "@/lib/invitation/rsvp-state";
+import type { RsvpAnswer } from "@/lib/invitation/types";
 import { RsvpForm } from "../rsvp-form";
 import { WishesForm } from "../wishes-form";
 
-function seatLabel(index: number): string {
-  const row = String(Math.floor(index / 4) + 1).padStart(2, "0");
-  const col = "ABCD"[index % 4];
-  return `SEAT ${row}${col}`;
+interface RsvpSectionProps {
+  data: RsvpPage;
+  preview: boolean;
+  state: RsvpState;
+  onSaved: (answers: RsvpAnswer[]) => void;
 }
 
-/**
- * Daftar ucapan approved tetap server-rendered. Form RSVP hanya muncul di
- * halaman tamu (rsvp.guest_id NOT NULL); form ucapan juga muncul di halaman
- * non-guest dengan nama manual.
- */
-export function RsvpSection({ data }: { data: InvitationPageData }) {
-  const guest = data.guest;
-  const deadline = data.settings.rsvpDeadline;
-  const hasDeadline = Boolean(deadline && /^\d{4}-\d{2}-\d{2}$/.test(deadline));
-  const closed = isRsvpClosed(deadline);
+export function RsvpSection({ data, preview, state, onSaved }: RsvpSectionProps) {
+  const { visible, closed, answers } = state;
+  if (!visible) return null;
+
+  const { guest, events, wishes } = data;
+  const { allowGuestMessage, rsvpDeadline } = data.settings;
+  const personal = guest && events.length > 0;
+  const deadline = rsvpDeadline && /^\d{4}-\d{2}-\d{2}$/.test(rsvpDeadline) && Number.isFinite(Date.parse(rsvpDeadline))
+    ? formatShortDate(rsvpDeadline)
+    : null;
 
   return (
     <section className="bw-section-wrap" id="rsvp" data-section="rsvp">
       <div className="bw-section-inner">
         <div className="bw-sec-head">
           <span className="bw-sec-kicker">
-            <strong>08</strong>/<span>ONLINE CHECK-IN &amp; CABIN LOGBOOK</span>
-          </span>
-          <span className="bw-sec-meta" style={{ color: "#10b981", fontWeight: 700 }}>
-            • LIVE BOARDING
+            <span>{personal ? "Kehadiran dan ucapan" : "Ucapan dan doa"}</span>
           </span>
         </div>
 
@@ -38,113 +36,99 @@ export function RsvpSection({ data }: { data: InvitationPageData }) {
           <div className="bw-card bw-kpi-card">
             <div>
               <div className="bw-mono bw-kpi-label">
-                {guest ? "SEAT ALLOCATION" : "FLIGHT EVENTS"}
+                {personal ? "Kuota undangan" : "Rangkaian acara"}
               </div>
               <div className="bw-kpi-val">
-                {guest ? guest.seats : data.events.length}{" "}
-                <span className="bw-kpi-unit">{guest ? "PAX" : "SESI"}</span>
+                {personal ? guest.seats : events.length}{" "}
+                <span className="bw-kpi-unit">{personal ? "orang" : "acara"}</span>
               </div>
             </div>
-            <span className="bw-mono bw-kpi-badge">
-              {guest ? "ON BOARD" : "OPEN"}
-            </span>
           </div>
-
           <div className="bw-card bw-kpi-card">
             <div>
-              <div className="bw-mono bw-kpi-label">CABIN LOGBOOK</div>
+              <div className="bw-mono bw-kpi-label">Ucapan yang ditampilkan</div>
               <div className="bw-kpi-val">
-                {data.wishes.length}{" "}
-                <span className="bw-kpi-unit">ucapan masuk</span>
+                {wishes.length} <span className="bw-kpi-unit">ucapan</span>
               </div>
             </div>
-            <span className="bw-mono bw-kpi-badge">LIVE</span>
           </div>
         </div>
 
         <div className="bw-rsvp-grid">
           <div className="bw-card bw-rsvp-panel" {...ksuAnim("fade-up", 120)}>
             <h2 className="bw-serif bw-rsvp-title" {...ksuAnim("fade-down", 100)}>
-              {guest ? "Online Check-In" : "Kirim Ucapan & Doa"}
+              {personal ? "Konfirmasi kehadiran" : allowGuestMessage ? "Kirim ucapan" : "Ucapan dan doa"}
             </h2>
-            <p className="bw-sans bw-rsvp-lead" {...ksuAnim("fade-up", 160)}>
-              {guest
-                ? "Konfirmasikan kehadiran Anda untuk memastikan kursi prioritas dan tinggalkan doa restu di Cabin Logbook."
-                : "Titipkan pesan dan doa terbaik untuk perjalanan baru kami di Cabin Logbook."}
-            </p>
+            {preview && (personal || allowGuestMessage) ? (
+              <p className="inv-rsvp__note">Pratinjau saja. Jawaban dan ucapan tidak bisa dikirim.</p>
+            ) : null}
 
-            {guest ? (
-              <div>
+            {personal ? (
+              <>
                 {closed ? (
                   <p className="inv-rsvp__note" role="status">
-                    {guest.rsvps.length > 0
-                      ? "RSVP sudah ditutup. Jawaban yang sudah tersimpan tetap bisa Anda lihat."
-                      : "RSVP sudah ditutup."}
+                    Konfirmasi kehadiran sudah ditutup. Hubungi mempelai jika perlu mengubah jawaban.
                   </p>
-                ) : hasDeadline && deadline ? (
-                  <p className="inv-rsvp__note">
-                    Konfirmasi paling lambat {formatShortDate(deadline)}.
-                  </p>
-                ) : null}
-
-                {closed && guest.rsvps.length === 0 ? null : data.events.length > 0 ? (
-                  <RsvpForm
-                    invitation={data.slug}
-                    guest={guest.slug}
-                    events={data.events}
-                    seats={guest.seats}
-                    initialResponses={guest.rsvps}
-                    closed={closed}
-                    allowGuestMessage={data.settings.allowGuestMessage}
-                  />
                 ) : (
-                  <p className="inv-rsvp__empty">Belum ada acara yang bisa dikonfirmasi.</p>
+                  <p className="bw-sans bw-rsvp-lead">
+                    Pilih kehadiran Anda untuk setiap acara{deadline ? ` paling lambat ${deadline} pukul 23.59 WIB` : ""}.
+                  </p>
                 )}
+                <RsvpForm
+                  key={guest.id}
+                  invitation={data.slug}
+                  guest={guest.slug}
+                  events={events}
+                  seats={guest.seats}
+                  initialResponses={answers}
+                  closed={closed}
+                  preview={preview}
+                  allowGuestMessage={allowGuestMessage}
+                  onSaved={onSaved}
+                />
+              </>
+            ) : guest ? (
+              <p className="bw-sans bw-rsvp-lead">Belum ada acara yang bisa dikonfirmasi.</p>
+            ) : null}
 
-                {data.settings.allowGuestMessage ? (
+            {allowGuestMessage ? (
+              <>
+                {personal ? (
                   <>
                     <hr className="bw-wish-divider" />
-                    <h3 className="bw-serif" style={{ margin: "0 0 10px", fontSize: "21px", fontWeight: 600, color: "var(--bw-ink)" }}>
-                      Tulis Ucapan Terpisah
-                    </h3>
-                    <WishesForm
-                      invitation={data.slug}
-                      guest={guest.slug}
-                      guestName={guest.displayName}
-                    />
+                    <h3 className="bw-serif bw-rsvp-title">Kirim ucapan</h3>
                   </>
                 ) : null}
-              </div>
-            ) : data.settings.allowGuestMessage ? (
-              <WishesForm invitation={data.slug} />
-            ) : (
-              <p className="inv-rsvp__empty">Formulir ucapan sedang ditutup.</p>
-            )}
+                <p className="bw-sans bw-rsvp-lead">
+                  Ucapan Anda akan tampil setelah kami setujui.
+                </p>
+                <WishesForm
+                  key={guest?.id ?? data.id}
+                  invitation={data.slug}
+                  guest={guest?.slug}
+                  guestName={guest?.displayName}
+                  preview={preview}
+                />
+              </>
+            ) : !personal ? (
+              <p className="inv-rsvp__empty">Pengiriman ucapan sudah ditutup.</p>
+            ) : null}
           </div>
 
           <div className="bw-card bw-rsvp-panel" {...ksuAnim("fade-up", 180)}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", marginBottom: "14px" }}>
-              <h3 className="bw-serif" style={{ margin: 0, fontSize: "24px", fontWeight: 600, color: "var(--bw-ink)" }}>
-                Cabin Logbook
-              </h3>
-              <span className="bw-mono" style={{ fontSize: "10px", letterSpacing: "0.14em", color: "var(--bw-muted)" }}>
-                GUEST WISHES
-              </span>
-            </div>
-
-            {data.wishes.length === 0 ? (
+            <h2 className="bw-serif bw-rsvp-title">Ucapan para tamu</h2>
+            {wishes.length === 0 ? (
               <p className="inv-rsvp__empty">Belum ada ucapan yang ditampilkan.</p>
             ) : (
-              <ul className="bw-logbook-feed">
-                {data.wishes.map((wish, index) => (
+              <ul className="bw-logbook-feed" tabIndex={0} aria-label="Ucapan para tamu">
+                {wishes.map((wish) => (
                   <li className="bw-wish-item" key={wish.id}>
-                    <div className="bw-wish-head bw-mono">
-                      <span className="bw-wish-seat">{seatLabel(index)}</span>
-                      <time className="bw-wish-date" dateTime={wish.createdAt}>
+                    <div className="bw-wish-head">
+                      <p className="bw-sans bw-wish-name">{wish.name}</p>
+                      <time className="bw-mono bw-wish-date" dateTime={wish.createdAt}>
                         {formatShortDate(wish.createdAt)}
                       </time>
                     </div>
-                    <p className="bw-sans bw-wish-name">{wish.name}</p>
                     <p className="bw-sans bw-wish-msg">{wish.message}</p>
                   </li>
                 ))}

@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useState, type SyntheticEvent } from "react";
 import { formatEventTime, formatShortDate } from "@/lib/invitation/format";
 import type { EventData, RsvpAnswer } from "@/lib/invitation/types";
@@ -24,9 +22,10 @@ interface RsvpFormProps {
   events: EventData[];
   seats: number;
   initialResponses: RsvpAnswer[];
-  closed?: boolean;
-  /** Checkbox "tampilkan juga sebagai ucapan" hanya muncul bila ini true. */
-  allowGuestMessage?: boolean;
+  closed: boolean;
+  preview: boolean;
+  allowGuestMessage: boolean;
+  onSaved: (answers: RsvpAnswer[]) => void;
 }
 
 interface Answer {
@@ -42,9 +41,10 @@ function readErrorCode(body: unknown): string | null {
 }
 
 function errorMessageFor(code: string | null): string {
-  if (code === "deadline") return "Batas RSVP sudah lewat. Hubungi mempelai bila perlu mengubah jawaban.";
+  if (code === "deadline") return "Konfirmasi kehadiran sudah ditutup. Hubungi mempelai jika perlu mengubah jawaban.";
   if (code === "rate_limited") return "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.";
-  if (code === "seats") return "Jumlah orang melebihi kursi yang diundang. Periksa kembali.";
+  if (code === "seats") return "Jumlah orang melebihi kuota undangan. Periksa kembali.";
+  if (code === "server") return "Jawaban belum tersimpan. Coba kirim lagi nanti.";
   if (code === "event") return "Acara ini tidak tersedia untuk tautan Anda. Muat ulang halaman.";
   if (code === "invalid") return "Periksa kembali pilihan kehadiran dan jumlah orang.";
   if (code === "closed") return "Ucapan di halaman undangan sedang ditutup.";
@@ -53,23 +53,72 @@ function errorMessageFor(code: string | null): string {
   return "Jawaban belum terkirim. Periksa koneksi lalu coba lagi.";
 }
 
-export function RsvpForm({
+export function RsvpForm(props: RsvpFormProps) {
+  const { events, initialResponses, closed, preview, onSaved } = props;
+  const [editing, setEditing] = useState(false);
+  const answered = initialResponses.length > 0;
+
+  if (!closed && (!answered || editing || preview)) {
+    return (
+      <RsvpFields
+        {...props}
+        onSaved={(answers) => {
+          onSaved(answers);
+          setEditing(false);
+        }}
+        onCancel={() => setEditing(false)}
+      />
+    );
+  }
+
+  return (
+    <div className="inv-rsvp__saved">
+      {answered ? (
+        <p className="inv-form__success" role="status">Jawaban Anda tersimpan.</p>
+      ) : null}
+      <ul className="inv-rsvp__summary">
+        {events.map((event) => {
+          const answer = initialResponses.find((item) => item.eventId === event.id);
+          return (
+            <li key={event.id}>
+              <span className="inv-rsvp__summary-event">{event.title}</span>
+              <span className="inv-rsvp__summary-value">
+                {answer ? ATTENDANCE_LABEL[answer.attendance] : "Belum ada jawaban"}
+                {answer && answer.attendance !== "tidak_hadir" && answer.paxCount > 0
+                  ? ` · ${answer.paxCount} orang`
+                  : ""}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {!closed && !preview ? (
+        <button type="button" className="inv-button inv-button--ghost" onClick={() => setEditing(true)}>
+          Ubah jawaban
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function RsvpFields({
   invitation,
   guest,
   events,
   seats,
   initialResponses,
-  closed = false,
-  allowGuestMessage = false,
-}: RsvpFormProps) {
+  preview,
+  allowGuestMessage,
+  onSaved,
+  onCancel,
+}: RsvpFormProps & { onCancel: () => void }) {
   const id = useId();
   const seatCap = Math.min(Math.max(seats, 1), 20);
-  const savedByEvent = new Map(initialResponses.map((answer) => [answer.eventId, answer]));
 
   const [answers, setAnswers] = useState<Record<string, Answer>>(() =>
     Object.fromEntries(
       events.map((event) => {
-        const saved = savedByEvent.get(event.id);
+        const saved = initialResponses.find((answer) => answer.eventId === event.id);
         return [
           event.id,
           {
@@ -86,10 +135,7 @@ export function RsvpForm({
   // Sesuai PRD, berbagi pesan sebagai ucapan aktif secara default.
   const [shareAsWish, setShareAsWish] = useState(allowGuestMessage);
   const singleSeat = seatCap === 1;
-  const [saved, setSaved] = useState<RsvpAnswer[] | null>(
-    initialResponses.length > 0 ? initialResponses : null,
-  );
-  const [editing, setEditing] = useState(initialResponses.length === 0);
+  const saved = initialResponses.length > 0;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -117,11 +163,12 @@ export function RsvpForm({
 
   async function onSubmit(formEvent: SyntheticEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    if (submitting) return;
+    if (preview || submitting) return;
 
     const missing = events.some((event) => !answers[event.id]?.attendance);
     if (missing) {
       setError("Pilih kehadiran untuk setiap acara sebelum mengirim.");
+      formEvent.currentTarget.querySelector<HTMLInputElement>("input:invalid")?.focus();
       return;
     }
 
@@ -157,14 +204,13 @@ export function RsvpForm({
       });
       const body: unknown = await response.json().catch(() => null);
 
-      if (response.ok) {
-        setSaved(
+      if (response.ok && body && typeof body === "object" && "ok" in body && body.ok === true) {
+        onSaved(
           responses.map((answer, index) => ({
             ...answer,
             message: index === 0 && trimmedMessage.length > 0 ? trimmedMessage : null,
           })),
         );
-        setEditing(false);
       } else {
         setError(errorMessageFor(readErrorCode(body)));
       }
@@ -175,58 +221,14 @@ export function RsvpForm({
     }
   }
 
-  const summary = saved
-    ? saved
-        .map((answer) => {
-          const event = events.find((item) => item.id === answer.eventId);
-          return event ? { event, answer } : null;
-        })
-        .filter((item): item is { event: EventData; answer: RsvpAnswer } => item !== null)
-    : [];
-
-  if (!editing && summary.length > 0) {
-    return (
-      <div className="inv-rsvp__saved">
-        <p className="inv-form__success" role="status">
-          Jawaban Anda tersimpan.
-        </p>
-        <ul className="inv-rsvp__summary">
-          {summary.map(({ event, answer }) => (
-            <li key={event.id}>
-              <span className="inv-rsvp__summary-event">{event.title}</span>
-              <span className="inv-rsvp__summary-value">
-                {ATTENDANCE_LABEL[answer.attendance]}
-                {answer.attendance === "hadir" || answer.attendance === "ragu"
-                  ? ` · ${answer.paxCount} orang`
-                  : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {closed ? null : (
-          <button
-            type="button"
-            className="inv-button inv-button--ghost"
-            onClick={() => {
-              setError(null);
-              setEditing(true);
-            }}
-          >
-            Ubah jawaban
-          </button>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <form className="inv-rsvp-form" onSubmit={onSubmit} noValidate>
+  const fields = (
+    <>
       <div className="inv-rsvp__events">
         {events.map((event) => {
           const answer = answers[event.id] ?? { attendance: "", pax: 1 };
           const groupName = `attendance-${id}-${event.id}`;
           return (
-            <fieldset className="inv-rsvp__event" key={event.id}>
+            <fieldset className="inv-rsvp__event" key={event.id} disabled={preview || submitting}>
               <legend className="inv-rsvp__event-title">{event.title}</legend>
               <p className="inv-rsvp__event-meta">
                 {formatShortDate(event.startsAt)} · {formatEventTime(event.startsAt)}
@@ -242,6 +244,8 @@ export function RsvpForm({
                       value={option.value}
                       checked={answer.attendance === option.value}
                       required
+                      aria-invalid={error && !answer.attendance ? true : undefined}
+                      aria-describedby={error && !answer.attendance ? `${id}-error` : undefined}
                       onChange={() => changeAttendance(event.id, option.value)}
                     />
                     <span>{option.label}</span>
@@ -252,7 +256,7 @@ export function RsvpForm({
               {answer.attendance === "hadir" || answer.attendance === "ragu" ? (
                 singleSeat ? (
                   <p className="inv-field__hint">
-                    Kursi Anda 1 orang; jumlah tamu otomatis 1.
+                    Kuota undangan: 1 orang.
                   </p>
                 ) : (
                   <div className="inv-field inv-rsvp__pax">
@@ -291,7 +295,7 @@ export function RsvpForm({
                       </button>
                     </div>
                     <span className="inv-field__hint">
-                      Kursi Anda: {seatCap} orang, termasuk Anda.
+                      Kuota undangan: {seatCap} orang, termasuk Anda.
                     </span>
                   </div>
                 )
@@ -309,6 +313,7 @@ export function RsvpForm({
           rows={3}
           maxLength={500}
           value={message}
+          readOnly={preview || submitting}
           onChange={(changeEvent) => setMessage(changeEvent.target.value)}
         />
         <span className="inv-form__counter">{message.length}/500</span>
@@ -320,14 +325,22 @@ export function RsvpForm({
             id={`${id}-share-wish`}
             type="checkbox"
             checked={shareAsWish}
+            disabled={preview || submitting}
             onChange={(changeEvent) => setShareAsWish(changeEvent.target.checked)}
           />
-          <span>Tampilkan juga pesan ini sebagai ucapan di halaman undangan</span>
+          <span>Tampilkan juga pesan ini sebagai ucapan setelah mempelai menyetujuinya</span>
         </label>
       ) : null}
+    </>
+  );
 
+  if (preview) return <div className="inv-rsvp-form">{fields}</div>;
+
+  return (
+    <form className="inv-rsvp-form" aria-label="Konfirmasi kehadiran" onSubmit={onSubmit} noValidate>
+      {fields}
       {error ? (
-        <p className="inv-form__error" role="alert">
+        <p className="inv-form__error" id={`${id}-error`} role="alert">
           {error}
         </p>
       ) : null}
@@ -340,7 +353,8 @@ export function RsvpForm({
           <button
             type="button"
             className="inv-button inv-button--ghost"
-            onClick={() => setEditing(false)}
+            disabled={submitting}
+            onClick={onCancel}
           >
             Batal
           </button>

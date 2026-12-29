@@ -1,27 +1,22 @@
 import { IcsButton } from "@/components/invitation/ics-button";
-import { compactDatePill, flightCode, ksuAnim } from "@/lib/invitation/flight";
+import { ksuAnim } from "@/lib/invitation/flight";
 import {
   calendarUrl,
   eventKindLabel,
   formatEventDay,
-  formatEventTime,
   formatTimeRange,
 } from "@/lib/invitation/format";
 import type { InvitationPageData } from "@/lib/invitation/types";
 
 export function EventsSection({ data }: { data: InvitationPageData }) {
   if (data.events.length === 0) return null;
-  const primary = data.events[0];
-  const flightNo = flightCode(data.groomNickname, data.brideNickname, primary?.startsAt);
 
   return (
     <section className="bw-section-wrap" id="events" data-section="events">
       <div className="bw-section-inner">
         <div className="bw-sec-head">
-          <span className="bw-sec-kicker">
-            <strong>04</strong>/<span>FLIGHT ITINERARY &amp; GATE</span>
-          </span>
-          <span className="bw-sec-meta">{compactDatePill(primary?.startsAt)}</span>
+          <span className="bw-sec-kicker"><span>Jadwal pernikahan</span></span>
+          <span className="bw-sec-meta">{data.events.length} acara</span>
         </div>
 
         <div className={`bw-events-grid${data.events.length === 1 ? " bw-events-grid--single" : ""}`}>
@@ -30,9 +25,9 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
               <div className="bw-stub-upper">
                 <div className="bw-stub-top">
                   <span {...ksuAnim("fade-down", 170)}>
-                    LEG {String(index + 1).padStart(2, "0")} — {eventKindLabel(event.kind)}
+                    {eventKindLabel(event.kind)}
                   </span>
-                  <span className="bw-stub-gate-badge">GATE A{index + 1}</span>
+                  {data.events.length > 1 ? <span>{index + 1} dari {data.events.length}</span> : null}
                 </div>
 
                 <div className="bw-stub-body">
@@ -58,9 +53,11 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
               <div className="bw-stub-perf" aria-hidden="true" />
 
               <div className="bw-stub-lower">
-                <span className="bw-mono" style={{ fontSize: "10px", letterSpacing: "0.12em", color: "var(--bw-muted)" }}>
-                  BOARDING: {formatEventTime(event.startsAt)}
-                </span>
+                {event.mapsLat !== null && event.mapsLng !== null ? (
+                  <span className="bw-mono" style={{ fontSize: "11px", color: "var(--bw-muted)" }}>
+                    {Math.abs(event.mapsLat).toFixed(4)}° {event.mapsLat < 0 ? "LS" : "LU"}, {Math.abs(event.mapsLng).toFixed(4)}° {event.mapsLng < 0 ? "BB" : "BT"}
+                  </span>
+                ) : null}
                 <div className="bw-stub-actions">
                   {event.mapsUrl ? (
                     <a
@@ -68,9 +65,8 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
                       href={event.mapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      {...ksuAnim("bounce-in", 300)}
                     >
-                      Buka Peta ↗
+                      Buka peta
                     </a>
                   ) : null}
                   <a
@@ -79,7 +75,7 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Google Cal
+                    Google Calendar
                   </a>
                   <IcsButton event={event} />
                 </div>
@@ -151,18 +147,7 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
               fontWeight="700"
               letterSpacing="1.2"
             >
-              SGL
-            </text>
-            <text
-              x="118"
-              y="147"
-              textAnchor="middle"
-              fill="var(--bw-muted)"
-              fontFamily="JetBrains Mono, monospace"
-              fontSize="9"
-              letterSpacing="1.2"
-            >
-              ORIGIN
+              UNDANGAN
             </text>
             <circle cx="515" cy="94" r="7" fill="var(--bw-accent)" className="bw-radar-pulse" />
             <circle
@@ -183,53 +168,15 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
               fontWeight="700"
               letterSpacing="1.2"
             >
-              MRD
-            </text>
-            <text
-              x="515"
-              y="147"
-              textAnchor="middle"
-              fill="var(--bw-muted)"
-              fontFamily="JetBrains Mono, monospace"
-              fontSize="9"
-              letterSpacing="1.2"
-            >
-              {(primary?.venueName ?? "DESTINATION").toUpperCase().slice(0, 22)}
-            </text>
-            <text
-              x="20"
-              y="24"
-              fill="var(--bw-accent-text)"
-              fontFamily="JetBrains Mono, monospace"
-              fontSize="9.5"
-              fontWeight="700"
-              letterSpacing="1.4"
-            >
-              FLIGHT RADAR // {flightNo}
-            </text>
-            <text
-              x="620"
-              y="24"
-              textAnchor="end"
-              fill="var(--bw-muted)"
-              fontFamily="JetBrains Mono, monospace"
-              fontSize="9.5"
-              letterSpacing="1"
-            >
-              {primary?.mapsLat !== null && primary?.mapsLng !== null
-                ? `${Math.abs(primary.mapsLat).toFixed(4)}°${primary.mapsLat < 0 ? "S" : "N"} • ${Math.abs(primary.mapsLng).toFixed(4)}°${primary.mapsLng < 0 ? "W" : "E"}`
-                : "DIRECT TO FOREVER"}
+              HARI PERNIKAHAN
             </text>
           </svg>
         </div>
 
-        {data.settings.dressCodeEnabled ? (
+        {data.settings.dressCodeEnabled && (data.settings.dressCodeText || data.settings.dressCodeColors.length > 0) ? (
           <div className="bw-card bw-dress-card">
-            <div className="bw-mono" style={{ fontSize: "9.5px", fontWeight: 700, letterSpacing: "0.15em", color: "var(--bw-accent-text)", textTransform: "uppercase", marginBottom: "6px" }}>
-              CABIN ATTIRE &amp; DRESS CODE
-            </div>
             <h3 className="bw-serif" style={{ margin: "0 0 8px", fontSize: "26px", fontWeight: 600, color: "var(--bw-ink)" }}>
-              Panduan Busana Tamu
+              Panduan busana tamu
             </h3>
             {data.settings.dressCodeText ? (
               <p className="bw-sans" style={{ margin: 0, fontSize: "13px", lineHeight: 1.6, color: "var(--bw-muted)" }}>

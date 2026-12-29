@@ -2,9 +2,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { accentAlpha, accentGround } from "@/lib/invitation/contrast";
-import { formatEventDay, formatCoverDate } from "@/lib/invitation/format";
+import { formatEventDay } from "@/lib/invitation/format";
+import { eventSchedule } from "@/lib/invitation/schedule";
 import { loadInvitation } from "@/lib/invitation/load";
 import { defaultDesignTokens } from "@/lib/invitation/types";
+import { resolveThemeColors } from "@/lib/invitation/themes";
 
 export const runtime = "nodejs";
 export const alt = "Undangan pernikahan";
@@ -31,17 +33,16 @@ export default async function OpengraphImage({
     return null;
   });
 
-  // Kartu bagikan mengikuti palet undangan itu sendiri; undangan tak dikenal
-  // jatuh ke token bawaan (preset Paper Teal), bukan warna lama.
-  const palette = (data?.settings.designTokens ?? defaultDesignTokens).colors;
+  const palette = data
+    ? resolveThemeColors(data.settings.themeKey, data.settings.designTokens.colors)
+    : defaultDesignTokens.colors;
   const fieldGround = accentGround(palette);
   const hairline = accentAlpha(palette, 0.12);
   const perforation = accentAlpha(palette, 0.5);
 
   const couple = data ? `${data.groomNickname} & ${data.brideNickname}` : "Undangan Pernikahan";
-  const date = data?.events[0]
-    ? formatEventDay(data.events[0].startsAt)
-    : formatCoverDate(new Date().toISOString());
+  const { event } = eventSchedule(data?.events ?? [], Date.now());
+  const date = event ? formatEventDay(event.startsAt) : "Tanggal menyusul";
 
   return new ImageResponse(
     (
@@ -101,8 +102,8 @@ export default async function OpengraphImage({
               textTransform: "uppercase",
             }}
           >
-            <span>Boarding pass</span>
-            <span>Undangan pribadi</span>
+            <span>Tiket undangan</span>
+            <span>Pernikahan</span>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", padding: "34px 32px 26px" }}>
@@ -148,7 +149,7 @@ export default async function OpengraphImage({
             }}
           >
             <span>Undangan pernikahan</span>
-            <span>Satu tiket · satu tamu</span>
+            <span>{data ? `${data.events.length} acara` : ""}</span>
           </div>
         </div>
       </div>

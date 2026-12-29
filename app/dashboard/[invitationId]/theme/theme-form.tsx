@@ -6,7 +6,7 @@ import { removeMusic, updateSettings, uploadMusic } from "@/lib/dashboard/action
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { GUEST_TITLES } from "@/lib/dashboard/guest-utils";
 import { themeContrastIssues } from "@/lib/invitation/contrast";
-import { THEME_PRESETS, themePreset, type ThemeColors } from "@/lib/invitation/themes";
+import { samePalette, THEME_PRESETS, themePreset, type ThemeColors } from "@/lib/invitation/themes";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS } from "@/components/dashboard/form-ui";
 
@@ -137,9 +137,7 @@ export function ThemeForm({
   const errors = settingsState.fieldErrors ?? {};
   const sectionsByKey = new Map(sections.map((section) => [section.key, section]));
   const selectedPreset = themePreset(themeKey);
-  const presetMatches = (Object.keys(selectedPreset.colors) as (keyof ThemeColors)[]).every(
-    (key) => colors[key].toLowerCase() === selectedPreset.colors[key].toLowerCase(),
-  );
+  const presetMatches = samePalette(colors, selectedPreset.colors);
   const contrastIssues = themeContrastIssues(colors);
 
   function moveSection(key: string, direction: -1 | 1) {

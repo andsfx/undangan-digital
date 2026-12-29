@@ -1,98 +1,123 @@
-import { InvitationShell, type QuickJumpItem } from "@/components/invitation/invitation-shell";
-import { InvitationSections } from "@/components/invitation/sections";
-import { InvitationTheme } from "@/components/invitation/theme";
-import { compactDatePill, flightCode } from "@/lib/invitation/flight";
-import { formatCoverDate, formatTimeRange } from "@/lib/invitation/format";
-import type { InvitationPageData } from "@/lib/invitation/types";
+import type { ComponentType } from "react";
+import type { QuickJumpItem } from "./invitation-shell";
+import { InvitationSections, type SectionSlot } from "./sections";
+import { ClosingSection } from "./sections/closing";
+import { CoupleSection } from "./sections/couple";
+import { EventsSection } from "./sections/events";
+import { GallerySection } from "./sections/gallery";
+import { GiftSection } from "./sections/gift";
+import { LiveStreamSection } from "./sections/live-stream";
+import { LocationSection } from "./sections/location";
+import { QuoteSection } from "./sections/quote";
+import { StorySection } from "./sections/story";
+import { InvitationTheme } from "./theme";
+import { couplePhotos } from "@/lib/invitation/couple-media";
+import { rsvpState } from "@/lib/invitation/rsvp-state";
+import type { InvitationPageData, SectionKey } from "@/lib/invitation/types";
 
-function buildNavItems(data: InvitationPageData): {
-  desktopNav: QuickJumpItem[];
-  quickNav: QuickJumpItem[];
-} {
-  const isVisible = (key: string) =>
-    data.settings.sectionOrder.includes(key as (typeof data.settings.sectionOrder)[number]) &&
-    data.settings.sectionVisibility[key] !== false;
+const STATIC_SECTIONS: Record<Exclude<SectionKey, "cover" | "countdown" | "rsvp" | "couple" | "story">,
+  ComponentType<{ data: InvitationPageData }>> = {
+  quote: QuoteSection,
+  events: EventsSection,
+  location: LocationSection,
+  gallery: GallerySection,
+  gift: GiftSection,
+  live_stream: LiveStreamSection,
+  closing: ClosingSection,
+};
 
-  const desktopNav: QuickJumpItem[] = [];
-  if (isVisible("couple")) desktopNav.push({ id: "couple", label: "Manifest" });
-  if (isVisible("events") && data.events.length > 0) {
-    desktopNav.push({ id: "events", label: "Itinerary" });
-  }
-  if (isVisible("story") && data.media.some((item) => item.kind === "story" && Boolean(item.url))) {
-    desktopNav.push({ id: "story", label: "Stamps" });
-  }
-  if (
-    isVisible("gallery") &&
-    data.media.some((item) => item.kind === "gallery" && Boolean(item.url))
-  ) {
-    desktopNav.push({ id: "gallery", label: "Galeri" });
-  }
-  if (isVisible("gift") && data.gifts.length > 0) {
-    desktopNav.push({ id: "gift", label: "Gift" });
-  }
-  if (isVisible("rsvp") && (Boolean(data.guest) || data.settings.allowGuestMessage)) {
-    desktopNav.push({ id: "rsvp", label: "Check-In", accent: true });
-  }
-
-  const quickNav = desktopNav.filter((item) =>
-    ["events", "story", "gallery", "gift", "rsvp"].includes(item.id),
-  );
-  if (quickNav.length === 0 && isVisible("location") && data.events.length > 0) {
-    quickNav.push({ id: "location", label: "Lokasi" });
-  }
-
-  return { desktopNav, quickNav: quickNav.slice(0, 4) };
-}
+const NAV_LABELS: Partial<Record<SectionKey, string>> = {
+  couple: "Mempelai", events: "Acara", location: "Lokasi", story: "Kisah",
+  gallery: "Galeri", gift: "Hadiah", live_stream: "Siaran",
+};
+const QUICK_PRIORITY = ["events", "location", "rsvp", "gallery", "gift", "live_stream", "story", "couple"];
 
 export function InvitationView({
   data,
-  disableTracking = false,
+  disableTracking: preview = false,
 }: {
   data: InvitationPageData;
   disableTracking?: boolean;
 }) {
-  const primaryEvent = data.events[0];
-  const primaryDate = primaryEvent?.startsAt;
-  const guestSlug = data.guest?.slug;
-  const { desktopNav, quickNav } = buildNavItems(data);
-  const flightNumber = flightCode(data.groomNickname, data.brideNickname, primaryDate);
-  const compactDate = compactDatePill(primaryDate);
-  const track = disableTracking
-    ? null
-    : guestSlug
-      ? { invitation: data.slug, guest: guestSlug }
-      : { invitation: data.slug };
+  const { guest, settings, events, media } = data;
+  const now = new Date();
+  const rsvp = rsvpState(data, now);
+  const available: Partial<Record<SectionKey, boolean>> = {
+    quote: Boolean(data.quoteText),
+    countdown: events.length > 0,
+    events: events.length > 0,
+    location: events.length > 0,
+    live_stream: settings.liveStreamEnabled && Boolean(settings.liveStreamUrl),
+    gallery: media.some((item) => item.kind === "gallery" && item.url),
+    gift: data.gifts.length > 0,
+    rsvp: rsvp.visible,
+  };
+  const slots: SectionSlot[] = [];
+  const desktopNav: QuickJumpItem[] = [];
+  for (const key of settings.sectionOrder) {
+    if (key === "cover" || settings.sectionVisibility[key] === false || available[key] === false) continue;
+    if (key === "rsvp" || key === "countdown") {
+      slots.push({ key });
+    } else if (key === "couple") {
+      const { groomNickname, groomFullName, groomParents, brideNickname, brideFullName, brideParents } = data;
+      slots.push({
+        key,
+        content: <CoupleSection
+          data={{ groomNickname, groomFullName, groomParents, brideNickname, brideFullName, brideParents }}
+          photos={couplePhotos(media)}
+        />,
+      });
+    } else if (key === "story") {
+      const items = media.filter((item) => item.kind === "story" && (item.url || item.caption?.trim()));
+      if (!items.length) continue;
+      slots.push({ key, content: <StorySection items={items} /> });
+    } else {
+      const Component = STATIC_SECTIONS[key];
+      slots.push({ key, content: <Component data={data} /> });
+    }
+    if (key === "rsvp") {
+      if (rsvp.cta || data.wishes.length) {
+        desktopNav.push({ id: key, label: guest && events.length ? "RSVP" : "Ucapan" });
+      }
+    } else {
+      const label = NAV_LABELS[key];
+      if (label) desktopNav.push({ id: key, label });
+    }
+  }
+  const priority = QUICK_PRIORITY.filter((id) => desktopNav.some((item) => item.id === id)).slice(0, 4);
+  const quickNav = desktopNav.filter((item) => priority.includes(item.id));
 
   return (
-    <InvitationTheme tokens={data.settings.designTokens} themeKey={data.settings.themeKey}>
-      <InvitationShell
-        cover={{
-          coupleLabel: `${data.groomNickname} & ${data.brideNickname}`,
-          dateLabel: primaryDate ? formatCoverDate(primaryDate) : "Undangan Pernikahan",
-          compactDate,
-          flightNumber,
-          timeLabel: primaryEvent
-            ? formatTimeRange(primaryEvent.startsAt, primaryEvent.endsAt)
-            : "Menyusul",
-          guestLabel: data.guest?.displayName ?? "Tamu Kehormatan",
-          eventLabel: primaryEvent?.title ?? "Undangan pernikahan",
-          venueLabel: primaryEvent?.venueName ?? null,
-          seats: data.guest?.seats ?? null,
-          personal: Boolean(data.guest),
-          coverUrl: data.coverUrl,
-          barcodeValue: `${data.slug}:${guestSlug ?? "umum"}`,
-        }}
-        musicEnabled={data.settings.musicEnabled}
-        musicUrl={data.settings.musicUrl}
-        quickNav={quickNav}
+    <InvitationTheme tokens={settings.designTokens} themeKey={settings.themeKey}>
+      <InvitationSections
+        key={`${data.id}:${guest?.id ?? "umum"}`}
+        initialNow={now.getTime()}
+        preview={preview}
+        slots={slots}
         desktopNav={desktopNav}
-        isDemo={data.slug === "demo-undangan"}
-        initialThemeKey={data.settings.themeKey}
-        contained={disableTracking}
-        track={track}
-      >
-        <InvitationSections data={data} />
-      </InvitationShell>
+        quickNav={quickNav}
+        data={{
+          id: data.id,
+          slug: data.slug,
+          groomNickname: data.groomNickname,
+          brideNickname: data.brideNickname,
+          coverUrl: data.coverUrl,
+          events,
+          wishes: rsvp.visible ? data.wishes : [],
+          guest: guest && {
+            id: guest.id, slug: guest.slug, displayName: guest.displayName, seats: guest.seats,
+            rsvps: rsvp.visible ? rsvp.answers : [],
+          },
+          settings: {
+            themeKey: settings.themeKey,
+            musicUrl: !preview && settings.musicEnabled ? settings.musicUrl : null,
+            sectionOrder: settings.sectionOrder,
+            sectionVisibility: settings.sectionVisibility,
+            allowGuestMessage: settings.allowGuestMessage,
+            rsvpDeadline: settings.rsvpDeadline,
+          },
+        }}
+      />
     </InvitationTheme>
   );
 }

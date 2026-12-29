@@ -125,8 +125,8 @@ export default async function InvitationPreviewPage({ params, searchParams }: Pa
         <InvitationView data={previewData} disableTracking />
       </div>
       <p className="text-xs leading-relaxed text-[var(--bp-muted)]">
-        Tampilan ini sama dengan halaman yang dilihat tamu, tetapi kunjungan tidak dicatat dan
-        tautan tamu nyata tidak membuka halaman publik selama status belum aktif.
+        Pratinjau tidak mencatat kunjungan, memutar musik, atau mengirim jawaban dan ucapan.
+        Tautan tamu baru bisa dibuka setelah undangan aktif.
       </p>
     </div>
   );

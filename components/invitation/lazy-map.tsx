@@ -60,7 +60,7 @@ export function LazyMap({ event }: { event: EventData }) {
           allowFullScreen
         />
       ) : (
-        <div className="inv-map__placeholder" aria-hidden={src ? undefined : true}>
+        <div className={`inv-map__placeholder${src ? " is-loading" : ""}`}>
           <svg
             className="inv-map__pin"
             viewBox="0 0 24 24"
@@ -74,7 +74,7 @@ export function LazyMap({ event }: { event: EventData }) {
           </svg>
           <p>{event.venueName ?? "Lokasi acara"}</p>
           <span className="inv-map__note">
-            {src ? "Peta dimuat saat bagian ini terlihat." : "Peta belum tersedia."}
+            {src ? "Memuat peta…" : "Peta belum tersedia."}
           </span>
         </div>
       )}

@@ -1,58 +1,121 @@
-import type { ComponentType } from "react";
-import type { InvitationPageData, SectionKey } from "@/lib/invitation/types";
-import { ClosingSection } from "./closing";
-import { CoupleSection } from "./couple";
-import { EventsSection } from "./events";
-import { GallerySection } from "./gallery";
-import { GiftSection } from "./gift";
-import { HeroDeparture } from "./hero-departure";
-import { LiveStreamSection } from "./live-stream";
-import { LocationSection } from "./location";
-import { QuoteSection } from "./quote";
+"use client";
+
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { compactDatePill, flightCode } from "@/lib/invitation/flight";
+import { formatCoverDate, formatTimeRange } from "@/lib/invitation/format";
+import { rsvpState, type RsvpPage } from "@/lib/invitation/rsvp-state";
+import { eventSchedule } from "@/lib/invitation/schedule";
+import type { InvitationPageData, RsvpAnswer, SectionKey } from "@/lib/invitation/types";
+import { InvitationShell, type QuickJumpItem } from "../invitation-shell";
+import { DepartureBoard, HeroDeparture } from "./hero-departure";
 import { RsvpSection } from "./rsvp";
-import { StorySection } from "./story";
 
-type SectionComponent = ComponentType<{ data: InvitationPageData }>;
+export interface SectionSlot {
+  key: SectionKey;
+  content?: ReactNode;
+}
 
-/** `cover` dirender oleh InvitationShell; `countdown` tergabung di HeroDeparture (01 / DEPARTURE BOARD). */
-const SECTION_COMPONENTS: Partial<Record<SectionKey, SectionComponent>> = {
-  quote: QuoteSection,
-  couple: CoupleSection,
-  events: EventsSection,
-  location: LocationSection,
-  story: StorySection,
-  gallery: GallerySection,
-  gift: GiftSection,
-  rsvp: RsvpSection,
-  live_stream: LiveStreamSection,
-  closing: ClosingSection,
+type SessionData = RsvpPage & Pick<InvitationPageData, "groomNickname" | "brideNickname" | "coverUrl"> & {
+  settings: Pick<InvitationPageData["settings"], "themeKey" | "musicUrl">;
 };
 
-export function InvitationSections({ data }: { data: InvitationPageData }) {
-  // Server Component, dirender per request (route dinamis): pilih acara terdekat.
-  // eslint-disable-next-line react-hooks/purity
-  const now = Date.now();
-  const targetEvent =
-    data.events.find((event) => Date.parse(event.startsAt) > now) ?? data.events[0] ?? null;
-  const showCountdown =
-    data.settings.sectionOrder.includes("countdown") &&
-    data.settings.sectionVisibility["countdown"] !== false;
+interface InvitationSectionsProps {
+  data: SessionData;
+  initialNow: number;
+  preview: boolean;
+  slots: SectionSlot[];
+  quickNav: QuickJumpItem[];
+  desktopNav: QuickJumpItem[];
+}
+
+export function InvitationSections({ data, initialNow, preview, slots, quickNav, desktopNav }: InvitationSectionsProps) {
+  const [now, setNow] = useState(initialNow);
+  const [saved, setSaved] = useState<RsvpAnswer[] | null>(null);
+  const [splitRequested, setSplitRequested] = useState(false);
+  const { guest, settings, slug, groomNickname, brideNickname } = data;
+  const current = guest && saved ? { ...data, guest: { ...guest, rsvps: saved } } : data;
+  const rsvp = rsvpState(current, new Date(now));
+  const { event, phase, nextChange } = eventSchedule(data.events, now,
+    guest && rsvp.visible ? settings.rsvpDeadline : null);
+
+  useEffect(() => {
+    if (!Number.isFinite(nextChange)) return;
+    let timer: number;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      const time = Date.now();
+      if (time >= nextChange) setNow(time);
+      else timer = window.setTimeout(schedule, Math.min(nextChange - time, 2_147_483_647));
+    };
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", schedule);
+    };
+  }, [nextChange]);
+
+  const primaryDate = event?.startsAt;
+  const flightNumber = flightCode(groomNickname, brideNickname, primaryDate);
+  const compactDate = compactDatePill(primaryDate);
+  const board = event && phase && slots.some(({ key }) => key === "countdown")
+    ? <DepartureBoard event={event} phase={phase} now={now} /> : null;
+  const adjacent = slots[0]?.key === "countdown";
+  const split = splitRequested && Boolean(board);
+  const track = preview ? null : { invitation: slug, guest: guest?.slug };
 
   return (
-    <>
-      <HeroDeparture data={data} targetEvent={targetEvent} showCountdown={showCountdown} />
-      {data.settings.sectionOrder.map((key) => {
-        if (key === "cover" || key === "countdown") return null;
-        if (data.settings.sectionVisibility[key] === false) return null;
-
-        const Component = SECTION_COMPONENTS[key];
-        if (!Component) {
-          console.warn(`[invitation] section "${key}" tidak punya komponen, dilewati`);
-          return null;
+    <InvitationShell
+      cover={{
+        coupleLabel: `${groomNickname} & ${brideNickname}`,
+        dateLabel: primaryDate ? formatCoverDate(primaryDate) : "Menyusul",
+        compactDate,
+        flightNumber,
+        timeLabel: event ? formatTimeRange(event.startsAt, event.endsAt) : "Menyusul",
+        guestLabel: guest?.displayName ?? "Tamu Kehormatan",
+        eventLabel: event?.title ?? "Undangan pernikahan",
+        venueLabel: event?.venueName ?? event?.address ?? null,
+        seats: guest?.seats ?? null,
+        personal: Boolean(guest),
+        coverUrl: data.coverUrl,
+        barcodeValue: `${slug}:${guest?.slug ?? "umum"}`,
+      }}
+      musicEnabled={Boolean(settings.musicUrl)}
+      musicUrl={settings.musicUrl}
+      quickNav={quickNav}
+      desktopNav={desktopNav}
+      isDemo={!preview && slug === "demo-undangan"}
+      initialThemeKey={settings.themeKey}
+      contained={preview}
+      track={track}
+    >
+      <HeroDeparture
+        groom={groomNickname}
+        bride={brideNickname}
+        guestName={guest?.displayName}
+        code={flightNumber}
+        event={event}
+        cta={preview && rsvp.cta ? (guest && data.events.length ? "Lihat konfirmasi kehadiran" : "Lihat ucapan") : rsvp.cta}
+        hasBoard={Boolean(board)}
+        split={split}
+        onSplit={setSplitRequested}
+      >
+        {adjacent || split ? board : null}
+      </HeroDeparture>
+      {slots.map(({ key, content }) => {
+        if (key === "countdown") {
+          if (adjacent || split) return null;
+          return (
+            <div key={key} className="bw-section-wrap">
+              <div className="bw-section-inner">{board}</div>
+            </div>
+          );
         }
-
-        return <Component key={key} data={data} />;
+        if (key === "rsvp") {
+          return <RsvpSection key={key} data={current} preview={preview} state={rsvp} onSaved={setSaved} />;
+        }
+        return <Fragment key={key}>{content}</Fragment>;
       })}
-    </>
+    </InvitationShell>
   );
 }

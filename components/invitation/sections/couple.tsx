@@ -2,75 +2,66 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { couplePhotos } from "@/lib/invitation/couple-media";
-import { formatMrzLine, ksuAnim } from "@/lib/invitation/flight";
+import { ksuAnim } from "@/lib/invitation/flight";
 import type { InvitationPageData, MediaItem } from "@/lib/invitation/types";
 
 interface Person {
-  roleCode: "GROOM" | "BRIDE";
-  seat: string;
+  role: "Mempelai pria" | "Mempelai wanita";
   nickname: string;
   fullName: string | null;
   parents: string | null;
   photo: MediaItem | undefined;
 }
 
-function PassportCard({ person, startsAt }: { person: Person; startsAt?: string }) {
-  const displayName = person.fullName ?? person.nickname;
-  const initial = (person.nickname.trim()[0] ?? person.roleCode[0]).toUpperCase();
-  const dir = person.roleCode === "GROOM" ? "fade-right" : "fade-left";
+function PassportCard({ person }: { person: Person }) {
+  const displayName = person.fullName || person.nickname;
+  const initial = person.nickname.trim().charAt(0).toUpperCase();
 
   return (
     <article className="bw-card bw-passport-card">
       <div className="bw-passport-top bw-mono">
-        <span {...ksuAnim("fade-down", 150)}>PASSPORT BIODATA • {person.roleCode}</span>
-        <span className="bw-passport-seat">SEAT {person.seat}</span>
+        <span>{person.role}</span>
       </div>
 
       <div className="bw-passport-body">
-        <div
-          className={`bw-monogram-seal${person.photo?.url ? " bw-monogram-seal--photo" : ""}`}
-          {...ksuAnim(dir, 180)}
-        >
+        <div className={`bw-monogram-seal${person.photo?.url ? " bw-monogram-seal--photo" : ""}`}>
           {person.photo?.url ? (
             <Image
               src={person.photo.url}
               alt={displayName}
               width={person.photo.width ?? 600}
               height={person.photo.height ?? 750}
-              sizes="96px"
+              unoptimized
             />
           ) : (
-            <span>{initial}</span>
+            <span aria-hidden="true">{initial}</span>
           )}
         </div>
 
         <div className="bw-passport-info">
-          <div className="bw-passport-field-label bw-mono">SURNAME / GIVEN NAME</div>
-          <h3 className="bw-serif bw-passport-name" {...ksuAnim(dir, 180)}>
-            {displayName}
-          </h3>
-          {person.parents ? (
-            <p className="bw-sans bw-passport-parents" {...ksuAnim("fade-up", 220)}>
-              {person.parents}
-            </p>
-          ) : null}
+          <h3 className="bw-serif bw-passport-name">{displayName}</h3>
+          {person.parents ? <p className="bw-sans bw-passport-parents">{person.parents}</p> : null}
         </div>
       </div>
 
-      <div className="bw-mrz">{formatMrzLine(displayName, startsAt)}</div>
+      {displayName !== person.nickname ? (
+        <div className="bw-mrz">Nama panggilan: {person.nickname}</div>
+      ) : null}
     </article>
   );
 }
 
-export function CoupleSection({ data }: { data: InvitationPageData }) {
+type CoupleData = Pick<InvitationPageData,
+  "groomNickname" | "groomFullName" | "groomParents" | "brideNickname" | "brideFullName" | "brideParents">;
+
+export function CoupleSection({ data, photos }: {
+  data: CoupleData;
+  photos: { groom?: MediaItem; bride?: MediaItem };
+}) {
   const [swapped, setSwapped] = useState(false);
-  const photos = couplePhotos(data.media);
-  const primaryDate = data.events[0]?.startsAt;
 
   const groom: Person = {
-    roleCode: "GROOM",
-    seat: "01A",
+    role: "Mempelai pria",
     nickname: data.groomNickname,
     fullName: data.groomFullName,
     parents: data.groomParents,
@@ -80,8 +71,7 @@ export function CoupleSection({ data }: { data: InvitationPageData }) {
   // Slot kedua sengaja tidak fallback ke foto pertama: satu foto couple hanya
   // untuk mempelai pria, kartu wanita tampil dengan monogram sampai foto keduanya ada.
   const bride: Person = {
-    roleCode: "BRIDE",
-    seat: "01B",
+    role: "Mempelai wanita",
     nickname: data.brideNickname,
     fullName: data.brideFullName,
     parents: data.brideParents,
@@ -94,22 +84,21 @@ export function CoupleSection({ data }: { data: InvitationPageData }) {
     <section className="bw-section-wrap" id="couple" data-section="profiles">
       <div className="bw-section-inner">
         <div className="bw-sec-head">
-          <span className="bw-sec-kicker">
-            <strong>03</strong>/<span>PASSENGER MANIFEST</span>
-          </span>
+          <span className="bw-sec-kicker"><span>Kedua mempelai</span></span>
           <button
             type="button"
             className="bw-btn bw-btn--outline bw-btn--sm bw-mono"
-            style={{ fontSize: "10px" }}
+            aria-label={`Tukar urutan, tampilkan ${ordered[1].nickname} lebih dulu`}
+            aria-controls="couple-profiles"
             onClick={() => setSwapped((current) => !current)}
           >
-            {swapped ? "⇄ Tukar Urutan (Wanita – Pria)" : "⇄ Tukar Urutan (Pria – Wanita)"}
+            Tukar urutan
           </button>
         </div>
 
-        <div className="bw-passport-grid">
+        <div className="bw-passport-grid" id="couple-profiles" {...ksuAnim("fade-up", 150)}>
           {ordered.map((person) => (
-            <PassportCard key={person.roleCode} person={person} startsAt={primaryDate} />
+            <PassportCard key={person.role} person={person} />
           ))}
         </div>
       </div>
