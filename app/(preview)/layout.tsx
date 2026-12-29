@@ -11,9 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function PreviewLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="bp-scope min-h-screen bg-[var(--bp-paper)] p-4 sm:p-6">
-      {children}
-    </div>
-  );
+  return <div className="bp-scope min-h-screen bg-[var(--bp-paper)]">{children}</div>;
 }

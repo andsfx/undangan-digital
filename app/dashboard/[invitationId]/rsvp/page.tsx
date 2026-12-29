@@ -8,6 +8,8 @@ import {
   formatJakartaDateTime,
   isAttendanceFilter,
 } from "@/lib/dashboard/rsvp-utils";
+import { normalizeWhatsAppPhone } from "@/lib/dashboard/guest-utils";
+import { getDashboardBaseUrl } from "@/lib/dashboard/url";
 import {
   parseWhatsappTemplates,
   renderTemplate,
@@ -71,14 +73,6 @@ function firstGuest(value: RsvpRow["guest"]): { name: string; title: string } | 
   return Array.isArray(value) ? (value[0] ?? null) : value;
 }
 
-function normalizeWhatsappNumber(phone: string | null): string | null {
-  if (!phone) return null;
-  const digits = phone.replace(/\D/g, "");
-  if (digits.length < 8) return null;
-  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
-  return digits;
-}
-
 function reminderWhatsappUrl(
   guest: GuestSummaryRow,
   invitationSlug: string,
@@ -86,7 +80,7 @@ function reminderWhatsappUrl(
   templates: WhatsappTemplates,
   couple: string,
 ): string | null {
-  const waNumber = normalizeWhatsappNumber(guest.phone);
+  const waNumber = guest.phone ? normalizeWhatsAppPhone(guest.phone) : null;
   if (!waNumber) return null;
   const link = `${baseUrl.replace(/\/+$/, "")}/${invitationSlug}/${guest.slug}`;
   const text = renderTemplate(templates.reminder, {
@@ -225,8 +219,21 @@ export default async function RsvpDashboardPage({
       .is("guest.deleted_at", null)
       .order("updated_at", { ascending: false });
 
-    if (result.error) rowsError = result.error.message;
-    else rows = activeRsvpRows((result.data ?? []) as unknown as RsvpRow[]);
+    if (!result.error) {
+      rows = activeRsvpRows((result.data ?? []) as unknown as RsvpRow[]);
+    } else {
+      // PostgREST bisa menolak filter embedded; muat ulang tanpa filter lalu
+      // saring di memori agar daftar RSVP tetap akurat.
+      const fallback = await supabase
+        .from("rsvp")
+        .select(
+          "id, guest_id, event_id, attendance, pax_count, message, updated_at, guest:guests(name, title, deleted_at)",
+        )
+        .in("event_id", eventIds)
+        .order("updated_at", { ascending: false });
+      if (fallback.error) rowsError = result.error.message;
+      else rows = activeRsvpRows((fallback.data ?? []) as unknown as RsvpRow[]);
+    }
   }
 
   const statsByEvent = new Map<string, EventStat>();
@@ -273,11 +280,7 @@ export default async function RsvpDashboardPage({
   );
   const visibleFollowUp = showAllFollowUp ? followUpGuests : followUpGuests.slice(0, 15);
 
-  const baseUrl =
-    process.env.NEXT_PUBLIC_BASE_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "http://localhost:3000");
+  const baseUrl = getDashboardBaseUrl();
 
   const eventById = new Map(events.map((event) => [event.id, event]));
   const filteredRows = rows.filter((row) => {

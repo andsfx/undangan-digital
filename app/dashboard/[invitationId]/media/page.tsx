@@ -12,14 +12,14 @@ export default async function MediaPage({
   params: Promise<{ invitationId: string }>;
 }) {
   const { invitationId } = await params;
-  await requireMembership(invitationId);
+  const { role } = await requireMembership(invitationId);
 
   const supabase = await createServerClient();
   const { data, error } = await supabase
     .from("media")
     .select(MEDIA_FIELDS)
     .eq("invitation_id", invitationId)
-    .eq("kind", "gallery")
+    .in("kind", ["gallery", "couple", "story"])
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
 
@@ -57,6 +57,7 @@ export default async function MediaPage({
       ) : null}
       <MediaManager
         invitationId={invitationId}
+        canEdit={role !== "viewer"}
         items={rows.map((row) => ({ ...row, url: urls[row.storage_path] ?? null }))}
       />
     </div>

@@ -43,9 +43,13 @@ export default async function EditInvitationPage({
         </p>
       </div>
 
-      <EditInvitationForm invitation={invitation} />
+      <EditInvitationForm invitation={invitation} canEdit={role !== "viewer"} />
 
-      <CoverForm invitationId={invitationId} coverPath={invitation.cover_photo_path} />
+      <CoverForm
+        invitationId={invitationId}
+        coverPath={invitation.cover_photo_path}
+        canEdit={role !== "viewer"}
+      />
 
       {role === "owner" ? (
         <section className="bp-panel p-6">

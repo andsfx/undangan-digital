@@ -14,7 +14,7 @@ export default async function WishesDashboardPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   const { invitationId } = await params;
-  await requireMembership(invitationId);
+  const { role } = await requireMembership(invitationId);
 
   const search = await searchParams;
   const filter = isWishFilter(search.status) ? (search.status as string) : "semua";
@@ -104,7 +104,11 @@ export default async function WishesDashboardPage({
         })}
       </nav>
 
-      <WishesManager invitationId={invitationId} wishes={wishes} />
+      <WishesManager
+        invitationId={invitationId}
+        wishes={wishes}
+        canEdit={role !== "viewer"}
+      />
     </div>
   );
 }

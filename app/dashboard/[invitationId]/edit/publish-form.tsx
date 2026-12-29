@@ -109,6 +109,7 @@ export function PublishForm({
         message="Setelah aktif, tamu bisa membuka tautan dan slug terkunci sampai undangan dikembalikan ke draf."
         confirmLabel="Publikasikan"
         disabled={pending}
+        tone="default"
         className="bp-button"
       >
         {pending ? "Mempublikasikan…" : "Publikasikan undangan"}

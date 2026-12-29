@@ -28,6 +28,7 @@ export async function GET(
     .from("invitations")
     .select("id, slug")
     .eq("id", invitationId)
+    .is("deleted_at", null)
     .maybeSingle();
 
   const invitation = invitationData as { id: string; slug: string } | null;
@@ -53,10 +54,21 @@ export async function GET(
       .is("guest.deleted_at", null)
       .order("updated_at", { ascending: false });
 
-    if (error) {
-      return new Response("Gagal membaca RSVP.", { status: 500 });
+    if (!error) {
+      rows = activeRsvpRows((data ?? []) as unknown as RsvpRow[]);
+    } else {
+      // PostgREST bisa menolak filter embedded; muat ulang tanpa filter lalu
+      // saring di memori agar ekspor tetap akurat, bukan gagal total.
+      const fallback = await supabase
+        .from("rsvp")
+        .select("attendance, pax_count, message, updated_at, event_id, guest:guests(name, title, deleted_at)")
+        .in("event_id", eventIds)
+        .order("updated_at", { ascending: false });
+      if (fallback.error) {
+        return new Response("Gagal membaca RSVP.", { status: 500 });
+      }
+      rows = activeRsvpRows((fallback.data ?? []) as unknown as RsvpRow[]);
     }
-    rows = activeRsvpRows((data ?? []) as unknown as RsvpRow[]);
   }
 
   const lines = ["tamu,acara,kehadiran,jumlah,pesan,waktu"];

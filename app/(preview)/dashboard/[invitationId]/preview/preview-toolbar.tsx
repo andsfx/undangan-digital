@@ -85,15 +85,23 @@ export function PreviewToolbar({
 
   return (
     <div className="bp-panel space-y-4 p-4 sm:p-5">
-      <p
-        role="status"
-        className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-950"
-      >
-        Pratinjau undangan
-        <span className="ml-2 font-normal text-amber-900">
-          Status: {invitationStatusLabel(status)}. Jawaban dan ucapan tidak dikirim.
-        </span>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p
+          role="status"
+          className="flex-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-950"
+        >
+          Pratinjau undangan
+          <span className="ml-2 font-normal text-amber-900">
+            Status: {invitationStatusLabel(status)}. Jawaban dan ucapan tidak dikirim.
+          </span>
+        </p>
+        <Link
+          href={`/dashboard/${invitationId}`}
+          className="bp-button bp-button--ghost shrink-0"
+        >
+          Kembali ke dashboard
+        </Link>
+      </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-2">

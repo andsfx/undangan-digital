@@ -11,7 +11,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div className="owner-surface min-h-screen">
       <header className="border-b border-[var(--bp-line)] bg-[var(--bp-paper-bright)]">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-3">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-3">
           <nav aria-label="Navigasi dashboard" className="flex min-w-0 items-center gap-5">
             <Link
               href="/dashboard"
@@ -55,7 +55,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl px-5 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-7xl px-5 py-8">{children}</main>
     </div>
   );
 }

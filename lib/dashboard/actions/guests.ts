@@ -6,6 +6,7 @@ import type {
   GuestImportRowError,
   GuestImportState,
 } from "@/lib/dashboard/form-state";
+import { nextDeliveryAfterMark } from "@/lib/dashboard/delivery-utils";
 import {
   GUEST_CATEGORY_VALUES,
   GUEST_TITLE_VALUES,
@@ -323,20 +324,22 @@ export async function markSent(
   const supabase = await createServerClient();
   const { data: currentData, error: readError } = await supabase
     .from("guests")
-    .select("sent_at")
+    .select("delivery, sent_at")
     .eq("id", guestId)
     .eq("invitation_id", invitationId)
     .is("deleted_at", null)
     .maybeSingle();
 
-  const current = currentData as { sent_at: string | null } | null;
+  const current = currentData as { delivery: string; sent_at: string | null } | null;
   if (readError || !current) return { ok: false, message: "Tamu tidak ditemukan." };
 
   // Idempoten: `sent_at` pertama dipertahankan saat tombol diklik lagi.
+  // Status `dibuka` tidak diturunkan menjadi `terkirim`.
   const sentAt = current.sent_at ?? new Date().toISOString();
+  const delivery = nextDeliveryAfterMark(current.delivery);
   const { data: updated, error } = await supabase
     .from("guests")
-    .update({ delivery: "terkirim", sent_at: sentAt })
+    .update({ delivery, sent_at: sentAt })
     .eq("id", guestId)
     .eq("invitation_id", invitationId)
     .select("id")
@@ -374,6 +377,7 @@ export async function bulkMarkSent(
     .update({ delivery: "terkirim" })
     .in("id", ids)
     .eq("invitation_id", invitationId)
+    .eq("delivery", "belum_dikirim")
     .is("deleted_at", null)
     .select("id");
 
@@ -385,7 +389,8 @@ export async function bulkMarkSent(
     .update({ sent_at: sentAt })
     .in("id", ids)
     .eq("invitation_id", invitationId)
-    .is("sent_at", null);
+    .is("sent_at", null)
+    .is("deleted_at", null);
 
   if (sentAtError) {
     return { ok: false, message: "Tamu ditandai terkirim, tetapi waktu kirim gagal dicatat." };

@@ -5,6 +5,7 @@ import {
   matchesGuestFilter,
   type GuestFilterValue,
 } from "@/lib/dashboard/guest-utils";
+import { getDashboardBaseUrl } from "@/lib/dashboard/url";
 import { parseWhatsappTemplates } from "@/lib/dashboard/whatsapp";
 import { createServerClient } from "@/lib/supabase/server";
 import type { EventOption } from "./guest-fields";
@@ -117,7 +118,7 @@ export default async function GuestsPage({
         invitationId={invitationId}
         invitationSlug={invitation.slug}
         couple={`${invitation.groom_nickname} & ${invitation.bride_nickname}`}
-        baseUrl={process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"}
+        baseUrl={getDashboardBaseUrl()}
         defaultTitle={settings?.guest_title_default ?? "tanpa_gelar"}
         canEdit={role !== "viewer"}
         templates={parseWhatsappTemplates(settings?.whatsapp_templates)}

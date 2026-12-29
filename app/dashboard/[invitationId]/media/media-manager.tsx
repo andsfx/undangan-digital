@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useState, type SubmitEvent } from "react";
+import { useActionState, useEffect, useMemo, useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { deleteMedia, moveMedia, updateMedia, uploadMedia } from "@/lib/dashboard/actions/media";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
+import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import { compressImageFile, PHOTO_UPLOAD_OPTIONS } from "@/lib/client/image-compress";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS, TextField } from "@/components/dashboard/form-ui";
@@ -32,7 +33,15 @@ const KIND_LABELS: Record<string, string> = {
 // Hanya jenis yang dirender section publik: galeri, mempelai, dan cerita.
 // Sampul dikelola lewat panel Foto sampul, bukan baris `media`.
 const KIND_OPTIONS = ["gallery", "couple", "story"];
+const KIND_FILTERS = [
+  { value: "all", label: "Semua" },
+  { value: "gallery", label: "Galeri" },
+  { value: "couple", label: "Mempelai" },
+  { value: "story", label: "Cerita" },
+] as const;
 const MAX_UPLOAD_BATCH = 10;
+
+type KindFilter = (typeof KIND_FILTERS)[number]["value"];
 
 type UploadStatus = "antri" | "kompres" | "unggah" | "selesai" | "gagal";
 
@@ -45,13 +54,17 @@ interface UploadProgressRow {
 export function MediaManager({
   invitationId,
   items,
+  canEdit,
 }: {
   invitationId: string;
   items: MediaListItem[];
+  canEdit: boolean;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<MediaRecord | "new" | null>(null);
   const [notice, setNotice] = useState<ActionState | null>(null);
+  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
+  const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgressRow[]>([]);
 
@@ -71,22 +84,54 @@ export function MediaManager({
     if (updateState.ok) {
       setEditing(null);
       router.refresh();
+      notifyPreviewRefresh();
     }
   }, [updateState, router]);
 
   useEffect(() => {
     if (!deleteState.message) return;
     setNotice(deleteState);
-    if (deleteState.ok) router.refresh();
+    if (deleteState.ok) {
+      router.refresh();
+      notifyPreviewRefresh();
+    }
   }, [deleteState, router]);
 
   useEffect(() => {
     if (!moveState.message) return;
     setNotice(moveState);
-    if (moveState.ok) router.refresh();
+    if (moveState.ok) {
+      router.refresh();
+      notifyPreviewRefresh();
+    }
   }, [moveState, router]);
 
   const current = editing === "new" ? null : editing;
+
+  const visibleItems = useMemo(
+    () => (kindFilter === "all" ? items : items.filter((item) => item.kind === kindFilter)),
+    [items, kindFilter],
+  );
+
+  // Batas Naik/Turun dihitung per `kind`, karena urutan hanya ditukar dalam jenis yang sama.
+  const firstByKind = useMemo(() => {
+    const first = new Map<string, string>();
+    for (const item of items) {
+      if (!first.has(item.kind)) first.set(item.kind, item.id);
+    }
+    return first;
+  }, [items]);
+  const lastByKind = useMemo(() => {
+    const last = new Map<string, string>();
+    for (const item of items) last.set(item.kind, item.id);
+    return last;
+  }, [items]);
+
+  const kindCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: items.length };
+    for (const item of items) counts[item.kind] = (counts[item.kind] ?? 0) + 1;
+    return counts;
+  }, [items]);
 
   async function handleUpload(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -98,13 +143,16 @@ export function MediaManager({
 
     const files = Array.from(fileInput.files ?? []);
     if (files.length === 0) {
+      setUploadErrors({ file: "Pilih foto terlebih dahulu." });
       setNotice({ ok: false, message: "Pilih foto terlebih dahulu." });
       return;
     }
     if (files.length > MAX_UPLOAD_BATCH) {
+      setUploadErrors({ file: `Maksimal ${MAX_UPLOAD_BATCH} foto per unggahan.` });
       setNotice({ ok: false, message: `Maksimal ${MAX_UPLOAD_BATCH} foto per unggahan.` });
       return;
     }
+    setUploadErrors({});
 
     const formData = new FormData(form);
     const kind = String(formData.get("kind") ?? "gallery");
@@ -119,6 +167,7 @@ export function MediaManager({
     let success = 0;
     let failed = 0;
     let lastError = "";
+    let lastFieldErrors: Record<string, string> | undefined;
 
     for (let index = 0; index < files.length; index += 1) {
       const file = files[index];
@@ -151,6 +200,7 @@ export function MediaManager({
         } else {
           failed += 1;
           lastError = result.message ?? "Gagal mengunggah foto.";
+          if (result.fieldErrors) lastFieldErrors = result.fieldErrors;
           mark("gagal", lastError);
         }
       } catch (error) {
@@ -166,9 +216,11 @@ export function MediaManager({
       setEditing(null);
       setUploadProgress([]);
       router.refresh();
+      notifyPreviewRefresh();
       return;
     }
 
+    setUploadErrors(lastFieldErrors ?? {});
     setNotice({
       ok: success > 0,
       message:
@@ -176,7 +228,10 @@ export function MediaManager({
           ? `${success} foto berhasil, ${failed} gagal. ${lastError}`.trim()
           : lastError,
     });
-    if (success > 0) router.refresh();
+    if (success > 0) {
+      router.refresh();
+      notifyPreviewRefresh();
+    }
   }
 
   return (
@@ -194,8 +249,10 @@ export function MediaManager({
         </div>
         <button
           type="button"
+          disabled={!canEdit}
           onClick={() => {
             setNotice(null);
+            setUploadErrors({});
             setUploadProgress([]);
             setEditing("new");
           }}
@@ -205,9 +262,15 @@ export function MediaManager({
         </button>
       </div>
 
+      {!canEdit ? (
+        <p role="status" className="text-sm text-[var(--bp-muted)]">
+          Akses Anda hanya lihat. Pemilik atau editor dapat mengubah foto.
+        </p>
+      ) : null}
+
       {notice ? <FormAlert state={notice} /> : null}
 
-      {editing === "new" ? (
+      {canEdit && editing === "new" ? (
         <form onSubmit={handleUpload} className="bp-panel p-6">
           <input type="hidden" name="invitationId" value={invitationId} />
 
@@ -234,7 +297,7 @@ export function MediaManager({
                 JPG, PNG, atau WebP. Pilih hingga {MAX_UPLOAD_BATCH} foto sekaligus; tiap foto
                 dikompres di perangkat lalu diunggah satu per satu.
               </p>
-              <FieldError id="file" message={updateState.fieldErrors?.file} />
+              <FieldError id="file" message={uploadErrors.file} />
             </div>
 
             <div>
@@ -260,14 +323,14 @@ export function MediaManager({
                 mempelai wanita (bila hanya satu, kartu wanita tanpa foto).{" "}
                 <strong>Cerita</strong> tampil di section cerita.
               </p>
-              <FieldError id="kind" message={updateState.fieldErrors?.kind} />
+              <FieldError id="kind" message={uploadErrors.kind} />
             </div>
 
             <TextField
               id="caption"
               label="Caption (opsional)"
               defaultValue=""
-              error={updateState.fieldErrors?.caption}
+              error={uploadErrors.caption}
               hint="Maksimal 200 karakter."
             />
             <TextField
@@ -275,7 +338,7 @@ export function MediaManager({
               label="Urutan awal"
               type="number"
               defaultValue="0"
-              error={updateState.fieldErrors?.sort_order}
+              error={uploadErrors.sort_order}
               hint="0–9999. Foto berikutnya dalam batch memakai urutan +1."
             />
           </div>
@@ -318,6 +381,7 @@ export function MediaManager({
               disabled={uploadBusy}
               onClick={() => {
                 setEditing(null);
+                setUploadErrors({});
                 setUploadProgress([]);
               }}
               className="bp-button bp-button--ghost"
@@ -328,7 +392,7 @@ export function MediaManager({
         </form>
       ) : null}
 
-      {current ? (
+      {canEdit && current ? (
         <form key={current.id} action={updateAction} className="bp-panel p-6">
           <input type="hidden" name="invitationId" value={invitationId} />
           <input type="hidden" name="media_id" value={current.id} />
@@ -380,7 +444,7 @@ export function MediaManager({
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3">
-            <button type="submit" disabled={updating} className="bp-button">
+            <button type="submit" disabled={updating || !canEdit} className="bp-button">
               {updating ? "Menyimpan…" : "Simpan perubahan"}
             </button>
             <button
@@ -394,87 +458,117 @@ export function MediaManager({
         </form>
       ) : null}
 
+      {items.length > 0 ? (
+        <nav aria-label="Filter jenis media" className="flex flex-wrap gap-2 text-sm">
+          {KIND_FILTERS.map((option) => {
+            const active = kindFilter === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setKindFilter(option.value)}
+                className={active ? "bp-button" : "bp-button bp-button--ghost"}
+              >
+                {option.label}
+                <span className="ml-1.5 text-xs opacity-70">{kindCounts[option.value] ?? 0}</span>
+              </button>
+            );
+          })}
+        </nav>
+      ) : null}
+
       {items.length === 0 ? (
         <p className="bp-panel px-4 py-10 text-center text-sm text-[var(--bp-muted)]">
           Belum ada foto galeri.
         </p>
+      ) : visibleItems.length === 0 ? (
+        <p className="bp-panel px-4 py-10 text-center text-sm text-[var(--bp-muted)]">
+          Belum ada foto untuk jenis ini.
+        </p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
-            <li key={item.id} className="bp-panel overflow-hidden">
-              {item.url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={item.url}
-                  alt={item.caption ?? "Foto galeri"}
-                  className="h-44 w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-44 w-full items-center justify-center bg-[var(--bp-stub)] text-xs text-[var(--bp-muted)]">
-                  Berkas tidak tersedia
+          {visibleItems.map((item) => {
+            const isFirst = firstByKind.get(item.kind) === item.id;
+            const isLast = lastByKind.get(item.kind) === item.id;
+            return (
+              <li key={item.id} className="bp-panel overflow-hidden">
+                {item.url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.url}
+                    alt={item.caption ?? "Foto galeri"}
+                    className="h-44 w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-44 w-full items-center justify-center bg-[var(--bp-stub)] text-xs text-[var(--bp-muted)]">
+                    Berkas tidak tersedia
+                  </div>
+                )}
+                <div className="space-y-3 p-4">
+                  <div>
+                    <p className="text-sm font-medium text-[var(--bp-ink)]">
+                      {item.caption ?? "Tanpa caption"}
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--bp-muted)]">
+                      Urutan {item.sort_order} · {KIND_LABELS[item.kind] ?? item.kind}
+                      {item.width && item.height ? ` · ${item.width}×${item.height}` : ""}
+                    </p>
+                  </div>
+                  {canEdit ? (
+                    <div className="flex flex-wrap gap-2">
+                      <form action={moveAction}>
+                        <input type="hidden" name="invitationId" value={invitationId} />
+                        <input type="hidden" name="media_id" value={item.id} />
+                        <input type="hidden" name="direction" value="up" />
+                        <button
+                          type="submit"
+                          disabled={moving || isFirst}
+                          className="bp-button bp-button--ghost min-h-11 px-3"
+                        >
+                          Naik
+                        </button>
+                      </form>
+                      <form action={moveAction}>
+                        <input type="hidden" name="invitationId" value={invitationId} />
+                        <input type="hidden" name="media_id" value={item.id} />
+                        <input type="hidden" name="direction" value="down" />
+                        <button
+                          type="submit"
+                          disabled={moving || isLast}
+                          className="bp-button bp-button--ghost min-h-11 px-3"
+                        >
+                          Turun
+                        </button>
+                      </form>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotice(null);
+                          setEditing(item);
+                        }}
+                        className="bp-button bp-button--ghost min-h-11 px-3"
+                      >
+                        Ubah
+                      </button>
+                      <form action={deleteAction}>
+                        <input type="hidden" name="invitationId" value={invitationId} />
+                        <input type="hidden" name="media_id" value={item.id} />
+                        <ConfirmSubmit
+                          title="Hapus foto?"
+                          message="Foto dihapus dari galeri undangan. Tindakan ini tidak bisa dibatalkan."
+                          disabled={deleting}
+                          className="bp-button bp-button--ghost min-h-11 border-red-300 px-3 text-red-700"
+                        >
+                          {deleting ? "Menghapus…" : "Hapus"}
+                        </ConfirmSubmit>
+                      </form>
+                    </div>
+                  ) : null}
                 </div>
-              )}
-              <div className="space-y-3 p-4">
-                <div>
-                  <p className="text-sm font-medium text-[var(--bp-ink)]">
-                    {item.caption ?? "Tanpa caption"}
-                  </p>
-                  <p className="mt-1 text-xs text-[var(--bp-muted)]">
-                    Urutan {item.sort_order} · {KIND_LABELS[item.kind] ?? item.kind}
-                    {item.width && item.height ? ` · ${item.width}×${item.height}` : ""}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <form action={moveAction}>
-                    <input type="hidden" name="invitationId" value={invitationId} />
-                    <input type="hidden" name="media_id" value={item.id} />
-                    <input type="hidden" name="direction" value="up" />
-                    <button
-                      type="submit"
-                      disabled={moving}
-                      className="bp-button bp-button--ghost min-h-11 px-3"
-                    >
-                      Naik
-                    </button>
-                  </form>
-                  <form action={moveAction}>
-                    <input type="hidden" name="invitationId" value={invitationId} />
-                    <input type="hidden" name="media_id" value={item.id} />
-                    <input type="hidden" name="direction" value="down" />
-                    <button
-                      type="submit"
-                      disabled={moving}
-                      className="bp-button bp-button--ghost min-h-11 px-3"
-                    >
-                      Turun
-                    </button>
-                  </form>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNotice(null);
-                      setEditing(item);
-                    }}
-                    className="bp-button bp-button--ghost min-h-11 px-3"
-                  >
-                    Ubah
-                  </button>
-                  <form action={deleteAction}>
-                    <input type="hidden" name="invitationId" value={invitationId} />
-                    <input type="hidden" name="media_id" value={item.id} />
-                    <ConfirmSubmit
-                      title="Hapus foto?"
-                      message="Foto dihapus dari galeri undangan. Tindakan ini tidak bisa dibatalkan."
-                      disabled={deleting}
-                      className="bp-button bp-button--ghost min-h-11 border-red-300 px-3 text-red-700"
-                    >
-                      {deleting ? "Menghapus…" : "Hapus"}
-                    </ConfirmSubmit>
-                  </form>
-                </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

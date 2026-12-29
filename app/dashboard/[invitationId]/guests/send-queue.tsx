@@ -14,6 +14,11 @@ import {
   type WhatsappTemplates,
 } from "@/lib/dashboard/whatsapp";
 import { guestDisplayName } from "@/lib/invitation/guest-name";
+import {
+  countRemaining,
+  countSent,
+  selectActiveGuest,
+} from "@/lib/dashboard/send-queue-utils";
 import type { EventOption } from "./guest-fields";
 import type { GuestRecord } from "./guests-manager";
 
@@ -47,44 +52,42 @@ export function SendQueue({
   const router = useRouter();
   const eventsById = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
 
-  const queue = useMemo(
-    () =>
-      templatesUnavailable
-        ? []
-        : guests.filter(
-            (guest) =>
-              guest.delivery === "belum_dikirim" &&
-              normalizeWhatsAppPhone(guest.phone ?? "") !== null,
-          ),
-    [guests, templatesUnavailable],
-  );
-
-  const [position, setPosition] = useState(0);
   const [skippedIds, setSkippedIds] = useState<Set<string>>(new Set());
   const [localSent, setLocalSent] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [blockedUrl, setBlockedUrl] = useState<string | null>(null);
 
-  const waEligible = guests.filter(
-    (guest) => normalizeWhatsAppPhone(guest.phone ?? "") !== null,
+  const queue = useMemo(
+    () => (templatesUnavailable ? [] : guests),
+    [guests, templatesUnavailable],
   );
-  const baselineSent = waEligible.filter((guest) => guest.delivery !== "belum_dikirim").length;
-  const sentTotal = Math.min(waEligible.length, baselineSent + localSent.size);
+  const queueState = useMemo(() => ({ localSent, skippedIds }), [localSent, skippedIds]);
+  const active = useMemo(
+    () => selectActiveGuest(queue, queueState),
+    [queue, queueState],
+  );
+  const remainingCount = useMemo(
+    () => countRemaining(queue, queueState),
+    [queue, queueState],
+  );
+
+  const waEligible = useMemo(
+    () => guests.filter((guest) => normalizeWhatsAppPhone(guest.phone ?? "") !== null),
+    [guests],
+  );
+  const sentTotal = countSent(guests, localSent);
   const progress = waEligible.length > 0 ? Math.round((sentTotal / waEligible.length) * 100) : 0;
 
-  const active = position < queue.length ? queue[position] : null;
-
-  function advance() {
+  function clearFeedback() {
     setError(null);
     setBlockedUrl(null);
-    setPosition((current) => current + 1);
   }
 
   function skip() {
     if (!active) return;
     setSkippedIds((current) => new Set(current).add(active.id));
-    advance();
+    clearFeedback();
   }
 
   async function sendAndMark() {
@@ -134,7 +137,7 @@ export function SendQueue({
       }
       setLocalSent((current) => new Set(current).add(active.id));
       router.refresh();
-      advance();
+      clearFeedback();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Gagal menandai terkirim.");
     } finally {
@@ -214,8 +217,8 @@ export function SendQueue({
               />
             </div>
             <p className="mt-1 text-xs text-[var(--bp-muted)]">
-              {queue.length - position > 0
-                ? `Sisa antrean: ${queue.length - position} tamu belum dikirim yang punya nomor WA.`
+              {remainingCount > 0
+                ? `Sisa antrean: ${remainingCount} tamu belum dikirim yang punya nomor WA.`
                 : "Antrean selesai."}
               {skippedIds.size > 0 ? ` · ${skippedIds.size} dilewati` : ""}
             </p>
@@ -290,9 +293,9 @@ export function SendQueue({
             </article>
           ) : (
             <div className="rounded-xl border border-dashed border-[var(--bp-line-strong)] p-5 text-sm text-[var(--bp-muted)]">
-              {queue.length === 0
-                ? "Tidak ada tamu berstatus belum dikirim yang punya nomor WhatsApp."
-                : "Semua tamu di antrean sudah diproses."}
+              {queue.some((guest) => guest.delivery === "belum_dikirim")
+                ? "Semua tamu di antrean sudah diproses."
+                : "Tidak ada tamu berstatus belum dikirim yang punya nomor WhatsApp."}
             </div>
           )}
         </>

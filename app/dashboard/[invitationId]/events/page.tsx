@@ -12,7 +12,7 @@ export default async function EventsPage({
   params: Promise<{ invitationId: string }>;
 }) {
   const { invitationId } = await params;
-  await requireMembership(invitationId);
+  const { role } = await requireMembership(invitationId);
 
   const supabase = await createServerClient();
   const { data, error } = await supabase
@@ -29,7 +29,11 @@ export default async function EventsPage({
           Gagal memuat acara. Coba muat ulang halaman.
         </p>
       ) : null}
-      <EventsManager invitationId={invitationId} events={(data ?? []) as EventRecord[]} />
+      <EventsManager
+        invitationId={invitationId}
+        events={(data ?? []) as EventRecord[]}
+        canEdit={role !== "viewer"}
+      />
     </div>
   );
 }

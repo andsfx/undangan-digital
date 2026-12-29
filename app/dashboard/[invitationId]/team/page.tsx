@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireMembership } from "@/lib/dashboard/guard";
 import type { TeamRole } from "@/lib/dashboard/member-rules";
+import { getDashboardBaseUrl } from "@/lib/dashboard/url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerClient } from "@/lib/supabase/server";
 import { TeamManager, type TeamMemberRow } from "./team-manager";
@@ -162,7 +163,7 @@ export default async function TeamPage({
       <TeamManager
         invitationId={invitationId}
         couple={couple}
-        baseUrl={process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"}
+        baseUrl={getDashboardBaseUrl()}
         members={members}
         invites={invites}
         currentUserId={user.id}

@@ -345,21 +345,29 @@ export async function removeMusic(
     return { ok: false, message: "Pengaturan undangan tidak ditemukan." };
   }
 
-  if (settings.music_track_path) {
-    const { error: removeError } = await supabase.storage
-      .from(MUSIC_BUCKET)
-      .remove([settings.music_track_path]);
-    if (removeError) {
-      console.warn("[dashboard] gagal menghapus objek musik:", removeError.message);
-    }
-  }
+  const path = settings.music_track_path;
+  if (!path) return { ok: true, message: "Musik dihapus." };
 
-  const { error } = await supabase
+  // Kolom dikosongkan lebih dulu dengan path lama sebagai syarat, sehingga
+  // unggahan yang berjalan bersamaan tidak ikut kehilangan path barunya.
+  const { data: updated, error } = await supabase
     .from("invitation_settings")
     .update({ music_track_path: null })
-    .eq("invitation_id", invitationId);
+    .eq("invitation_id", invitationId)
+    .eq("music_track_path", path)
+    .select("invitation_id")
+    .maybeSingle();
 
   if (error) return { ok: false, message: "Gagal menghapus musik. Coba lagi." };
+  if (!updated) {
+    return { ok: false, message: "Musik baru saja berubah. Muat ulang lalu coba lagi." };
+  }
+
+  // Baris sudah tersimpan; objek storage dibersihkan best-effort.
+  const { error: removeError } = await supabase.storage.from(MUSIC_BUCKET).remove([path]);
+  if (removeError) {
+    console.warn("[dashboard] gagal menghapus objek musik:", removeError.message);
+  }
 
   revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
   return { ok: true, message: "Musik dihapus." };
@@ -458,21 +466,29 @@ export async function removeCover(
     return { ok: false, message: "Undangan tidak ditemukan." };
   }
 
-  if (current.cover_photo_path) {
-    const { error: removeError } = await supabase.storage
-      .from(COVERS_BUCKET)
-      .remove([current.cover_photo_path]);
-    if (removeError) {
-      console.warn("[dashboard] gagal menghapus objek foto sampul:", removeError.message);
-    }
-  }
+  const path = current.cover_photo_path;
+  if (!path) return { ok: true, message: "Foto sampul dihapus." };
 
-  const { error } = await supabase
+  // Kolom dikosongkan lebih dulu dengan path lama sebagai syarat, sehingga
+  // unggahan yang berjalan bersamaan tidak ikut kehilangan path barunya.
+  const { data: updated, error } = await supabase
     .from("invitations")
     .update({ cover_photo_path: null })
-    .eq("id", invitationId);
+    .eq("id", invitationId)
+    .eq("cover_photo_path", path)
+    .select("id")
+    .maybeSingle();
 
   if (error) return { ok: false, message: "Gagal menghapus foto. Coba lagi." };
+  if (!updated) {
+    return { ok: false, message: "Foto sampul baru saja berubah. Muat ulang lalu coba lagi." };
+  }
+
+  // Baris sudah tersimpan; objek storage dibersihkan best-effort.
+  const { error: removeError } = await supabase.storage.from(COVERS_BUCKET).remove([path]);
+  if (removeError) {
+    console.warn("[dashboard] gagal menghapus objek foto sampul:", removeError.message);
+  }
 
   revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
   return { ok: true, message: "Foto sampul dihapus." };

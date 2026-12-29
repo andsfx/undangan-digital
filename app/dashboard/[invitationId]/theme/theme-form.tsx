@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { removeMusic, updateSettings, uploadMusic } from "@/lib/dashboard/actions/settings";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
+import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import { GUEST_TITLES } from "@/lib/dashboard/guest-utils";
 import { themeContrastIssues } from "@/lib/invitation/contrast";
 import { samePalette, THEME_PRESETS, themePreset, type ThemeColors } from "@/lib/invitation/themes";
@@ -57,6 +58,7 @@ function Toggle({
 
 export function ThemeForm({
   invitationId,
+  canEdit,
   slug,
   status,
   couple,
@@ -78,6 +80,7 @@ export function ThemeForm({
   settingsError,
 }: {
   invitationId: string;
+  canEdit: boolean;
   slug: string;
   status: string;
   couple: string;
@@ -119,19 +122,45 @@ export function ThemeForm({
   const [dressColors, setDressColors] = useState<string[]>(initialDressColors);
   const [dressColorDraft, setDressColorDraft] = useState("#f2b8a2");
   const [formVersion, setFormVersion] = useState(0);
+  const dirtyRef = useRef(false);
+
+  function markDirty() {
+    dirtyRef.current = true;
+  }
+
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
 
   // React 19 me-reset form setelah action; radio/checkbox controlled bisa
   // kembali ke nilai lama. Remount form dengan props hasil revalidasi.
   useEffect(() => {
-    if (settingsState.ok) setFormVersion((version) => version + 1);
-  }, [settingsState]);
+    if (settingsState.ok) {
+      dirtyRef.current = false;
+      setFormVersion((version) => version + 1);
+      router.refresh();
+      notifyPreviewRefresh();
+    }
+  }, [settingsState, router]);
 
   useEffect(() => {
-    if (uploadState.ok) router.refresh();
+    if (uploadState.ok) {
+      router.refresh();
+      notifyPreviewRefresh();
+    }
   }, [uploadState, router]);
 
   useEffect(() => {
-    if (removeState.ok) router.refresh();
+    if (removeState.ok) {
+      router.refresh();
+      notifyPreviewRefresh();
+    }
   }, [removeState, router]);
 
   const errors = settingsState.fieldErrors ?? {};
@@ -153,12 +182,14 @@ export function ThemeForm({
       next[index] = swap;
       return next;
     });
+    markDirty();
   }
 
   function addDressColor() {
     if (dressColors.length >= 6) return;
     if (!isHexColor(dressColorDraft)) return;
     setDressColors((previous) => [...previous, dressColorDraft.toLowerCase()]);
+    markDirty();
   }
 
   const activeMusicName = musicTrackPath ? musicTrackPath.split("/").pop() : null;
@@ -206,22 +237,36 @@ export function ThemeForm({
         </p>
       ) : null}
 
-      <form key={formVersion} action={settingsAction} className="space-y-6">
+      {!canEdit ? (
+        <p role="status" className="text-sm text-[var(--bp-muted)]">
+          Akses Anda hanya lihat. Pemilik atau editor dapat mengubah tema dan pengaturan.
+        </p>
+      ) : null}
+
+      <form
+        key={formVersion}
+        action={settingsAction}
+        className="space-y-6"
+        onChange={markDirty}
+      >
         <input type="hidden" name="invitationId" value={invitationId} />
         <FormAlert state={settingsState} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-[var(--bp-muted)]">
             Semua bagian disimpan bersama. Pengaturan lanjutan bisa dibuka satu per satu.
           </p>
-          <button
-            type="submit"
-            disabled={settingsPending}
-            className="bp-button"
-          >
-            {settingsPending ? "Menyimpan…" : "Simpan pengaturan"}
-          </button>
+          {canEdit ? (
+            <button
+              type="submit"
+              disabled={settingsPending}
+              className="bp-button"
+            >
+              {settingsPending ? "Menyimpan…" : "Simpan pengaturan"}
+            </button>
+          ) : null}
         </div>
 
+        <fieldset disabled={!canEdit} className="space-y-6">
         <section className="bp-panel p-6 sm:p-8">
           <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">Tema</h2>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
@@ -497,9 +542,12 @@ export function ThemeForm({
                   <code className="text-xs">{color}</code>
                   <button
                     type="button"
-                    onClick={() =>
-                      setDressColors((previous) => previous.filter((_, position) => position !== index))
-                    }
+                    onClick={() => {
+                      setDressColors((previous) =>
+                        previous.filter((_, position) => position !== index),
+                      );
+                      markDirty();
+                    }}
                     aria-label={`Hapus warna ${color}`}
                     className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-xs text-[var(--bp-muted)] hover:bg-[var(--bp-stub)]"
                   >
@@ -626,13 +674,16 @@ export function ThemeForm({
           </div>
         </details>
 
-        <button
-          type="submit"
-          disabled={settingsPending}
-          className="bp-button"
-        >
-          {settingsPending ? "Menyimpan…" : "Simpan pengaturan"}
-        </button>
+        {canEdit ? (
+          <button
+            type="submit"
+            disabled={settingsPending}
+            className="bp-button"
+          >
+            {settingsPending ? "Menyimpan…" : "Simpan pengaturan"}
+          </button>
+        ) : null}
+        </fieldset>
       </form>
 
       <section className="bp-panel p-6 sm:p-8">
@@ -648,6 +699,7 @@ export function ThemeForm({
           )}
         </p>
 
+        {canEdit ? (
         <form action={uploadAction} className="mt-4 space-y-3">
           <input type="hidden" name="invitationId" value={invitationId} />
           <FormAlert state={uploadState} />
@@ -673,7 +725,9 @@ export function ThemeForm({
             {uploadPending ? "Mengunggah…" : "Unggah musik"}
           </button>
         </form>
+        ) : null}
 
+        {canEdit ? (
         <form
           action={removeAction}
           className="mt-4 space-y-2 border-t border-[var(--bp-line)] pt-4"
@@ -689,6 +743,7 @@ export function ThemeForm({
             {removePending ? "Menghapus…" : "Hapus musik"}
           </ConfirmSubmit>
         </form>
+        ) : null}
       </section>
     </div>
   );

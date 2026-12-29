@@ -1,5 +1,5 @@
 import { requireMembership } from "@/lib/dashboard/guard";
-import { InvitationTabs } from "./nav-tabs";
+import { InvitationWorkspaceShell } from "./workspace-shell";
 
 export default async function InvitationDashboardLayout({
   children,
@@ -12,9 +12,8 @@ export default async function InvitationDashboardLayout({
   const { role } = await requireMembership(invitationId);
 
   return (
-    <div className="space-y-6">
-      <InvitationTabs invitationId={invitationId} role={role} />
+    <InvitationWorkspaceShell invitationId={invitationId} role={role}>
       {children}
-    </div>
+    </InvitationWorkspaceShell>
   );
 }

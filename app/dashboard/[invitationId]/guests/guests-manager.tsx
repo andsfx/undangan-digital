@@ -76,6 +76,10 @@ export function GuestsManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [updateTargetId, setUpdateTargetId] = useState<string | null>(null);
   const [notice, setNotice] = useState<ActionState | null>(null);
+  const [createDraft, setCreateDraft] = useState<FormData | null>(null);
+  const [updateDraft, setUpdateDraft] = useState<FormData | null>(null);
+  const [createVersion, setCreateVersion] = useState(0);
+  const [updateVersion, setUpdateVersion] = useState(0);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("semua");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -109,20 +113,28 @@ export function GuestsManager({
 
 
   useEffect(() => {
-    if (!createState.message) return;
+    if (!createState.message && !createState.fieldErrors) return;
     setNotice(createState);
     if (createState.ok) {
       setMode("none");
+      setCreateDraft(null);
       router.refresh();
+    } else {
+      // React 19 me-reset form uncontrolled setelah action; remount dengan
+      // isian terakhir agar nilai yang diketik tidak hilang.
+      setCreateVersion((version) => version + 1);
     }
   }, [createState, router]);
 
   useEffect(() => {
-    if (!updateState.message) return;
+    if (!updateState.message && !updateState.fieldErrors) return;
     setNotice(updateState);
     if (updateState.ok) {
       setEditingId(null);
+      setUpdateDraft(null);
       router.refresh();
+    } else {
+      setUpdateVersion((version) => version + 1);
     }
   }, [updateState, router]);
 
@@ -271,7 +283,7 @@ export function GuestsManager({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Tamu</h1>
+          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.03em]">Tamu</h1>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
             {visibleGuests.length} dari {guests.length} tamu. Undangan per tamu memakai tautan
             pribadi.
@@ -284,6 +296,8 @@ export function GuestsManager({
             onClick={() => {
               setNotice(null);
               setEditingId(null);
+              setCreateDraft(null);
+              setCreateVersion(0);
               setMode(mode === "create" ? "none" : "create");
             }}
             className="bp-button"
@@ -320,7 +334,9 @@ export function GuestsManager({
 
       {mode === "create" ? (
         <form
+          key={`create-${createVersion}`}
           action={createAction}
+          onSubmit={(event) => setCreateDraft(new FormData(event.currentTarget))}
           className="bp-panel p-6"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
@@ -330,6 +346,7 @@ export function GuestsManager({
             defaultTitle={defaultTitle}
             events={events}
             errors={createState.fieldErrors ?? {}}
+            draft={createDraft}
           />
           <div className="mt-5 flex items-center gap-3">
             <button
@@ -341,7 +358,10 @@ export function GuestsManager({
             </button>
             <button
               type="button"
-              onClick={() => setMode("none")}
+              onClick={() => {
+                setMode("none");
+                setCreateDraft(null);
+              }}
               className="bp-button bp-button--ghost"
             >
               Batal
@@ -554,9 +574,12 @@ export function GuestsManager({
 
       {editingGuest ? (
         <form
-          key={editingGuest.id}
+          key={`${editingGuest.id}-${updateVersion}`}
           action={updateAction}
-          onSubmit={() => setUpdateTargetId(editingGuest.id)}
+          onSubmit={(event) => {
+            setUpdateTargetId(editingGuest.id);
+            setUpdateDraft(new FormData(event.currentTarget));
+          }}
           className="bp-panel p-5"
         >
           <div className="flex items-center justify-between gap-3">
@@ -565,7 +588,10 @@ export function GuestsManager({
             </h2>
             <button
               type="button"
-              onClick={() => setEditingId(null)}
+              onClick={() => {
+                setEditingId(null);
+                setUpdateDraft(null);
+              }}
               className="min-h-11 text-sm font-medium text-[var(--bp-muted)] underline underline-offset-4"
             >
               Tutup
@@ -579,6 +605,7 @@ export function GuestsManager({
               guest={editingGuest}
               events={events}
               errors={updateErrors}
+              draft={updateDraft}
             />
           </div>
           <div className="mt-4 flex items-center gap-3">
@@ -591,7 +618,10 @@ export function GuestsManager({
             </button>
             <button
               type="button"
-              onClick={() => setEditingId(null)}
+              onClick={() => {
+                setEditingId(null);
+                setUpdateDraft(null);
+              }}
               className="bp-button bp-button--ghost"
             >
               Batal
@@ -776,6 +806,8 @@ export function GuestsManager({
                             onClick={() => {
                               setNotice(null);
                               setUpdateTargetId(null);
+                              setUpdateDraft(null);
+                              setUpdateVersion(0);
                               setEditingId(editingId === guest.id ? null : guest.id);
                             }}
                             className="bp-button bp-button--ghost"
@@ -911,6 +943,8 @@ export function GuestsManager({
                       onClick={() => {
                         setNotice(null);
                         setUpdateTargetId(null);
+                        setUpdateDraft(null);
+                        setUpdateVersion(0);
                         setEditingId(guest.id);
                       }}
                       className="bp-button bp-button--ghost"

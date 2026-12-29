@@ -96,6 +96,7 @@ export function TextAreaField({
   placeholder,
   maxLength,
   rows = 3,
+  readOnly,
 }: {
   id: string;
   label: string;
@@ -107,6 +108,7 @@ export function TextAreaField({
   placeholder?: string;
   maxLength?: number;
   rows?: number;
+  readOnly?: boolean;
 }) {
   const valueProps = value !== undefined ? { value, onChange } : { defaultValue: defaultValue ?? "" };
 
@@ -120,6 +122,7 @@ export function TextAreaField({
         name={id}
         rows={rows}
         {...valueProps}
+        readOnly={readOnly}
         placeholder={placeholder}
         maxLength={maxLength}
         aria-invalid={error ? true : undefined}

@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState, type SubmitEvent } from "react";
+import { useActionState, useEffect, useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { removeCover, uploadCover } from "@/lib/dashboard/actions/settings";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
+import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import { compressImageFile, PHOTO_UPLOAD_OPTIONS } from "@/lib/client/image-compress";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FormAlert } from "@/components/dashboard/form-ui";
@@ -18,9 +19,11 @@ function publicCoverUrl(path: string): string | null {
 export function CoverForm({
   invitationId,
   coverPath,
+  canEdit,
 }: {
   invitationId: string;
   coverPath: string | null;
+  canEdit: boolean;
 }) {
   const router = useRouter();
   const [removeState, removeAction, removing] = useActionState(
@@ -28,9 +31,15 @@ export function CoverForm({
     INITIAL_ACTION_STATE,
   );
   const [uploadState, setUploadState] = useState<ActionState | null>(null);
-  const [removeNotice, setRemoveNotice] = useState<ActionState | null>(null);
+  const [showRemoveState, setShowRemoveState] = useState(false);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!removeState.ok) return;
+    router.refresh();
+    notifyPreviewRefresh();
+  }, [removeState, router]);
 
   const previewUrl = coverPath ? publicCoverUrl(coverPath) : null;
   const pending = busy;
@@ -49,6 +58,7 @@ export function CoverForm({
     }
 
     setUploadState(null);
+    setShowRemoveState(false);
     setInfo(null);
     setBusy(true);
     try {
@@ -63,7 +73,11 @@ export function CoverForm({
       }
       const result = await uploadCover(INITIAL_ACTION_STATE, fd);
       setUploadState(result);
-      if (result.ok) router.refresh();
+      if (result.ok) {
+        fileInput.value = "";
+        router.refresh();
+        notifyPreviewRefresh();
+      }
     } catch (error) {
       setUploadState({
         ok: false,
@@ -83,6 +97,11 @@ export function CoverForm({
         JPG, PNG, atau WebP hingga 20 MB. Foto dikompres otomatis di perangkat (maksimal 1600 px,
         di bawah 1 MB) sebelum diunggah. Foto ini tampil di halaman pembuka.
       </p>
+      {!canEdit ? (
+        <p role="status" className="mt-2 text-sm text-[var(--bp-muted)]">
+          Akses Anda hanya lihat. Pemilik atau editor dapat mengubah undangan.
+        </p>
+      ) : null}
 
       {previewUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -97,37 +116,43 @@ export function CoverForm({
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-4 flex flex-wrap items-end gap-3">
-        <input type="hidden" name="invitationId" value={invitationId} />
-        <div className="min-w-0 flex-1">
-          <label htmlFor="cover_file" className="bp-label">
-            Pilih foto
-          </label>
-          <input
-            id="cover_file"
-            name="file"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            required
-            disabled={pending}
-            className="bp-field mt-1"
-          />
-        </div>
-        <button type="submit" disabled={pending} className="bp-button">
-          {pending ? "Mengunggah…" : "Unggah foto"}
-        </button>
-      </form>
+      {canEdit ? (
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-wrap items-end gap-3">
+          <input type="hidden" name="invitationId" value={invitationId} />
+          <div className="min-w-0 flex-1">
+            <label htmlFor="cover_file" className="bp-label">
+              Pilih foto
+            </label>
+            <input
+              id="cover_file"
+              name="file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              required
+              disabled={pending}
+              className="bp-field mt-1"
+            />
+          </div>
+          <button type="submit" disabled={pending} className="bp-button">
+            {pending ? "Mengunggah…" : "Unggah foto"}
+          </button>
+        </form>
+      ) : null}
 
       {info ? <p className="mt-2 text-xs text-[var(--bp-muted)]">{info}</p> : null}
       <div className="mt-3">
         {uploadState ? <FormAlert state={uploadState} /> : null}
       </div>
 
-      {coverPath ? (
+      {coverPath && canEdit ? (
         <>
           <form
             action={removeAction}
-            onSubmit={() => setRemoveNotice(null)}
+            onSubmit={() => {
+              setUploadState(null);
+              setShowRemoveState(true);
+              setInfo(null);
+            }}
             className="mt-3"
           >
             <input type="hidden" name="invitationId" value={invitationId} />
@@ -141,9 +166,11 @@ export function CoverForm({
               {removing ? "Menghapus…" : "Hapus foto sampul"}
             </ConfirmSubmit>
           </form>
-          <div className="mt-3">
-            <FormAlert state={removeNotice ?? removeState} />
-          </div>
+          {showRemoveState ? (
+            <div className="mt-3">
+              <FormAlert state={removeState} />
+            </div>
+          ) : null}
         </>
       ) : null}
     </section>

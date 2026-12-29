@@ -60,7 +60,7 @@ export default async function ThemePage({
   params: Promise<{ invitationId: string }>;
 }) {
   const { invitationId } = await params;
-  await requireMembership(invitationId);
+  const { role } = await requireMembership(invitationId);
 
   const supabase = await createServerClient();
   const [invitationResult, settingsResult] = await Promise.all([
@@ -109,6 +109,7 @@ export default async function ThemePage({
   return (
     <ThemeForm
       invitationId={invitationId}
+      canEdit={role !== "viewer"}
       slug={invitation.slug}
       status={invitation.status}
       couple={`${invitation.groom_nickname} & ${invitation.bride_nickname}`}

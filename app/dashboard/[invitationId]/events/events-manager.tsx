@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { deleteEvent, upsertEvent } from "@/lib/dashboard/actions/events";
 import { toJakartaDateTimeLocal } from "@/lib/dashboard/datetime";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
+import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import { formatEventDay, formatTimeRange } from "@/lib/invitation/format";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS, TextAreaField, TextField } from "@/components/dashboard/form-ui";
@@ -27,13 +28,17 @@ export interface EventRecord {
 export function EventsManager({
   invitationId,
   events,
+  canEdit,
 }: {
   invitationId: string;
   events: EventRecord[];
+  canEdit: boolean;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<EventRecord | "new" | null>(null);
   const [notice, setNotice] = useState<ActionState | null>(null);
+  const [draft, setDraft] = useState<FormData | null>(null);
+  const [restoreVersion, setRestoreVersion] = useState(0);
 
   const [upsertState, upsertAction, upsertPending] = useActionState(
     upsertEvent,
@@ -49,18 +54,33 @@ export function EventsManager({
     setNotice(upsertState);
     if (upsertState.ok) {
       setEditing(null);
+      setDraft(null);
       router.refresh();
+      notifyPreviewRefresh();
+    } else {
+      // React 19 me-reset form uncontrolled setelah action; remount dengan
+      // isian terakhir agar nilai yang diketik tidak hilang.
+      setRestoreVersion((version) => version + 1);
     }
   }, [upsertState, router]);
 
   useEffect(() => {
     if (!deleteState.message) return;
     setNotice(deleteState);
-    if (deleteState.ok) router.refresh();
+    if (deleteState.ok) {
+      router.refresh();
+      notifyPreviewRefresh();
+    }
   }, [deleteState, router]);
 
   const current = editing === "new" ? null : editing;
-  const formKey = editing === "new" ? "new" : (current?.id ?? "closed");
+  const formKey = `${editing === "new" ? "new" : (current?.id ?? "closed")}-${restoreVersion}`;
+
+  function draftValue(name: string, fallback: string): string {
+    if (!draft) return fallback;
+    const value = draft.get(name);
+    return typeof value === "string" ? value : fallback;
+  }
 
   return (
     <div className="space-y-6">
@@ -75,8 +95,11 @@ export function EventsManager({
         </div>
         <button
           type="button"
+          disabled={!canEdit}
           onClick={() => {
             setNotice(null);
+            setDraft(null);
+            setRestoreVersion(0);
             setEditing("new");
           }}
           className="bp-button"
@@ -85,10 +108,21 @@ export function EventsManager({
         </button>
       </div>
 
+      {!canEdit ? (
+        <p role="status" className="text-sm text-[var(--bp-muted)]">
+          Akses Anda hanya lihat. Pemilik atau editor dapat mengubah acara.
+        </p>
+      ) : null}
+
       {notice ? <FormAlert state={notice} /> : null}
 
-      {editing !== null ? (
-        <form key={formKey} action={upsertAction} className="bp-panel p-6">
+      {canEdit && editing !== null ? (
+        <form
+          key={formKey}
+          action={upsertAction}
+          onSubmit={(event) => setDraft(new FormData(event.currentTarget))}
+          className="bp-panel p-6"
+        >
           <input type="hidden" name="invitationId" value={invitationId} />
           <input type="hidden" name="event_id" value={current?.id ?? ""} />
 
@@ -104,7 +138,7 @@ export function EventsManager({
               <select
                 id="kind"
                 name="kind"
-                defaultValue={current?.kind ?? "resepsi"}
+                defaultValue={draftValue("kind", current?.kind ?? "resepsi")}
                 className={`${INPUT_CLASS} mt-1`}
                 aria-invalid={upsertState.fieldErrors?.kind ? true : undefined}
                 aria-describedby={upsertState.fieldErrors?.kind ? "kind-error" : undefined}
@@ -119,7 +153,7 @@ export function EventsManager({
             <TextField
               id="title"
               label="Judul acara"
-              defaultValue={current?.title}
+              defaultValue={draftValue("title", current?.title ?? "")}
               error={upsertState.fieldErrors?.title}
               required
             />
@@ -128,7 +162,10 @@ export function EventsManager({
               id="starts_at"
               label="Mulai (WIB)"
               type="datetime-local"
-              defaultValue={current ? toJakartaDateTimeLocal(current.starts_at) : ""}
+              defaultValue={draftValue(
+                "starts_at",
+                current ? toJakartaDateTimeLocal(current.starts_at) : "",
+              )}
               error={upsertState.fieldErrors?.starts_at}
               required
             />
@@ -137,14 +174,17 @@ export function EventsManager({
               id="ends_at"
               label="Selesai (WIB, opsional)"
               type="datetime-local"
-              defaultValue={current?.ends_at ? toJakartaDateTimeLocal(current.ends_at) : ""}
+              defaultValue={draftValue(
+                "ends_at",
+                current?.ends_at ? toJakartaDateTimeLocal(current.ends_at) : "",
+              )}
               error={upsertState.fieldErrors?.ends_at}
             />
 
             <TextField
               id="venue_name"
               label="Nama tempat"
-              defaultValue={current?.venue_name}
+              defaultValue={draftValue("venue_name", current?.venue_name ?? "")}
               error={upsertState.fieldErrors?.venue_name}
             />
 
@@ -153,7 +193,7 @@ export function EventsManager({
               label="Urutan tampil"
               type="number"
               step="1"
-              defaultValue={String(current?.sort_order ?? 0)}
+              defaultValue={draftValue("sort_order", String(current?.sort_order ?? 0))}
               error={upsertState.fieldErrors?.sort_order}
             />
 
@@ -161,7 +201,7 @@ export function EventsManager({
               <TextAreaField
                 id="address"
                 label="Alamat"
-                defaultValue={current?.address}
+                defaultValue={draftValue("address", current?.address ?? "")}
                 error={upsertState.fieldErrors?.address}
                 rows={2}
               />
@@ -172,7 +212,7 @@ export function EventsManager({
                 id="maps_url"
                 label="URL peta (opsional)"
                 type="url"
-                defaultValue={current?.maps_url}
+                defaultValue={draftValue("maps_url", current?.maps_url ?? "")}
                 error={upsertState.fieldErrors?.maps_url}
                 hint="Tautan Google Maps atau sejenisnya."
               />
@@ -183,7 +223,12 @@ export function EventsManager({
               label="Lintang (opsional)"
               type="number"
               step="0.000001"
-              defaultValue={current?.maps_lat !== null && current?.maps_lat !== undefined ? String(current.maps_lat) : ""}
+              defaultValue={draftValue(
+                "maps_lat",
+                current?.maps_lat !== null && current?.maps_lat !== undefined
+                  ? String(current.maps_lat)
+                  : "",
+              )}
               error={upsertState.fieldErrors?.maps_lat}
             />
 
@@ -192,7 +237,12 @@ export function EventsManager({
               label="Bujur (opsional)"
               type="number"
               step="0.000001"
-              defaultValue={current?.maps_lng !== null && current?.maps_lng !== undefined ? String(current.maps_lng) : ""}
+              defaultValue={draftValue(
+                "maps_lng",
+                current?.maps_lng !== null && current?.maps_lng !== undefined
+                  ? String(current.maps_lng)
+                  : "",
+              )}
               error={upsertState.fieldErrors?.maps_lng}
             />
           </div>
@@ -201,19 +251,22 @@ export function EventsManager({
             <input
               type="checkbox"
               name="is_active"
-              defaultChecked={current ? current.is_active : true}
+              defaultChecked={draft ? draft.has("is_active") : current ? current.is_active : true}
               className="h-4 w-4 rounded border-[var(--bp-line-strong)]"
             />
             Tampilkan acara ini di halaman undangan
           </label>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={upsertPending} className="bp-button">
+            <button type="submit" disabled={upsertPending || !canEdit} className="bp-button">
               {upsertPending ? "Menyimpan…" : "Simpan acara"}
             </button>
             <button
               type="button"
-              onClick={() => setEditing(null)}
+              onClick={() => {
+                setEditing(null);
+                setDraft(null);
+              }}
               className="bp-button bp-button--ghost"
             >
               Batal
@@ -259,30 +312,34 @@ export function EventsManager({
                     </a>
                   ) : null}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNotice(null);
-                      setEditing(event);
-                    }}
-                    className="bp-button bp-button--ghost"
-                  >
-                    Ubah
-                  </button>
-                  <form action={deleteAction}>
-                    <input type="hidden" name="invitationId" value={invitationId} />
-                    <input type="hidden" name="event_id" value={event.id} />
-                    <ConfirmSubmit
-                      title="Hapus acara?"
-                      message="RSVP dan jadwal tamu untuk acara ini ikut terhapus. Tindakan ini tidak bisa dibatalkan."
-                      disabled={deletePending}
-                      className="bp-button bp-button--ghost border-red-300 text-red-700"
+                {canEdit ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotice(null);
+                        setDraft(null);
+                        setRestoreVersion(0);
+                        setEditing(event);
+                      }}
+                      className="bp-button bp-button--ghost"
                     >
-                      Hapus
-                    </ConfirmSubmit>
-                  </form>
-                </div>
+                      Ubah
+                    </button>
+                    <form action={deleteAction}>
+                      <input type="hidden" name="invitationId" value={invitationId} />
+                      <input type="hidden" name="event_id" value={event.id} />
+                      <ConfirmSubmit
+                        title="Hapus acara?"
+                        message="RSVP dan jadwal tamu untuk acara ini ikut terhapus. Tindakan ini tidak bisa dibatalkan."
+                        disabled={deletePending}
+                        className="bp-button bp-button--ghost border-red-300 text-red-700"
+                      >
+                        Hapus
+                      </ConfirmSubmit>
+                    </form>
+                  </div>
+                ) : null}
               </div>
             </li>
           ))}

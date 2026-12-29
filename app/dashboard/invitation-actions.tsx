@@ -31,6 +31,7 @@ export function InvitationActions({ invitationId, name, archived }: {
             message="Informasi, acara, tema, hadiah, foto, dan musik disalin ke draf baru. Tamu, RSVP, ucapan, statistik, dan anggota tim tidak ikut disalin."
             confirmLabel="Buat salinan draf"
             disabled={pending}
+            tone="default"
             className="bp-button bp-button--ghost min-h-12 disabled:cursor-wait disabled:opacity-60"
           >
             {copying ? "Menyalin undangan…" : "Duplikasi"}

@@ -251,6 +251,12 @@ export default async function AdminPage() {
                                     action="draft"
                                     label="Jadikan draf"
                                     pendingLabel="Mengubah…"
+                                    confirm={{
+                                      title: "Jadikan draf?",
+                                      message: "Tautan publik langsung berhenti bisa dibuka sampai undangan dipublikasikan lagi.",
+                                      confirmLabel: "Jadikan draf",
+                                      tone: "danger",
+                                    }}
                                   />
                                 ) : null}
                                 {row.status === "archived" ? (
@@ -266,6 +272,12 @@ export default async function AdminPage() {
                                     action="archive"
                                     label="Arsipkan"
                                     pendingLabel="Mengarsipkan…"
+                                    confirm={{
+                                      title: "Arsipkan undangan?",
+                                      message: "Tautan publik berhenti bisa dibuka. Data tetap tersimpan dan undangan bisa dipulihkan ke draf.",
+                                      confirmLabel: "Arsipkan",
+                                      tone: "danger",
+                                    }}
                                   />
                                 )}
                                 {row.activated_at === null ? (
@@ -281,6 +293,12 @@ export default async function AdminPage() {
                                     action="deactivate_package"
                                     label="Cabut Paket"
                                     pendingLabel="Mencabut paket…"
+                                    confirm={{
+                                      title: "Cabut Paket Lengkap?",
+                                      message: "Undangan kembali ke Draf Gratis dan tautan publiknya tidak bisa dibuka sampai paket diaktifkan lagi.",
+                                      confirmLabel: "Cabut paket",
+                                      tone: "danger",
+                                    }}
                                   />
                                 ) : null}
                                 <AdminInvitationButton
@@ -288,6 +306,12 @@ export default async function AdminPage() {
                                   action="delete"
                                   label="Hapus"
                                   pendingLabel="Menghapus…"
+                                  confirm={{
+                                    title: "Hapus undangan?",
+                                    message: "Undangan dipindahkan ke daftar terhapus dan tidak bisa dibuka. Masih bisa dipulihkan dari halaman ini.",
+                                    confirmLabel: "Hapus undangan",
+                                    tone: "danger",
+                                  }}
                                 />
                               </>
                             )}
@@ -351,6 +375,12 @@ export default async function AdminPage() {
                                 label="Cabut superadmin"
                                 pendingLabel="Mencabut…"
                                 ariaLabel={`Cabut peran superadmin dari ${user.email}`}
+                                confirm={{
+                                  title: "Cabut superadmin?",
+                                  message: `${user.email} kehilangan akses ke Panel Admin dan seluruh undangan.`,
+                                  confirmLabel: "Cabut superadmin",
+                                  tone: "danger",
+                                }}
                               />
                             ) : (
                               <AdminSuperadminButton
@@ -359,6 +389,12 @@ export default async function AdminPage() {
                                 label="Jadikan superadmin"
                                 pendingLabel="Menyimpan…"
                                 ariaLabel={`Jadikan ${user.email} superadmin`}
+                                confirm={{
+                                  title: "Jadikan superadmin?",
+                                  message: `${user.email} mendapat akses penuh ke Panel Admin dan seluruh undangan.`,
+                                  confirmLabel: "Jadikan superadmin",
+                                  tone: "default",
+                                }}
                               />
                             )}
                           </div>

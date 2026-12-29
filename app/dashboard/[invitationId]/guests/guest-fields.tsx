@@ -23,6 +23,7 @@ export function GuestFieldset({
   defaultTitle = "tanpa_gelar",
   events,
   errors,
+  draft,
 }: {
   prefix: string;
   guest?: GuestDefaults;
@@ -30,8 +31,16 @@ export function GuestFieldset({
   defaultTitle?: string;
   events: EventOption[];
   errors: Record<string, string>;
+  /** Isian terakhir saat submit gagal; React 19 me-reset form uncontrolled. */
+  draft?: FormData | null;
 }) {
   const selected = guest?.eventIds ?? [];
+  const draftText = (name: string, fallback: string): string => {
+    if (!draft) return fallback;
+    const value = draft.get(name);
+    return typeof value === "string" ? value : fallback;
+  };
+  const draftEvents = draft ? draft.getAll("event_ids").filter((value): value is string => typeof value === "string") : null;
 
   return (
     <div className="space-y-4">
@@ -45,7 +54,7 @@ export function GuestFieldset({
             name="name"
             type="text"
             required
-            defaultValue={guest?.name ?? ""}
+            defaultValue={draftText("name", guest?.name ?? "")}
             aria-invalid={errors.name ? true : undefined}
             aria-describedby={errors.name ? `${prefix}-name-error` : undefined}
             className={INPUT_CLASS}
@@ -60,7 +69,7 @@ export function GuestFieldset({
           <select
             id={`${prefix}-title`}
             name="title"
-            defaultValue={guest?.title ?? defaultTitle}
+            defaultValue={draftText("title", guest?.title ?? defaultTitle)}
             className={INPUT_CLASS}
           >
             {GUEST_TITLES.map((title) => (
@@ -80,7 +89,7 @@ export function GuestFieldset({
             id={`${prefix}-phone`}
             name="phone"
             type="tel"
-            defaultValue={guest?.phone ?? ""}
+            defaultValue={draftText("phone", guest?.phone ?? "")}
             placeholder="0812…"
             aria-invalid={errors.phone ? true : undefined}
             aria-describedby={errors.phone ? `${prefix}-phone-error` : undefined}
@@ -99,7 +108,7 @@ export function GuestFieldset({
           <select
             id={`${prefix}-category`}
             name="category"
-            defaultValue={guest?.category ?? "lainnya"}
+            defaultValue={draftText("category", guest?.category ?? "lainnya")}
             className={INPUT_CLASS}
           >
             {GUEST_CATEGORIES.map((category) => (
@@ -122,7 +131,7 @@ export function GuestFieldset({
             min={1}
             max={20}
             step={1}
-            defaultValue={guest?.seats ?? 1}
+            defaultValue={draftText("seats", String(guest?.seats ?? 1))}
             aria-invalid={errors.seats ? true : undefined}
             aria-describedby={errors.seats ? `${prefix}-seats-error` : undefined}
             className={INPUT_CLASS}
@@ -145,7 +154,9 @@ export function GuestFieldset({
                   type="checkbox"
                   name="event_ids"
                   value={event.id}
-                  defaultChecked={selected.includes(event.id)}
+                  defaultChecked={
+                    draftEvents ? draftEvents.includes(event.id) : selected.includes(event.id)
+                  }
                   className="h-4 w-4 rounded border-neutral-300"
                 />
                 {event.title}

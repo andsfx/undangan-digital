@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert } from "@/components/dashboard/form-ui";
 import {
@@ -57,6 +57,15 @@ export function TeamManager({
   const others = members.filter((member) => member.role !== "owner");
   const errors = inviteState.fieldErrors ?? {};
 
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<string>("editor");
+
+  useEffect(() => {
+    if (!inviteState.ok) return;
+    setInviteEmail("");
+    setInviteRole("editor");
+  }, [inviteState]);
+
   return (
     <div className="space-y-6">
       <section className="bp-panel p-6 sm:p-8">
@@ -89,6 +98,8 @@ export function TeamManager({
                 autoCorrect="off"
                 spellCheck={false}
                 required
+                value={inviteEmail}
+                onChange={(event) => setInviteEmail(event.target.value)}
                 placeholder="cth. nama@email.com"
                 aria-invalid={errors.email ? true : undefined}
                 aria-describedby={errors.email ? "invite-email-error" : "invite-email-hint"}
@@ -107,7 +118,8 @@ export function TeamManager({
               <select
                 id="invite-role"
                 name="role"
-                defaultValue="editor"
+                value={inviteRole}
+                onChange={(event) => setInviteRole(event.target.value)}
                 aria-invalid={errors.role ? true : undefined}
                 aria-describedby={errors.role ? "invite-role-error" : undefined}
                 className="bp-field mt-1 max-w-[16rem]"
@@ -230,6 +242,7 @@ export function TeamManager({
                         }
                         confirmLabel="Ubah peran"
                         disabled={rolePending}
+                        tone="default"
                         className="bp-button bp-button--ghost min-h-11"
                       >
                         {rolePending ? "Menyimpan…" : "Simpan peran"}

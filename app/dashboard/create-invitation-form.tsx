@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { createInvitation } from "@/lib/dashboard/actions/invitations";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { FieldError, FormAlert, INPUT_CLASS } from "@/components/dashboard/form-ui";
@@ -8,6 +8,9 @@ import { FieldError, FormAlert, INPUT_CLASS } from "@/components/dashboard/form-
 export function CreateInvitationForm({ plain = false }: { plain?: boolean }) {
   const [state, formAction, pending] = useActionState(createInvitation, INITIAL_ACTION_STATE);
   const errors = state.fieldErrors ?? {};
+  const [groomNickname, setGroomNickname] = useState("");
+  const [brideNickname, setBrideNickname] = useState("");
+  const [slug, setSlug] = useState("");
 
   const form = (
     <form action={formAction} className="space-y-4">
@@ -21,6 +24,8 @@ export function CreateInvitationForm({ plain = false }: { plain?: boolean }) {
           <input
             id="create-groom"
             name="groom_nickname"
+            value={groomNickname}
+            onChange={(event) => setGroomNickname(event.target.value)}
             required
             maxLength={60}
             className={INPUT_CLASS}
@@ -37,6 +42,8 @@ export function CreateInvitationForm({ plain = false }: { plain?: boolean }) {
           <input
             id="create-bride"
             name="bride_nickname"
+            value={brideNickname}
+            onChange={(event) => setBrideNickname(event.target.value)}
             required
             maxLength={60}
             className={INPUT_CLASS}
@@ -53,6 +60,8 @@ export function CreateInvitationForm({ plain = false }: { plain?: boolean }) {
           <input
             id="create-slug"
             name="slug"
+            value={slug}
+            onChange={(event) => setSlug(event.target.value)}
             maxLength={60}
             placeholder="rangga-ayu"
             className={INPUT_CLASS}

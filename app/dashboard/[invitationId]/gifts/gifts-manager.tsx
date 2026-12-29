@@ -9,6 +9,7 @@ import {
   upsertGift,
 } from "@/lib/dashboard/actions/gifts";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
+import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import { compressImageFile, QRIS_UPLOAD_OPTIONS } from "@/lib/client/image-compress";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS, TextField } from "@/components/dashboard/form-ui";
@@ -37,13 +38,17 @@ const KIND_OPTIONS = ["bank", "ewallet", "alamat"];
 export function GiftsManager({
   invitationId,
   gifts,
+  canEdit,
 }: {
   invitationId: string;
   gifts: GiftRecord[];
+  canEdit: boolean;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<GiftRecord | "new" | null>(null);
   const [notice, setNotice] = useState<ActionState | null>(null);
+  const [draft, setDraft] = useState<FormData | null>(null);
+  const [restoreVersion, setRestoreVersion] = useState(0);
   const [failedPreviews, setFailedPreviews] = useState<Record<string, boolean>>({});
   const [qrisCompressing, setQrisCompressing] = useState(false);
 
@@ -68,24 +73,42 @@ export function GiftsManager({
     setNotice(upsertState);
     if (upsertState.ok) {
       setEditing(null);
+      setDraft(null);
       router.refresh();
+      notifyPreviewRefresh();
+    } else {
+      // React 19 me-reset form uncontrolled setelah action; remount dengan
+      // isian terakhir agar nilai yang diketik tidak hilang.
+      setRestoreVersion((version) => version + 1);
     }
   }, [upsertState, router]);
 
   useEffect(() => {
     if (!deleteState.message) return;
     setNotice(deleteState);
-    if (deleteState.ok) router.refresh();
+    if (deleteState.ok) {
+      router.refresh();
+      notifyPreviewRefresh();
+    }
   }, [deleteState, router]);
 
   useEffect(() => {
     if (!qrisRemoveState.message) return;
     setNotice(qrisRemoveState);
-    if (qrisRemoveState.ok) router.refresh();
+    if (qrisRemoveState.ok) {
+      router.refresh();
+      notifyPreviewRefresh();
+    }
   }, [qrisRemoveState, router]);
 
   const current = editing === "new" ? null : editing;
-  const formKey = editing === "new" ? "new" : (current?.id ?? "closed");
+  const formKey = `${editing === "new" ? "new" : (current?.id ?? "closed")}-${restoreVersion}`;
+
+  function draftValue(name: string, fallback: string): string {
+    if (!draft) return fallback;
+    const value = draft.get(name);
+    return typeof value === "string" ? value : fallback;
+  }
   const busy =
     upsertPending || deletePending || qrisBusy || qrisRemovePending || qrisCompressing;
 
@@ -130,7 +153,10 @@ export function GiftsManager({
       setQrisBusy(true);
       const result = await uploadGiftQris(INITIAL_ACTION_STATE, fd);
       setNotice(result);
-      if (result.ok) router.refresh();
+      if (result.ok) {
+        router.refresh();
+        notifyPreviewRefresh();
+      }
     } catch (error) {
       setNotice({
         ok: false,
@@ -155,9 +181,11 @@ export function GiftsManager({
         </div>
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || !canEdit}
           onClick={() => {
             setNotice(null);
+            setDraft(null);
+            setRestoreVersion(0);
             setEditing("new");
           }}
           className="bp-button"
@@ -166,10 +194,21 @@ export function GiftsManager({
         </button>
       </div>
 
+      {!canEdit ? (
+        <p role="status" className="text-sm text-[var(--bp-muted)]">
+          Akses Anda hanya lihat. Pemilik atau editor dapat mengubah hadiah.
+        </p>
+      ) : null}
+
       {notice ? <FormAlert state={notice} /> : null}
 
-      {editing !== null ? (
-        <form key={formKey} action={upsertAction} className="bp-panel p-6">
+      {canEdit && editing !== null ? (
+        <form
+          key={formKey}
+          action={upsertAction}
+          onSubmit={(event) => setDraft(new FormData(event.currentTarget))}
+          className="bp-panel p-6"
+        >
           <input type="hidden" name="invitationId" value={invitationId} />
           <input type="hidden" name="gift_id" value={current?.id ?? ""} />
 
@@ -185,7 +224,7 @@ export function GiftsManager({
               <select
                 id="gift_kind"
                 name="kind"
-                defaultValue={current?.kind ?? "bank"}
+                defaultValue={draftValue("kind", current?.kind ?? "bank")}
                 className={`${INPUT_CLASS} mt-1`}
               >
                 {KIND_OPTIONS.map((kind) => (
@@ -200,7 +239,7 @@ export function GiftsManager({
               id="sort_order"
               label="Urutan"
               type="number"
-              defaultValue={String(current?.sort_order ?? 0)}
+              defaultValue={draftValue("sort_order", String(current?.sort_order ?? 0))}
               error={upsertState.fieldErrors?.sort_order}
               hint="0–9999."
             />
@@ -208,7 +247,7 @@ export function GiftsManager({
               <TextField
                 id="provider"
                 label="Nama bank / e-wallet / lokasi"
-                defaultValue={current?.provider ?? ""}
+                defaultValue={draftValue("provider", current?.provider ?? "")}
                 error={upsertState.fieldErrors?.provider}
                 hint="Contoh: BCA, GoPay, atau “Rumah mempelai wanita”. Maksimal 120 karakter."
                 required
@@ -217,14 +256,14 @@ export function GiftsManager({
             <TextField
               id="account_number"
               label="Nomor rekening / e-wallet"
-              defaultValue={current?.account_number ?? ""}
+              defaultValue={draftValue("account_number", current?.account_number ?? "")}
               error={upsertState.fieldErrors?.account_number}
               hint="Kosongkan untuk hadiah berupa alamat. Maksimal 120 karakter."
             />
             <TextField
               id="account_name"
               label="Atas nama"
-              defaultValue={current?.account_name ?? ""}
+              defaultValue={draftValue("account_name", current?.account_name ?? "")}
               error={upsertState.fieldErrors?.account_name}
               hint="Maksimal 120 karakter."
             />
@@ -232,7 +271,7 @@ export function GiftsManager({
               <TextField
                 id="address"
                 label="Alamat (untuk hadiah barang)"
-                defaultValue={current?.address ?? ""}
+                defaultValue={draftValue("address", current?.address ?? "")}
                 error={upsertState.fieldErrors?.address}
                 hint="Maksimal 300 karakter."
               />
@@ -240,13 +279,16 @@ export function GiftsManager({
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3">
-            <button type="submit" disabled={busy} className="bp-button">
+            <button type="submit" disabled={busy || !canEdit} className="bp-button">
               {upsertPending ? "Menyimpan…" : current ? "Simpan perubahan" : "Tambah hadiah"}
             </button>
             <button
               type="button"
               disabled={busy}
-              onClick={() => setEditing(null)}
+              onClick={() => {
+                setEditing(null);
+                setDraft(null);
+              }}
               className="bp-button bp-button--ghost"
             >
               Batal
@@ -301,78 +343,86 @@ export function GiftsManager({
                         Pratinjau QRIS gagal dimuat. Muat ulang, unggah pengganti, atau hapus gambar.
                       </p>
                     )}
-                    <form action={qrisRemoveAction} aria-label={`Hapus QRIS ${gift.provider}`}>
-                      <input type="hidden" name="invitationId" value={invitationId} />
-                      <input type="hidden" name="gift_id" value={gift.id} />
-                      <ConfirmSubmit
-                        title="Hapus gambar QRIS?"
-                        message="Gambar QRIS ini dihapus dari halaman undangan. Rekening dan alamat tetap tersimpan."
-                        disabled={busy}
-                        className="bp-button bp-button--ghost border-red-300 text-red-700"
-                      >
-                        {qrisRemovePending ? "Menghapus…" : "Hapus QRIS"}
-                      </ConfirmSubmit>
-                    </form>
+                    {canEdit ? (
+                      <form action={qrisRemoveAction} aria-label={`Hapus QRIS ${gift.provider}`}>
+                        <input type="hidden" name="invitationId" value={invitationId} />
+                        <input type="hidden" name="gift_id" value={gift.id} />
+                        <ConfirmSubmit
+                          title="Hapus gambar QRIS?"
+                          message="Gambar QRIS ini dihapus dari halaman undangan. Rekening dan alamat tetap tersimpan."
+                          disabled={busy}
+                          className="bp-button bp-button--ghost border-red-300 text-red-700"
+                        >
+                          {qrisRemovePending ? "Menghapus…" : "Hapus QRIS"}
+                        </ConfirmSubmit>
+                      </form>
+                    ) : null}
                   </div>
                 ) : null}
-                <form
-                  aria-label={`${gift.qris_path ? "Ganti" : "Unggah"} QRIS ${gift.provider}`}
-                  onSubmit={(event) => void handleQrisSubmit(event, gift)}
-                  className="flex flex-wrap items-center gap-2"
-                >
-                  <input type="hidden" name="invitationId" value={invitationId} />
-                  <input type="hidden" name="gift_id" value={gift.id} />
-                  <label className="min-w-0 text-xs font-medium text-[var(--bp-muted)]">
-                    <span className="block">
-                      Gambar QRIS untuk {gift.provider} (JPG, PNG, WebP; maks. 2 MB; dikompres
-                      otomatis ke maks. 1200 px)
-                    </span>
-                    <input
-                      type="file"
-                      name="qris_file"
-                      accept="image/jpeg,image/png,image/webp"
-                      disabled={busy}
-                      onChange={(event) => event.currentTarget.setCustomValidity("")}
-                      required
-                      className="bp-field mt-1 text-xs"
-                    />
-                  </label>
-                  <button type="submit" disabled={busy} className="bp-button bp-button--ghost">
-                    {qrisCompressing
-                      ? "Mengompres…"
-                      : qrisBusy
-                        ? "Mengunggah…"
-                        : gift.qris_path
-                          ? "Ganti QRIS"
-                          : "Unggah QRIS"}
-                  </button>
-                </form>
-              </div>
-              <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setNotice(null);
-                    setEditing(gift);
-                  }}
-                  className="bp-button bp-button--ghost"
-                >
-                  Ubah
-                </button>
-                <form action={deleteAction}>
-                  <input type="hidden" name="invitationId" value={invitationId} />
-                  <input type="hidden" name="gift_id" value={gift.id} />
-                  <ConfirmSubmit
-                    title="Hapus hadiah?"
-                    message="Rekening atau alamat ini dihapus dari halaman undangan. Tindakan ini tidak bisa dibatalkan."
-                    disabled={busy}
-                    className="bp-button bp-button--ghost border-red-300 text-red-700"
+                {canEdit ? (
+                  <form
+                    aria-label={`${gift.qris_path ? "Ganti" : "Unggah"} QRIS ${gift.provider}`}
+                    onSubmit={(event) => void handleQrisSubmit(event, gift)}
+                    className="flex flex-wrap items-center gap-2"
                   >
-                    {deletePending ? "Menghapus…" : "Hapus"}
-                  </ConfirmSubmit>
-                </form>
+                    <input type="hidden" name="invitationId" value={invitationId} />
+                    <input type="hidden" name="gift_id" value={gift.id} />
+                    <label className="min-w-0 text-xs font-medium text-[var(--bp-muted)]">
+                      <span className="block">
+                        Gambar QRIS untuk {gift.provider} (JPG, PNG, WebP; maks. 2 MB; dikompres
+                        otomatis ke maks. 1200 px)
+                      </span>
+                      <input
+                        type="file"
+                        name="qris_file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={busy}
+                        onChange={(event) => event.currentTarget.setCustomValidity("")}
+                        required
+                        className="bp-field mt-1 text-xs"
+                      />
+                    </label>
+                    <button type="submit" disabled={busy} className="bp-button bp-button--ghost">
+                      {qrisCompressing
+                        ? "Mengompres…"
+                        : qrisBusy
+                          ? "Mengunggah…"
+                          : gift.qris_path
+                            ? "Ganti QRIS"
+                            : "Unggah QRIS"}
+                    </button>
+                  </form>
+                ) : null}
               </div>
+              {canEdit ? (
+                <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setNotice(null);
+                      setDraft(null);
+                      setRestoreVersion(0);
+                      setEditing(gift);
+                    }}
+                    className="bp-button bp-button--ghost"
+                  >
+                    Ubah
+                  </button>
+                  <form action={deleteAction}>
+                    <input type="hidden" name="invitationId" value={invitationId} />
+                    <input type="hidden" name="gift_id" value={gift.id} />
+                    <ConfirmSubmit
+                      title="Hapus hadiah?"
+                      message="Rekening atau alamat ini dihapus dari halaman undangan. Tindakan ini tidak bisa dibatalkan."
+                      disabled={busy}
+                      className="bp-button bp-button--ghost border-red-300 text-red-700"
+                    >
+                      {deletePending ? "Menghapus…" : "Hapus"}
+                    </ConfirmSubmit>
+                  </form>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>

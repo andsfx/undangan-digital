@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 
 interface PageProps {
   params: Promise<{ invitationId: string }>;
-  searchParams: Promise<{ mode?: string; viewport?: string; guest?: string }>;
+  searchParams: Promise<{ mode?: string; viewport?: string; guest?: string; embed?: string }>;
 }
 
 interface InvitationLookup {
@@ -53,6 +53,7 @@ export default async function InvitationPreviewPage({ params, searchParams }: Pa
   await requireMembership(invitationId, "viewer");
 
   const query = await searchParams;
+  const embed = query.embed === "1";
   const mode: PreviewMode =
     query.mode === "umum" || query.mode === "tamu" ? query.mode : "contoh";
   const viewport: PreviewViewport = query.viewport === "desktop" ? "desktop" : "hp";
@@ -105,8 +106,12 @@ export default async function InvitationPreviewPage({ params, searchParams }: Pa
 
   if (!previewData || previewData.id !== invitationId) notFound();
 
+  if (embed) {
+    return <InvitationView data={previewData} disableTracking />;
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-4 sm:p-6">
       <PreviewToolbar
         invitationId={invitationId}
         status={invitation.status}

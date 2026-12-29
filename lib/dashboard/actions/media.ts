@@ -25,13 +25,13 @@ const MEDIA_MIME_EXT: Record<string, string> = {
   "image/webp": "webp",
 };
 
-/** Unggahan dibatasi galeri dulu; kind lain (couple/story/cover) belum punya UI. */
+/** Jenis media yang boleh diunggah dari panel Galeri: galeri, mempelai, dan cerita. */
 const UPLOAD_MEDIA_KINDS: Record<string, true> = { gallery: true, couple: true, story: true };
 
 /**
  * Kind yang boleh dipilih saat mengubah baris: hanya yang benar-benar
  * dirender halaman publik. Sampul memakai `invitations.cover_photo_path`
- * (bukan `media`), dan `couple` belum dikonsumsi section mana pun.
+ * (bukan `media`).
  */
 const EDITABLE_MEDIA_KINDS: Record<string, true> = {
   gallery: true,
@@ -200,10 +200,22 @@ export async function moveMedia(
   }
 
   const supabase = await createServerClient();
+  const { data: currentData, error: currentError } = await supabase
+    .from("media")
+    .select("kind")
+    .eq("id", mediaId)
+    .eq("invitation_id", invitationId)
+    .maybeSingle();
+
+  if (currentError) return { ok: false, message: "Gagal memuat media." };
+  const current = currentData as { kind: string } | null;
+  if (!current) return { ok: false, message: "Media tidak ditemukan." };
+
   const { data, error } = await supabase
     .from("media")
     .select("id, sort_order")
     .eq("invitation_id", invitationId)
+    .eq("kind", current.kind)
     .order("sort_order", { ascending: true })
     .order("id", { ascending: true });
 

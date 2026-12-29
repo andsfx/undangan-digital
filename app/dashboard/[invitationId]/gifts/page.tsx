@@ -14,7 +14,7 @@ export default async function GiftsPage({
   params: Promise<{ invitationId: string }>;
 }) {
   const { invitationId } = await params;
-  await requireMembership(invitationId);
+  const { role } = await requireMembership(invitationId);
 
   const supabase = await createServerClient();
   const { data, error } = await supabase
@@ -49,6 +49,7 @@ export default async function GiftsPage({
       ) : null}
       <GiftsManager
         invitationId={invitationId}
+        canEdit={role !== "viewer"}
         gifts={rows.map((row) => ({
           ...row,
           qris_url: row.qris_path ? (qrisUrls[row.qris_path] ?? null) : null,

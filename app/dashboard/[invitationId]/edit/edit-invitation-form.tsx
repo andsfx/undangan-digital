@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { updateInvitation } from "@/lib/dashboard/actions/invitations";
 import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
+import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import {
   formatClosingFamily,
   formatParents,
@@ -27,7 +28,13 @@ export interface EditableInvitation {
   cover_photo_path: string | null;
 }
 
-export function EditInvitationForm({ invitation }: { invitation: EditableInvitation }) {
+export function EditInvitationForm({
+  invitation,
+  canEdit,
+}: {
+  invitation: EditableInvitation;
+  canEdit: boolean;
+}) {
   const [state, formAction, pending] = useActionState(updateInvitation, INITIAL_ACTION_STATE);
   const errors = state.fieldErrors ?? {};
   const isDraft = invitation.status === "draft";
@@ -75,6 +82,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
     setQuoteText((value) => value.trim());
     setQuoteSource((value) => value.trim());
     setSlug((value) => value.trim());
+    notifyPreviewRefresh();
   }, [state]);
 
   const groomParentsPreview = formatParents({
@@ -104,6 +112,11 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
     >
       <input type="hidden" name="invitationId" value={invitation.id} />
       <FormAlert state={state} />
+      {!canEdit ? (
+        <p role="status" className="text-sm text-[var(--bp-muted)]">
+          Akses Anda hanya lihat. Pemilik atau editor dapat mengubah undangan.
+        </p>
+      ) : null}
 
       <section className="bp-panel p-6">
         <div>
@@ -130,6 +143,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
               placeholder="Rangga"
               maxLength={60}
               error={errors.groom_nickname}
+              readOnly={!canEdit}
               required
             />
             <TextField
@@ -143,6 +157,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
               placeholder="Rangga Pratama"
               maxLength={120}
               error={errors.groom_full_name}
+              readOnly={!canEdit}
             />
             <div className="border-t border-[var(--bp-line)] pt-4 space-y-4">
               <TextField
@@ -156,6 +171,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
                 placeholder="H. Sutrisno"
                 maxLength={70}
                 error={errors.groom_father_name ?? errors.groom_parents}
+                readOnly={!canEdit}
               />
               <TextField
                 id="groom_mother_name"
@@ -168,6 +184,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
                 placeholder="Hj. Ratna"
                 maxLength={70}
                 error={errors.groom_mother_name}
+                readOnly={!canEdit}
               />
             </div>
           </fieldset>
@@ -185,6 +202,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
               placeholder="Ayu"
               maxLength={60}
               error={errors.bride_nickname}
+              readOnly={!canEdit}
               required
             />
             <TextField
@@ -198,6 +216,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
               placeholder="Ayu Lestari"
               maxLength={120}
               error={errors.bride_full_name}
+              readOnly={!canEdit}
             />
             <div className="border-t border-[var(--bp-line)] pt-4 space-y-4">
               <TextField
@@ -211,6 +230,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
                 placeholder="I Made Wirawan"
                 maxLength={70}
                 error={errors.bride_father_name ?? errors.bride_parents}
+                readOnly={!canEdit}
               />
               <TextField
                 id="bride_mother_name"
@@ -223,6 +243,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
                 placeholder="Ni Luh Sari"
                 maxLength={70}
                 error={errors.bride_mother_name}
+                readOnly={!canEdit}
               />
             </div>
           </fieldset>
@@ -293,6 +314,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
             maxLength={500}
             error={errors.quote_text}
             rows={4}
+            readOnly={!canEdit}
           />
           <TextAreaField
             id="quote_source"
@@ -305,6 +327,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
             maxLength={120}
             error={errors.quote_source}
             rows={1}
+            readOnly={!canEdit}
           />
         </div>
       </section>
@@ -323,7 +346,7 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
               markDirty();
             }}
             error={errors.slug}
-            readOnly={!isDraft}
+            readOnly={!isDraft || !canEdit}
             hint={
               isDraft
                 ? `Rencana URL: /${slug || invitation.slug}. Slug hanya bisa diubah selama undangan berstatus draf.`
@@ -358,11 +381,13 @@ export function EditInvitationForm({ invitation }: { invitation: EditableInvitat
         </div>
       </section>
 
-      <div className="flex items-center gap-3">
-        <button type="submit" disabled={pending} className="bp-button">
-          {pending ? "Menyimpan…" : "Simpan perubahan"}
-        </button>
-      </div>
+      {canEdit ? (
+        <div className="flex items-center gap-3">
+          <button type="submit" disabled={pending} className="bp-button">
+            {pending ? "Menyimpan…" : "Simpan perubahan"}
+          </button>
+        </div>
+      ) : null}
     </form>
   );
 }

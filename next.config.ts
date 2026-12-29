@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const CONTENT_SECURITY_POLICY = [
+const BASE_CSP_DIRECTIVES = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
@@ -8,11 +8,20 @@ const CONTENT_SECURITY_POLICY = [
   "media-src 'self' blob: https://*.supabase.co",
   "font-src 'self' data:",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-  "frame-src https://maps.google.com https://www.google.com",
-  "frame-ancestors 'none'",
+  "frame-src 'self' https://maps.google.com https://www.google.com",
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
+];
+
+const CONTENT_SECURITY_POLICY = [
+  ...BASE_CSP_DIRECTIVES,
+  "frame-ancestors 'none'",
+].join("; ");
+
+const PREVIEW_CONTENT_SECURITY_POLICY = [
+  ...BASE_CSP_DIRECTIVES,
+  "frame-ancestors 'self'",
 ].join("; ");
 
 const SECURITY_HEADERS = [
@@ -22,6 +31,11 @@ const SECURITY_HEADERS = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+];
+
+const PREVIEW_FRAME_HEADERS = [
+  { key: "Content-Security-Policy", value: PREVIEW_CONTENT_SECURITY_POLICY },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
 ];
 
 const nextConfig: NextConfig = {
@@ -47,6 +61,10 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: SECURITY_HEADERS,
+      },
+      {
+        source: "/dashboard/:invitationId/preview",
+        headers: PREVIEW_FRAME_HEADERS,
       },
     ];
   },

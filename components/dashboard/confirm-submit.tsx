@@ -14,6 +14,8 @@ export function ConfirmSubmit({
   children,
   className,
   disabled = false,
+  tone = "danger",
+  ariaLabel,
 }: {
   title?: string;
   message: string;
@@ -21,6 +23,8 @@ export function ConfirmSubmit({
   children: ReactNode;
   className?: string;
   disabled?: boolean;
+  tone?: "danger" | "default";
+  ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -48,6 +52,7 @@ export function ConfirmSubmit({
         type="button"
         onClick={() => setOpen(true)}
         disabled={disabled}
+        aria-label={ariaLabel}
         className={className}
       >
         {children}
@@ -77,7 +82,11 @@ export function ConfirmSubmit({
           <button
             type="button"
             onClick={confirm}
-            className="rounded-lg bg-red-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-600"
+            className={
+              tone === "default"
+                ? "rounded-lg bg-[var(--bp-teal)] px-3 py-1.5 text-sm font-semibold text-[var(--bp-paper)] hover:bg-[var(--bp-ink)]"
+                : "rounded-lg bg-red-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-600"
+            }
           >
             {confirmLabel}
           </button>

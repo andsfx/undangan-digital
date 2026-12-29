@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { bulkModerateWishes, moderateWish } from "@/lib/dashboard/actions/wishes";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
+import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import { formatJakartaDateTime, WISH_STATUS_LABELS } from "@/lib/dashboard/rsvp-utils";
 import { FormAlert } from "@/components/dashboard/form-ui";
 
@@ -68,9 +69,11 @@ function actionsFor(status: string): WishAction[] {
 export function WishesManager({
   invitationId,
   wishes,
+  canEdit,
 }: {
   invitationId: string;
   wishes: WishRecord[];
+  canEdit: boolean;
 }) {
   const router = useRouter();
   const [notice, setNotice] = useState<ActionState | null>(null);
@@ -84,7 +87,10 @@ export function WishesManager({
   useEffect(() => {
     if (!state.message) return;
     setNotice(state);
-    if (state.ok) router.refresh();
+    if (state.ok) {
+      router.refresh();
+      notifyPreviewRefresh();
+    }
   }, [state, router]);
 
   useEffect(() => {
@@ -93,6 +99,7 @@ export function WishesManager({
     if (bulkState.ok) {
       setSelected(new Set());
       router.refresh();
+      notifyPreviewRefresh();
     }
   }, [bulkState, router]);
 
@@ -109,9 +116,15 @@ export function WishesManager({
 
   return (
     <div className="space-y-4">
+      {!canEdit ? (
+        <p role="status" className="text-sm text-[var(--bp-muted)]">
+          Akses Anda hanya lihat. Pemilik atau editor dapat memoderasi ucapan.
+        </p>
+      ) : null}
+
       {notice ? <FormAlert state={notice} /> : null}
 
-      {wishes.length > 0 ? (
+      {canEdit && wishes.length > 0 ? (
         <div className="bp-panel flex flex-wrap items-center justify-between gap-2 p-3">
           <label className="flex min-h-11 items-center gap-2 text-sm text-[var(--bp-ink)]">
             <input
@@ -173,34 +186,36 @@ export function WishesManager({
                     {WISH_STATUS_LABELS[wish.status] ?? wish.status}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-start gap-2">
-                  <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(wish.id)}
-                      onChange={() => toggleWish(wish.id)}
-                      aria-label={`Pilih ucapan dari ${wish.name}`}
-                      className="h-4 w-4"
-                    />
-                  </label>
-                  {actionsFor(wish.status).map((wishAction) => (
-                    <form key={wishAction.status} action={action}>
-                      <input type="hidden" name="invitationId" value={invitationId} />
-                      <input type="hidden" name="wish_id" value={wish.id} />
-                      <input type="hidden" name="status" value={wishAction.status} />
-                      <WishButton
-                        label={wishAction.label}
-                        tone={
-                          wishAction.status === "approved"
-                            ? "approve"
-                            : wishAction.status === "hidden"
-                              ? "hide"
-                              : "neutral"
-                        }
+                {canEdit ? (
+                  <div className="flex flex-wrap items-start gap-2">
+                    <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(wish.id)}
+                        onChange={() => toggleWish(wish.id)}
+                        aria-label={`Pilih ucapan dari ${wish.name}`}
+                        className="h-4 w-4"
                       />
-                    </form>
-                  ))}
-                </div>
+                    </label>
+                    {actionsFor(wish.status).map((wishAction) => (
+                      <form key={wishAction.status} action={action}>
+                        <input type="hidden" name="invitationId" value={invitationId} />
+                        <input type="hidden" name="wish_id" value={wish.id} />
+                        <input type="hidden" name="status" value={wishAction.status} />
+                        <WishButton
+                          label={wishAction.label}
+                          tone={
+                            wishAction.status === "approved"
+                              ? "approve"
+                              : wishAction.status === "hidden"
+                                ? "hide"
+                                : "neutral"
+                          }
+                        />
+                      </form>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             </li>
           ))}
