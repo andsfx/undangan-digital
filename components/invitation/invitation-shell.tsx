@@ -1,6 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  CLEAR_PROPS,
+  REDUCED_MOTION,
+  gsap,
+  prefersReducedMotion,
+  scrollBoardingTo,
+  useBoardingScrollMotion,
+  useGSAP,
+} from "./boarding-motion";
 import { CoverGate, type CoverGateProps } from "./cover-gate";
 import { DemoThemeBar } from "./demo-theme-bar";
 
@@ -12,7 +21,6 @@ export interface QuickJumpItem {
 const MUSIC_TARGET_VOLUME = 0.55;
 const MUSIC_FADE_MS = 1500;
 const SCROLL_PX_PER_SECOND = 69;
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 function fadeIn(audio: HTMLAudioElement): () => void {
   const initialVolume = audio.volume;
@@ -107,60 +115,6 @@ function focusTarget(target: HTMLElement) {
   target.focus({ preventScroll: true });
 }
 
-function observeReveals(main: HTMLElement, root: HTMLElement | null) {
-  if (typeof IntersectionObserver === "undefined" || matchMedia(REDUCED_MOTION).matches) return;
-
-  const seen = new WeakSet<Element>();
-  const lead = 180;
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting || !main.contains(entry.target)) continue;
-      observer.unobserve(entry.target);
-      seen.add(entry.target);
-      // Saat lompat jauh, jangan tutup lagi teks yang sudah terlihat.
-      if (!main.inert && entry.rootBounds && entry.boundingClientRect.top < entry.rootBounds.bottom - lead) continue;
-      entry.target.classList.add("ksu-motion-in");
-    }
-  }, { root, rootMargin: `0px 0px ${lead}px` });
-
-  function watch(element: Element) {
-    if (seen.has(element)) {
-      element.classList.remove("ksu-motion-in");
-      return;
-    }
-    if (element.closest("#hero")) {
-      element.classList.add("ksu-motion-in");
-      seen.add(element);
-    } else {
-      observer.observe(element);
-    }
-  }
-
-  function finish(event: AnimationEvent) {
-    if (event.target instanceof Element && event.animationName.startsWith("ksu-")) {
-      event.target.classList.remove("ksu-motion-in");
-    }
-  }
-  main.addEventListener("animationend", finish);
-  main.querySelectorAll("[data-ksu-anim]").forEach(watch);
-  const changes = new MutationObserver((records) => {
-    for (const record of records) {
-      for (const node of record.addedNodes) {
-        if (!(node instanceof Element)) continue;
-        if (node.matches("[data-ksu-anim]")) watch(node);
-        node.querySelectorAll("[data-ksu-anim]").forEach(watch);
-      }
-    }
-  });
-  changes.observe(main, { childList: true, subtree: true });
-  return () => {
-    main.removeEventListener("animationend", finish);
-    changes.disconnect();
-    observer.disconnect();
-    main.querySelectorAll(".ksu-motion-in").forEach((node) => node.classList.remove("ksu-motion-in"));
-  };
-}
-
 interface InvitationShellProps {
   children: ReactNode;
   cover: Omit<CoverGateProps, "tearing" | "onTear" | "onOpen" | "musicEnabled">;
@@ -200,6 +154,8 @@ export function InvitationShell({
   const quickRef = useRef<HTMLElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const controlsListRef = useRef<HTMLDivElement>(null);
+  const musicIconRef = useRef<SVGSVGElement>(null);
   const autoButtonRef = useRef<HTMLButtonElement>(null);
   const controlsId = useId();
   const returningToCover = useRef(false);
@@ -219,6 +175,81 @@ export function InvitationShell({
     return (navRef.current?.getBoundingClientRect().height ?? 0) +
       (quickRef.current?.getBoundingClientRect().height ?? 0);
   }
+
+  const linkedIds = useMemo(
+    () => Array.from(new Set([...desktopNav, ...quickNav].map((item) => item.id))),
+    [desktopNav, quickNav],
+  );
+
+  useBoardingScrollMotion({
+    shellRef,
+    mainRef,
+    navRef,
+    quickRef,
+    opened,
+    contained,
+    linkedIds,
+    onActiveSection: setActiveSection,
+  });
+
+  // Entrance drawer kontrol di mobile saat dibuka (desktop tetap fixed tampil normal).
+  useGSAP(
+    () => {
+      if (!mobileToolsOpen || prefersReducedMotion()) return;
+      const list = controlsListRef.current;
+      const toggle = toggleRef.current;
+      if (!list || !toggle || getComputedStyle(toggle).display === "none") return;
+
+      const buttons = gsap.utils.toArray<HTMLElement>(".bw-ctrl-btn", list);
+      gsap.fromTo(
+        list,
+        { autoAlpha: 0, y: -8 },
+        { autoAlpha: 1, y: 0, duration: 0.22, ease: "power2.out", clearProps: CLEAR_PROPS },
+      );
+      if (buttons.length) {
+        gsap.from(buttons, {
+          scale: 0.9,
+          opacity: 0,
+          duration: 0.22,
+          stagger: 0.04,
+          ease: "power2.out",
+          clearProps: CLEAR_PROPS,
+        });
+      }
+    },
+    { scope: shellRef, dependencies: [mobileToolsOpen] },
+  );
+
+  // Rotasi ikon musik dikontrol GSAP dan otomatis pause saat tab tersembunyi atau drawer mobile tertutup.
+  useGSAP(
+    () => {
+      const icon = musicIconRef.current;
+      if (!playing || !opened || !icon || prefersReducedMotion()) return;
+
+      const toggle = toggleRef.current;
+      const isDrawerHidden = () =>
+        Boolean(toggle && getComputedStyle(toggle).display !== "none" && !mobileToolsOpen);
+
+      const spin = gsap.to(icon, {
+        rotation: 360,
+        duration: 7,
+        ease: "none",
+        repeat: -1,
+        transformOrigin: "center center",
+        paused: document.hidden || isDrawerHidden(),
+      });
+
+      const syncVisibility = () => {
+        if (document.hidden || isDrawerHidden()) spin.pause();
+        else spin.play();
+      };
+      document.addEventListener("visibilitychange", syncVisibility);
+      return () => {
+        document.removeEventListener("visibilitychange", syncVisibility);
+      };
+    },
+    { scope: shellRef, dependencies: [playing, opened, mobileToolsOpen] },
+  );
 
   useLayoutEffect(() => {
     if (opened || contained) return;
@@ -246,47 +277,6 @@ export function InvitationShell({
       focusTarget(heading ?? main);
     }
   }, [covered, opened, contained, scroller]);
-
-  useLayoutEffect(() => {
-    return observeReveals(mainRef.current!, contained ? shellRef.current : null);
-  }, [contained]);
-
-  useEffect(() => {
-    if (!opened) return;
-    const main = mainRef.current!;
-    const root = scroller();
-    const source = contained ? root : document;
-    const sections = main.getElementsByClassName("bw-section-wrap");
-    const linked = new Set([...desktopNav, ...quickNav].map((item) => item.id));
-    let current: string | undefined;
-    function update() {
-      const top = viewportTop();
-      const line = top + stickyHeight() + 12;
-      const bottom = top + root.clientHeight;
-      const atEnd = root.scrollTop > 0 && root.scrollHeight - root.clientHeight - root.scrollTop < 1;
-      let next = "";
-      for (const section of sections) {
-        const rect = section.getBoundingClientRect();
-        if (rect.top > (atEnd ? bottom : line)) break;
-        if (rect.bottom > line && linked.has(section.id)) next = section.id;
-      }
-      if (next !== current) {
-        current = next;
-        setActiveSection(next);
-      }
-    }
-    const resize = new ResizeObserver(update);
-    resize.observe(main);
-    resize.observe(navRef.current!);
-    if (quickRef.current) resize.observe(quickRef.current);
-    if (contained) resize.observe(root);
-    source.addEventListener("scroll", update, { passive: true });
-    update();
-    return () => {
-      resize.disconnect();
-      source.removeEventListener("scroll", update);
-    };
-  }, [opened, contained, scroller, viewportTop, desktopNav, quickNav]);
 
   useEffect(() => {
     if (!autoScrolling) return;
@@ -377,9 +367,10 @@ export function InvitationShell({
       ? 0
       : target.getBoundingClientRect().top + root.scrollTop - viewportTop() - stickyHeight();
     focusTarget(id === "hero" ? target.querySelector("h1") ?? target : target);
-    root.scrollTo({
-      top: Math.max(0, top),
-      behavior: matchMedia(REDUCED_MOTION).matches ? "instant" : "smooth",
+    scrollBoardingTo({
+      contained,
+      shell: shellRef.current,
+      y: Math.max(0, top),
     });
   }
 
@@ -480,18 +471,18 @@ export function InvitationShell({
                 </svg>
               )}
             </button>
-            <div className="bw-controls-list" id={controlsId}>
+            <div ref={controlsListRef} className="bw-controls-list" id={controlsId}>
               {musicFailed ? <span className="bw-music-error">Musik gagal diputar.</span> : null}
               {musicEnabled && musicUrl ? (
                 <button
                   type="button"
-                  className={`bw-ctrl-btn inv-music${playing ? " is-playing is-spinning" : ""}`}
+                  className={`bw-ctrl-btn inv-music${playing ? " is-playing" : ""}`}
                   onClick={music.toggle}
                   aria-label={musicAction}
                   title={musicAction}
                 >
                   {playing ? (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg ref={musicIconRef} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M9 18V5l12-2v13" />
                       <circle cx="6" cy="18" r="3" />
                       <circle cx="18" cy="16" r="3" />

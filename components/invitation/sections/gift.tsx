@@ -1,6 +1,5 @@
 import { CopyButton } from "@/components/invitation/copy-button";
 import { QrisBlock } from "@/components/invitation/qris-block";
-import { ksuAnim } from "@/lib/invitation/flight";
 import type { GiftData, InvitationPageData } from "@/lib/invitation/types";
 
 function giftSubtitle(kind: GiftData["kind"]): string {
@@ -36,10 +35,10 @@ export function GiftSection({ data }: { data: InvitationPageData }) {
         </div>
 
         <div className="bw-gifts-intro">
-          <h2 className="bw-serif bw-gifts-title" {...ksuAnim("fade-down", 100)}>
+          <h2 className="bw-serif bw-gifts-title">
             Tanda kasih
           </h2>
-          <p className="bw-sans bw-gifts-lead" {...ksuAnim("fade-up", 180)}>
+          <p className="bw-sans bw-gifts-lead">
             Kehadiran dan doa restu Anda berarti bagi kami. Jika Anda ingin mengirim hadiah,
             berikut cara mengirimkannya.
           </p>
@@ -48,7 +47,7 @@ export function GiftSection({ data }: { data: InvitationPageData }) {
         {digitalGifts.length > 0 ? (
           <div className="bw-bank-grid">
             {digitalGifts.map((gift, index) => (
-              <article className="bw-metallic-card" key={gift.id} {...ksuAnim("zoom-in", 180 + index * 70)}>
+              <article className="bw-metallic-card" key={gift.id}>
                 <div className="bw-metallic-top">
                   <div>
                     <div className="bw-mono bw-metallic-provider">{gift.provider}</div>

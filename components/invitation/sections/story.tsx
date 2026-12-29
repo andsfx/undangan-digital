@@ -1,15 +1,70 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  CLEAR_PROPS,
+  gsap,
+  prefersReducedMotion,
+  refreshBoardingTriggers,
+  useGSAP,
+} from "@/components/invitation/boarding-motion";
 import type { MediaItem } from "@/lib/invitation/types";
 
 export function StorySection({ items }: { items: MediaItem[] }) {
   const [selected, setSelected] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const prevIndexRef = useRef<number | null>(null);
   const id = useId();
 
+  const activeIndex = Math.min(selected, Math.max(items.length - 1, 0));
+
+  useGSAP(
+    () => {
+      const previous = prevIndexRef.current;
+      prevIndexRef.current = activeIndex;
+      if (previous === null || previous === activeIndex) return;
+
+      const section = sectionRef.current;
+      if (!section) return;
+
+      if (!prefersReducedMotion()) {
+        const direction = activeIndex > previous ? 1 : -1;
+        const activeTab = section.querySelector<HTMLElement>(`#${CSS.escape(`${id}-tab-${activeIndex}`)}`);
+        const activePanel = section.querySelector<HTMLElement>(
+          `#${CSS.escape(`${id}-panel-${activeIndex}`)} .bw-stamp-log`,
+        );
+
+        if (activeTab) {
+          gsap.fromTo(
+            activeTab,
+            { scale: 0.94 },
+            { scale: 1, duration: 0.24, ease: "back.out(1.6)", clearProps: "transform", overwrite: true },
+          );
+        }
+
+        if (activePanel) {
+          gsap.fromTo(
+            activePanel,
+            { x: direction * 16, opacity: 0 },
+            {
+              x: 0,
+              opacity: 1,
+              duration: 0.32,
+              ease: "power2.out",
+              clearProps: CLEAR_PROPS,
+              overwrite: true,
+            },
+          );
+        }
+      }
+
+      refreshBoardingTriggers();
+    },
+    { scope: sectionRef, dependencies: [activeIndex] },
+  );
+
   if (items.length === 0) return null;
-  const activeIndex = Math.min(selected, items.length - 1);
 
   function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -38,7 +93,7 @@ export function StorySection({ items }: { items: MediaItem[] }) {
   }
 
   return (
-    <section className="bw-section-wrap" id="story" data-section="story">
+    <section ref={sectionRef} className="bw-section-wrap" id="story" data-section="story">
       <div className="bw-section-inner">
         <div className="bw-sec-head">
           <span className="bw-sec-kicker"><span>Perjalanan kami</span></span>

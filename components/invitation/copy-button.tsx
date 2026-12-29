@@ -1,15 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { gsap, prefersReducedMotion, useGSAP } from "./boarding-motion";
 
 export function CopyButton({ value, label }: { value: string; label: string }) {
   const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (status !== "copied") return;
     const timer = window.setTimeout(() => setStatus("idle"), 2000);
     return () => window.clearTimeout(timer);
   }, [status]);
+
+  useGSAP(
+    () => {
+      if (status !== "copied" || prefersReducedMotion() || !buttonRef.current) return;
+      gsap.fromTo(
+        buttonRef.current,
+        { scale: 0.96 },
+        { scale: 1, duration: 0.22, ease: "power2.out", clearProps: "transform", overwrite: true },
+      );
+    },
+    { scope: buttonRef, dependencies: [status] },
+  );
 
   async function copy() {
     try {
@@ -22,7 +36,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
 
   return (
     <>
-      <button type="button" className="inv-gift__copy" onClick={copy} aria-live="polite">
+      <button ref={buttonRef} type="button" className="inv-gift__copy" onClick={copy} aria-live="polite">
         {status === "copied" ? "Tersalin" : label}
       </button>
       {status === "manual" ? (

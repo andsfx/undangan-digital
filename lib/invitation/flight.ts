@@ -1,27 +1,3 @@
-import type { CSSProperties } from "react";
-
-export type KsuAnim =
-  | "fade-up"
-  | "fade-down"
-  | "fade-left"
-  | "fade-right"
-  | "zoom-in"
-  | "blur-in";
-
-export function ksuAnim(
-  anim: KsuAnim,
-  delayMs = 0,
-  extraStyle?: CSSProperties,
-): { "data-ksu-anim": KsuAnim; style: CSSProperties } {
-  return {
-    "data-ksu-anim": anim,
-    style: {
-      "--anim-delay": `${delayMs}ms`,
-      ...extraStyle,
-    } as CSSProperties,
-  };
-}
-
 const dateCode = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit",
 });

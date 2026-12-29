@@ -1,4 +1,3 @@
-import { ksuAnim } from "@/lib/invitation/flight";
 import type { InvitationPageData } from "@/lib/invitation/types";
 
 export function QuoteSection({ data }: { data: InvitationPageData }) {
@@ -12,7 +11,7 @@ export function QuoteSection({ data }: { data: InvitationPageData }) {
         </div>
 
         <div className="bw-card bw-quote-card">
-          <div className="bw-quote-ornament" aria-hidden="true" {...ksuAnim("zoom-in", 100)}>
+          <div className="bw-quote-ornament" aria-hidden="true">
             <span className="bw-quote-line" />
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="9" />
@@ -21,12 +20,12 @@ export function QuoteSection({ data }: { data: InvitationPageData }) {
             <span className="bw-quote-line" />
           </div>
 
-          <blockquote className="bw-serif bw-quote-text" {...ksuAnim("fade-up", 200)}>
+          <blockquote className="bw-serif bw-quote-text">
             “{data.quoteText}”
           </blockquote>
 
           {data.quoteSource ? (
-            <cite className="bw-mono bw-quote-source" {...ksuAnim("fade-up", 260)}>
+            <cite className="bw-mono bw-quote-source">
               {data.quoteSource}
             </cite>
           ) : null}

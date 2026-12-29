@@ -1,12 +1,13 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Countdown } from "../countdown";
 import { IcsButton } from "../ics-button";
-import { compactDatePill, ksuAnim } from "@/lib/invitation/flight";
+import { compactDatePill } from "@/lib/invitation/flight";
 import { calendarUrl, formatEventDay, formatEventTime } from "@/lib/invitation/format";
 import type { EventPhase } from "@/lib/invitation/schedule";
 import type { EventData } from "@/lib/invitation/types";
 
 interface HeroDepartureProps {
+  sectionRef?: RefObject<HTMLElement | null>;
   groom: string;
   bride: string;
   guestName?: string;
@@ -20,13 +21,13 @@ interface HeroDepartureProps {
 }
 
 export function HeroDeparture({
-  groom, bride, guestName, code, event, cta, hasBoard, split, onSplit, children,
+  sectionRef, groom, bride, guestName, code, event, cta, hasBoard, split, onSplit, children,
 }: HeroDepartureProps) {
   return (
-    <section className="bw-section-wrap" id="hero" data-section="hero">
+    <section ref={sectionRef} className="bw-section-wrap" id="hero" data-section="hero">
       <div className="bw-section-inner">
         <div className="bw-sec-head">
-          <span className="bw-sec-kicker" {...ksuAnim("fade-left", 60)}>Undangan pernikahan</span>
+          <span className="bw-sec-kicker">Undangan pernikahan</span>
           {hasBoard ? (
             <div className="bw-seg" role="group" aria-label="Tampilan papan waktu">
               <button type="button" className={`bw-seg-btn${!split ? " is-active" : ""}`}
@@ -38,28 +39,28 @@ export function HeroDeparture({
         </div>
 
         <div className={`bw-hero-grid${split ? " is-split" : ""}`}>
-          <div className="bw-card bw-hero-main">
-            <div className="bw-flight-badge" {...ksuAnim("fade-down", 80)}>
+          <div className="bw-card bw-hero-main" data-flip-id="hero-main">
+            <div className="bw-flight-badge">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
               </svg>
               <span>Kode undangan {code}</span>
             </div>
-            <h1 className="bw-serif bw-hero-title" tabIndex={-1} {...ksuAnim("blur-in", 150)}>
+            <h1 className="bw-serif bw-hero-title" tabIndex={-1}>
               {groom} <span className="bw-ticket-amp">&amp;</span> {bride}
             </h1>
-            <p className="bw-mono bw-hero-date" {...ksuAnim("zoom-in", 220)}>
+            <p className="bw-mono bw-hero-date">
               {event ? formatEventDay(event.startsAt) : "Tanggal menyusul"}
               {event?.venueName ? ` · ${event.venueName}` : ""}
             </p>
-            <p className="bw-sans bw-hero-sub" {...ksuAnim("fade-up", 200)}>
+            <p className="bw-sans bw-hero-sub">
               Kami mengundang Anda untuk merayakan hari pernikahan kami.
             </p>
-            <div className="bw-mono bw-passenger-chip" {...ksuAnim("fade-up", 260)}>
+            <div className="bw-mono bw-passenger-chip">
               Untuk <strong>{guestName ?? "Tamu Kehormatan"}</strong>
             </div>
             {event || cta ? (
-              <div className="bw-hero-actions" {...ksuAnim("fade-up", 300)}>
+              <div className="bw-hero-actions">
                 {event ? (
                   <>
                     <IcsButton event={event} />
@@ -87,8 +88,13 @@ const STATUS: Record<EventPhase, string> = {
 
 export function DepartureBoard({ event, phase, now }: { event: EventData; phase: EventPhase; now: number }) {
   return (
-    <section id="countdown" data-section="countdown" aria-label="Waktu acara"
-      className="bw-solari-board" {...ksuAnim("zoom-in", 280)}>
+    <section
+      id="countdown"
+      data-section="countdown"
+      data-flip-id="departure-board"
+      aria-label="Waktu acara"
+      className="bw-solari-board"
+    >
       <div className="bw-solari-head">
         <span className="bw-solari-status bw-mono" role="status">
           <span className="bw-status-dot" aria-hidden="true" />

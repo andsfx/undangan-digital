@@ -1,5 +1,4 @@
 import { IcsButton } from "@/components/invitation/ics-button";
-import { ksuAnim } from "@/lib/invitation/flight";
 import {
   calendarUrl,
   eventKindLabel,
@@ -10,6 +9,7 @@ import type { InvitationPageData } from "@/lib/invitation/types";
 
 export function EventsSection({ data }: { data: InvitationPageData }) {
   if (data.events.length === 0) return null;
+  const radarMaskId = `bw-radar-mask-${data.id}`;
 
   return (
     <section className="bw-section-wrap" id="events" data-section="events">
@@ -24,26 +24,24 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
             <article className="bw-stub-card" key={event.id}>
               <div className="bw-stub-upper">
                 <div className="bw-stub-top">
-                  <span {...ksuAnim("fade-down", 170)}>
-                    {eventKindLabel(event.kind)}
-                  </span>
+                  <span>{eventKindLabel(event.kind)}</span>
                   {data.events.length > 1 ? <span>{index + 1} dari {data.events.length}</span> : null}
                 </div>
 
                 <div className="bw-stub-body">
-                  <h3 className="bw-serif bw-stub-title" {...ksuAnim("fade-up", 180)}>
+                  <h3 className="bw-serif bw-stub-title">
                     {event.title}
                   </h3>
-                  <p className="bw-mono bw-stub-datetime" {...ksuAnim("fade-up", 220)}>
+                  <p className="bw-mono bw-stub-datetime">
                     {formatEventDay(event.startsAt)} • {formatTimeRange(event.startsAt, event.endsAt)}
                   </p>
                   {event.venueName ? (
-                    <p className="bw-sans bw-stub-venue" {...ksuAnim("fade-up", 250)}>
+                    <p className="bw-sans bw-stub-venue">
                       {event.venueName}
                     </p>
                   ) : null}
                   {event.address ? (
-                    <p className="bw-sans bw-stub-address" {...ksuAnim("fade-up", 270)}>
+                    <p className="bw-sans bw-stub-address">
                       {event.address}
                     </p>
                   ) : null}
@@ -61,7 +59,7 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
                 <div className="bw-stub-actions">
                   {event.mapsUrl ? (
                     <a
-                      className="ksu-continuous-pulse-soft bw-btn bw-btn--primary bw-btn--sm"
+                      className="bw-btn bw-btn--primary bw-btn--sm"
                       href={event.mapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -84,13 +82,24 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
           ))}
         </div>
 
-        <div className="bw-card bw-radar-card" {...ksuAnim("zoom-in", 180)}>
+        <div className="bw-card bw-radar-card">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 640 165"
             aria-hidden="true"
             className="bw-radar-svg"
           >
+            <defs>
+              <mask id={radarMaskId}>
+                <path
+                  className="bw-radar-mask-path"
+                  d="M 118 106 Q 315 16 515 94"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="6"
+                />
+              </mask>
+            </defs>
             <g stroke="currentColor" strokeOpacity="0.1" strokeWidth="1">
               <line x1="0" y1="35" x2="640" y2="35" />
               <line x1="0" y1="82" x2="640" y2="82" />
@@ -117,19 +126,22 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
               strokeOpacity="0.34"
             />
             <path
+              className="bw-radar-route"
               d="M 118 106 Q 315 16 515 94"
               fill="none"
               stroke="var(--bw-accent)"
               strokeWidth="2"
               strokeDasharray="6 5"
+              mask={`url(#${radarMaskId})`}
             />
-            <g transform="translate(318, 56) rotate(8)">
+            <g className="bw-radar-plane" transform="translate(318, 56) rotate(8)">
               <path
                 d="M12 0c.5 0 1 .4 1 1s-.5 1-1 1H6.8L3.4 9H1.5l1.9-7H-1.2l-1.3 2H-4l.8-3L-4-2h1.5l1.3 2h4.6L1.5-7h1.9l3.4 7H12z"
                 fill="var(--bw-accent)"
               />
             </g>
             <circle
+              className="bw-radar-origin"
               cx="118"
               cy="106"
               r="6"
@@ -151,6 +163,7 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
             </text>
             <circle cx="515" cy="94" r="7" fill="var(--bw-accent)" className="bw-radar-pulse" />
             <circle
+              className="bw-radar-dest"
               cx="515"
               cy="94"
               r="6"

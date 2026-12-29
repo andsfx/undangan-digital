@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
-import { ksuAnim } from "@/lib/invitation/flight";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Flip, prefersReducedMotion } from "@/components/invitation/boarding-motion";
 import type { InvitationPageData, MediaItem } from "@/lib/invitation/types";
 
 interface Person {
@@ -18,7 +18,7 @@ function PassportCard({ person }: { person: Person }) {
   const initial = person.nickname.trim().charAt(0).toUpperCase();
 
   return (
-    <article className="bw-card bw-passport-card">
+    <article className="bw-card bw-passport-card" data-flip-id={person.role}>
       <div className="bw-passport-top bw-mono">
         <span>{person.role}</span>
       </div>
@@ -59,6 +59,8 @@ export function CoupleSection({ data, photos }: {
   photos: { groom?: MediaItem; bride?: MediaItem };
 }) {
   const [swapped, setSwapped] = useState(false);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const flipStateRef = useRef<Flip.FlipState | null>(null);
 
   const groom: Person = {
     role: "Mempelai pria",
@@ -80,6 +82,27 @@ export function CoupleSection({ data, photos }: {
 
   const ordered = swapped ? [bride, groom] : [groom, bride];
 
+  function handleSwap() {
+    if (!prefersReducedMotion() && gridRef.current) {
+      const cards = gridRef.current.querySelectorAll(".bw-passport-card");
+      if (cards.length) {
+        flipStateRef.current = Flip.getState(cards);
+      }
+    }
+    setSwapped((current) => !current);
+  }
+
+  useLayoutEffect(() => {
+    const state = flipStateRef.current;
+    if (!state) return;
+    flipStateRef.current = null;
+    Flip.from(state, {
+      duration: 0.45,
+      ease: "power2.inOut",
+      simple: true,
+    });
+  }, [swapped]);
+
   return (
     <section className="bw-section-wrap" id="couple" data-section="profiles">
       <div className="bw-section-inner">
@@ -90,13 +113,13 @@ export function CoupleSection({ data, photos }: {
             className="bw-btn bw-btn--outline bw-btn--sm bw-mono"
             aria-label={`Tukar urutan, tampilkan ${ordered[1].nickname} lebih dulu`}
             aria-controls="couple-profiles"
-            onClick={() => setSwapped((current) => !current)}
+            onClick={handleSwap}
           >
             Tukar urutan
           </button>
         </div>
 
-        <div className="bw-passport-grid" id="couple-profiles" {...ksuAnim("fade-up", 150)}>
+        <div ref={gridRef} className="bw-passport-grid" id="couple-profiles">
           {ordered.map((person) => (
             <PassportCard key={person.role} person={person} />
           ))}

@@ -1,11 +1,12 @@
 "use client";
 
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { compactDatePill, flightCode } from "@/lib/invitation/flight";
 import { formatCoverDate, formatTimeRange } from "@/lib/invitation/format";
 import { rsvpState, type RsvpPage } from "@/lib/invitation/rsvp-state";
 import { eventSchedule } from "@/lib/invitation/schedule";
 import type { InvitationPageData, RsvpAnswer, SectionKey } from "@/lib/invitation/types";
+import { Flip, prefersReducedMotion, refreshBoardingTriggers } from "../boarding-motion";
 import { InvitationShell, type QuickJumpItem } from "../invitation-shell";
 import { DepartureBoard, HeroDeparture } from "./hero-departure";
 import { RsvpSection } from "./rsvp";
@@ -32,6 +33,8 @@ export function InvitationSections({ data, initialNow, preview, slots, quickNav,
   const [now, setNow] = useState(initialNow);
   const [saved, setSaved] = useState<RsvpAnswer[] | null>(null);
   const [splitRequested, setSplitRequested] = useState(false);
+  const flipStateRef = useRef<Flip.FlipState | null>(null);
+  const heroRef = useRef<HTMLElement>(null);
   const { guest, settings, slug, groomNickname, brideNickname } = data;
   const current = guest && saved ? { ...data, guest: { ...guest, rsvps: saved } } : data;
   const rsvp = rsvpState(current, new Date(now));
@@ -64,6 +67,31 @@ export function InvitationSections({ data, initialNow, preview, slots, quickNav,
   const split = splitRequested && Boolean(board);
   const track = preview ? null : { invitation: slug, guest: guest?.slug };
 
+  function handleSplit(next: boolean) {
+    if (next === splitRequested) return;
+    if (!prefersReducedMotion()) {
+      const root = heroRef.current?.closest("#undangan") ?? heroRef.current;
+      const targets = root?.querySelectorAll('[data-flip-id="hero-main"], [data-flip-id="departure-board"]');
+      if (targets?.length) {
+        flipStateRef.current = Flip.getState(targets);
+      }
+    }
+    setSplitRequested(next);
+  }
+
+  useLayoutEffect(() => {
+    const state = flipStateRef.current;
+    if (!state) return;
+    flipStateRef.current = null;
+    Flip.from(state, {
+      duration: 0.45,
+      ease: "power2.inOut",
+      nested: true,
+      simple: true,
+      onComplete: refreshBoardingTriggers,
+    });
+  }, [split]);
+
   return (
     <InvitationShell
       cover={{
@@ -90,6 +118,7 @@ export function InvitationSections({ data, initialNow, preview, slots, quickNav,
       track={track}
     >
       <HeroDeparture
+        sectionRef={heroRef}
         groom={groomNickname}
         bride={brideNickname}
         guestName={guest?.displayName}
@@ -98,7 +127,7 @@ export function InvitationSections({ data, initialNow, preview, slots, quickNav,
         cta={preview && rsvp.cta ? (guest && data.events.length ? "Lihat konfirmasi kehadiran" : "Lihat ucapan") : rsvp.cta}
         hasBoard={Boolean(board)}
         split={split}
-        onSplit={setSplitRequested}
+        onSplit={handleSplit}
       >
         {adjacent || split ? board : null}
       </HeroDeparture>

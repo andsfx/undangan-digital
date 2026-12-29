@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { refreshBoardingTriggers } from "./boarding-motion";
 import type { EventData } from "@/lib/invitation/types";
 
 function mapEmbedSrc(event: EventData): string | null {
@@ -58,6 +59,7 @@ export function LazyMap({ event }: { event: EventData }) {
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen
+          onLoad={refreshBoardingTriggers}
         />
       ) : (
         <div className={`inv-map__placeholder${src ? " is-loading" : ""}`}>

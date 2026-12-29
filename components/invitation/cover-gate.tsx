@@ -2,8 +2,14 @@
 
 import Image from "next/image";
 import { useLayoutEffect, useRef } from "react";
-import { ksuAnim } from "@/lib/invitation/flight";
 import { Barcode, boardingCode } from "./barcode";
+import {
+  CLEAR_PROPS,
+  MOTION_OK,
+  gsap,
+  prefersReducedMotion,
+  useGSAP,
+} from "./boarding-motion";
 import { TicketDownload } from "./ticket-download";
 
 export interface CoverGateProps {
@@ -46,25 +52,94 @@ export function CoverGate({
   onOpen,
 }: CoverGateProps) {
   const overlayRef = useRef<HTMLElement>(null);
+  const onOpenRef = useRef(onOpen);
+  useLayoutEffect(() => {
+    onOpenRef.current = onOpen;
+  }, [onOpen]);
   const [first, second = ""] = coupleLabel.split(/\s*&\s*/);
 
-  useLayoutEffect(() => {
-    const overlay = overlayRef.current;
-    if (!tearing || !overlay) return;
+  // Entrance awal kartu boarding pass saat cover tampil.
+  useGSAP(
+    () => {
+      const overlay = overlayRef.current;
+      if (!overlay) return;
 
-    // Tunggu transisi sampul, bukan transisi potongan tiket yang lebih pendek.
-    const fade = overlay.getAnimations?.().find(
-      (animation) => "transitionProperty" in animation && animation.transitionProperty === "opacity",
-    );
-    let mounted = true;
-    const finish = () => {
-      if (mounted) onOpen();
-    };
-    void (fade?.finished ?? Promise.resolve()).then(finish, finish);
-    return () => {
-      mounted = false;
-    };
-  }, [tearing, onOpen]);
+      const mm = gsap.matchMedia(overlay);
+      mm.add(MOTION_OK, () => {
+        const tl = gsap.timeline({
+          defaults: {
+            duration: 0.44,
+            ease: "power3.out",
+            clearProps: CLEAR_PROPS,
+          },
+        });
+        tl.from(".bw-ticket-wrap", { y: 18, opacity: 0, duration: 0.5 }, 0).from(
+          ".bw-route-row, .bw-ticket-couple-row, .bw-passenger-box, .bw-ticket-meta-grid",
+          { y: 10, opacity: 0, duration: 0.38, stagger: 0.05 },
+          0.16,
+        );
+      });
+    },
+    { scope: overlayRef },
+  );
+
+  // Timeline sobek tiket: perforasi putus → bagian atas naik & stub jatuh → overlay fade.
+  useGSAP(
+    () => {
+      const overlay = overlayRef.current;
+      if (!tearing || !overlay) return;
+
+      if (prefersReducedMotion()) {
+        onOpenRef.current();
+        return;
+      }
+
+      const tl = gsap.timeline({
+        onComplete: () => {
+          onOpenRef.current();
+        },
+      });
+
+      tl.to(".bw-ticket-perf", {
+        scaleX: 0.9,
+        autoAlpha: 0,
+        duration: 0.18,
+        ease: "power2.in",
+      })
+        .to(
+          ".bw-ticket-top",
+          {
+            y: -22,
+            rotation: -1.1,
+            opacity: 0.92,
+            duration: 0.36,
+            ease: "power3.out",
+          },
+          "<0.04",
+        )
+        .to(
+          ".bw-ticket-stub",
+          {
+            y: 44,
+            rotation: 2.5,
+            autoAlpha: 0,
+            duration: 0.36,
+            ease: "power2.in",
+          },
+          "<",
+        )
+        .to(
+          overlay,
+          {
+            autoAlpha: 0,
+            duration: 0.32,
+            ease: "power2.out",
+          },
+          "-=0.1",
+        );
+    },
+    { scope: overlayRef, dependencies: [tearing] },
+  );
 
   return (
     <header
@@ -117,10 +192,10 @@ export function CoverGate({
 
             <div className="bw-ticket-couple-row">
               <div>
-                <p className="bw-ticket-kicker bw-mono" {...ksuAnim("fade-down", 80)}>
+                <p className="bw-ticket-kicker bw-mono">
                   Undangan pernikahan
                 </p>
-                <p className="bw-ticket-couple bw-serif" {...ksuAnim("blur-in", 150)}>
+                <p className="bw-ticket-couple bw-serif">
                   {first}
                   {second ? (
                     <>
@@ -130,16 +205,16 @@ export function CoverGate({
                   ) : null}
                 </p>
               </div>
-              <span className="bw-suite-pill bw-mono" {...ksuAnim("fade-down", 75)}>
+              <span className="bw-suite-pill bw-mono">
                 {personal ? "Pribadi" : "Umum"}
               </span>
             </div>
 
             <div className="bw-passenger-box">
-              <div className="bw-passenger-label bw-mono" {...ksuAnim("fade-up", 250)}>
+              <div className="bw-passenger-label bw-mono">
                 Kepada Yth.
               </div>
-              <p className="bw-passenger-name bw-sans" {...ksuAnim("fade-up", 280)}>
+              <p className="bw-passenger-name bw-sans">
                 {guestLabel}
               </p>
             </div>
@@ -147,22 +222,19 @@ export function CoverGate({
             <div className="bw-ticket-meta-grid">
               <div style={{ textAlign: "left" }}>
                 <div className="bw-ticket-meta-label bw-mono">Tanggal</div>
-                <div className="bw-ticket-meta-val bw-mono" {...ksuAnim("fade-up", 220)}>
+                <div className="bw-ticket-meta-val bw-mono">
                   {compactDate}
                 </div>
               </div>
               <div style={{ textAlign: "center" }}>
                 <div className="bw-ticket-meta-label bw-mono">Waktu</div>
-                <div className="bw-ticket-meta-val bw-mono" {...ksuAnim("fade-up", 240)}>
+                <div className="bw-ticket-meta-val bw-mono">
                   {timeLabel}
                 </div>
               </div>
               <div style={{ textAlign: "right" }}>
                 <div className="bw-ticket-meta-label bw-mono">{seats === null ? "Acara" : "Kuota"}</div>
-                <div
-                  className="bw-ticket-meta-val bw-ticket-meta-val--accent bw-mono"
-                  {...ksuAnim("fade-up", 260)}
-                >
+                <div className="bw-ticket-meta-val bw-ticket-meta-val--accent bw-mono">
                   {seats === null ? eventLabel : `${seats} orang`}
                 </div>
               </div>
@@ -183,7 +255,7 @@ export function CoverGate({
           <div className="bw-cover-actions">
             <button
               type="button"
-              className="ksu-continuous-pulse-soft bw-btn bw-btn--gold bw-btn--full bw-mono"
+              className="bw-btn bw-btn--gold bw-btn--full bw-mono"
               style={{ fontSize: "11px", letterSpacing: "0.14em", textTransform: "uppercase" }}
               onClick={onTear}
               disabled={tearing}

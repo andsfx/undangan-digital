@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type Touch } from "react";
+import { CLEAR_PROPS, gsap, prefersReducedMotion, useGSAP } from "./boarding-motion";
 
 export interface GalleryLightboxItem {
   id: string;
@@ -54,6 +55,7 @@ export function GalleryLightbox({ items }: { items: GalleryLightboxItem[] }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const touchStart = useRef<Touch | null>(null);
   const backdropPress = useRef(false);
+  const slideDirRef = useRef<number>(0);
   const activeItem = activeIndex !== null ? items[activeIndex] : null;
   const open = Boolean(activeItem);
 
@@ -61,12 +63,45 @@ export function GalleryLightbox({ items }: { items: GalleryLightboxItem[] }) {
     if (open) dialogRef.current?.showModal();
   }, [open]);
 
+  // Entrance dialog saat dibuka.
+  useGSAP(
+    () => {
+      if (!open || prefersReducedMotion() || !dialogRef.current) return;
+      const panel = dialogRef.current.querySelector<HTMLElement>(".inv-lightbox__panel");
+      if (!panel) return;
+      gsap.fromTo(
+        panel,
+        { scale: 0.96, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.25, ease: "power2.out", clearProps: CLEAR_PROPS },
+      );
+    },
+    { scope: dialogRef, dependencies: [open] },
+  );
+
+  // Transisi cross-slide searah saat berpindah foto di dalam lightbox.
+  useGSAP(
+    () => {
+      const dir = slideDirRef.current;
+      slideDirRef.current = 0;
+      if (!open || dir === 0 || prefersReducedMotion() || !dialogRef.current) return;
+      const stage = dialogRef.current.querySelector<HTMLElement>(".inv-lightbox__stage");
+      if (!stage) return;
+      gsap.fromTo(
+        stage,
+        { x: dir * 24, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.25, ease: "power2.out", clearProps: CLEAR_PROPS, overwrite: true },
+      );
+    },
+    { scope: dialogRef, dependencies: [activeIndex] },
+  );
+
   function markFailed(url: string) {
     setFailed((current) => current.has(url) ? current : new Set(current).add(url));
   }
 
   function move(step: number) {
     if (items.length < 2) return;
+    slideDirRef.current = step;
     setActiveIndex((index) => index === null ? null : (index + step + items.length) % items.length);
   }
 
@@ -89,6 +124,7 @@ export function GalleryLightbox({ items }: { items: GalleryLightboxItem[] }) {
               onClick={(event) => {
                 if (failed.has(item.url)) return;
                 triggerRef.current = event.currentTarget;
+                slideDirRef.current = 0;
                 setActiveIndex(index);
               }}
               aria-haspopup="dialog"

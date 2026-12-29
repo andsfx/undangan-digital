@@ -1,6 +1,15 @@
-import { useId, useState, type SyntheticEvent } from "react";
+"use client";
+
+import { useId, useRef, useState, type SyntheticEvent } from "react";
 import { formatEventTime, formatShortDate } from "@/lib/invitation/format";
 import type { EventData, RsvpAnswer } from "@/lib/invitation/types";
+import {
+  CLEAR_PROPS,
+  gsap,
+  prefersReducedMotion,
+  refreshBoardingTriggers,
+  useGSAP,
+} from "./boarding-motion";
 
 type Attendance = "hadir" | "tidak_hadir" | "ragu";
 
@@ -56,9 +65,35 @@ function errorMessageFor(code: string | null): string {
 export function RsvpForm(props: RsvpFormProps) {
   const { events, initialResponses, closed, preview, onSaved } = props;
   const [editing, setEditing] = useState(false);
+  const savedRef = useRef<HTMLDivElement>(null);
+  const hasMountedSaved = useRef(false);
   const answered = initialResponses.length > 0;
+  const showingForm = !closed && (!answered || editing || preview);
 
-  if (!closed && (!answered || editing || preview)) {
+  useGSAP(
+    () => {
+      if (showingForm) {
+        hasMountedSaved.current = true;
+        refreshBoardingTriggers();
+        return;
+      }
+      if (!hasMountedSaved.current) {
+        hasMountedSaved.current = true;
+        return;
+      }
+      if (!prefersReducedMotion() && savedRef.current) {
+        gsap.fromTo(
+          savedRef.current,
+          { y: 8, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.28, ease: "power2.out", clearProps: CLEAR_PROPS },
+        );
+      }
+      refreshBoardingTriggers();
+    },
+    { scope: savedRef, dependencies: [showingForm, initialResponses] },
+  );
+
+  if (showingForm) {
     return (
       <RsvpFields
         {...props}
@@ -72,7 +107,7 @@ export function RsvpForm(props: RsvpFormProps) {
   }
 
   return (
-    <div className="inv-rsvp__saved">
+    <div ref={savedRef} className="inv-rsvp__saved">
       {answered ? (
         <p className="inv-form__success" role="status">Jawaban Anda tersimpan.</p>
       ) : null}
@@ -114,6 +149,8 @@ function RsvpFields({
 }: RsvpFormProps & { onCancel: () => void }) {
   const id = useId();
   const seatCap = Math.min(Math.max(seats, 1), 20);
+  const eventsRef = useRef<HTMLDivElement>(null);
+  const lastRevealedEventRef = useRef<string | null>(null);
 
   const [answers, setAnswers] = useState<Record<string, Answer>>(() =>
     Object.fromEntries(
@@ -139,7 +176,46 @@ function RsvpFields({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const paxKey = events
+    .map((event) => {
+      const a = answers[event.id]?.attendance;
+      return `${event.id}:${a === "hadir" || a === "ragu" ? "1" : "0"}`;
+    })
+    .join("|");
+
+  useGSAP(
+    () => {
+      const eventId = lastRevealedEventRef.current;
+      lastRevealedEventRef.current = null;
+      if (!eventId) return;
+
+      if (!prefersReducedMotion() && eventsRef.current) {
+        const paxEl = eventsRef.current.querySelector<HTMLElement>(
+          `[data-pax-event="${CSS.escape(eventId)}"]`,
+        );
+        if (paxEl) {
+          gsap.fromTo(
+            paxEl,
+            { y: 8, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.26, ease: "power2.out", clearProps: CLEAR_PROPS },
+          );
+        }
+      }
+      refreshBoardingTriggers();
+    },
+    { scope: eventsRef, dependencies: [paxKey] },
+  );
+
   function changeAttendance(eventId: string, next: Attendance) {
+    const prev = answers[eventId]?.attendance;
+    const wasShowingPax = prev === "hadir" || prev === "ragu";
+    const willShowPax = next === "hadir" || next === "ragu";
+    if (!wasShowingPax && willShowPax) {
+      lastRevealedEventRef.current = eventId;
+    } else if (wasShowingPax && !willShowPax) {
+      refreshBoardingTriggers();
+    }
+
     setAnswers((current) => ({
       ...current,
       [eventId]: {
@@ -223,7 +299,7 @@ function RsvpFields({
 
   const fields = (
     <>
-      <div className="inv-rsvp__events">
+      <div ref={eventsRef} className="inv-rsvp__events">
         {events.map((event) => {
           const answer = answers[event.id] ?? { attendance: "", pax: 1 };
           const groupName = `attendance-${id}-${event.id}`;
@@ -255,11 +331,11 @@ function RsvpFields({
 
               {answer.attendance === "hadir" || answer.attendance === "ragu" ? (
                 singleSeat ? (
-                  <p className="inv-field__hint">
+                  <p className="inv-field__hint" data-pax-event={event.id}>
                     Kuota undangan: 1 orang.
                   </p>
                 ) : (
-                  <div className="inv-field inv-rsvp__pax">
+                  <div className="inv-field inv-rsvp__pax" data-pax-event={event.id}>
                     <span className="inv-field__label" id={`${id}-${event.id}-pax`}>
                       Jumlah orang
                     </span>

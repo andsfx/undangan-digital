@@ -1,4 +1,3 @@
-import { ksuAnim } from "@/lib/invitation/flight";
 import { formatShortDate } from "@/lib/invitation/format";
 import type { RsvpPage, RsvpState } from "@/lib/invitation/rsvp-state";
 import type { RsvpAnswer } from "@/lib/invitation/types";
@@ -55,8 +54,8 @@ export function RsvpSection({ data, preview, state, onSaved }: RsvpSectionProps)
         </div>
 
         <div className="bw-rsvp-grid">
-          <div className="bw-card bw-rsvp-panel" {...ksuAnim("fade-up", 120)}>
-            <h2 className="bw-serif bw-rsvp-title" {...ksuAnim("fade-down", 100)}>
+          <div className="bw-card bw-rsvp-panel">
+            <h2 className="bw-serif bw-rsvp-title">
               {personal ? "Konfirmasi kehadiran" : allowGuestMessage ? "Kirim ucapan" : "Ucapan dan doa"}
             </h2>
             {preview && (personal || allowGuestMessage) ? (
@@ -115,7 +114,7 @@ export function RsvpSection({ data, preview, state, onSaved }: RsvpSectionProps)
             ) : null}
           </div>
 
-          <div className="bw-card bw-rsvp-panel" {...ksuAnim("fade-up", 180)}>
+          <div className="bw-card bw-rsvp-panel">
             <h2 className="bw-serif bw-rsvp-title">Ucapan para tamu</h2>
             {wishes.length === 0 ? (
               <p className="inv-rsvp__empty">Belum ada ucapan yang ditampilkan.</p>
