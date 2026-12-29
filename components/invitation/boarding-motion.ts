@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 import gsap from "gsap";
+import { Draggable } from "gsap/Draggable";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { Flip } from "gsap/Flip";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
@@ -16,9 +17,10 @@ gsap.registerPlugin(
   ScrollToPlugin,
   DrawSVGPlugin,
   MotionPathPlugin,
+  Draggable,
 );
 
-export { gsap, Flip, ScrollTrigger, useGSAP };
+export { gsap, Draggable, Flip, ScrollTrigger, useGSAP };
 
 export const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 export const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";

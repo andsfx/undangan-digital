@@ -8,12 +8,18 @@ import { eventSchedule } from "@/lib/invitation/schedule";
 import type { InvitationPageData, RsvpAnswer, SectionKey } from "@/lib/invitation/types";
 import { Flip, prefersReducedMotion, refreshBoardingTriggers } from "../boarding-motion";
 import { InvitationShell, type QuickJumpItem } from "../invitation-shell";
+import { CoupleSection, type CoupleData } from "./couple";
 import { DepartureBoard, HeroDeparture } from "./hero-departure";
 import { RsvpSection } from "./rsvp";
+import type { MediaItem } from "@/lib/invitation/types";
 
 export interface SectionSlot {
   key: SectionKey;
   content?: ReactNode;
+  couple?: {
+    data: CoupleData;
+    photos: { groom?: MediaItem; bride?: MediaItem };
+  };
 }
 
 type SessionData = RsvpPage & Pick<InvitationPageData, "groomNickname" | "brideNickname" | "coverUrl"> & {
@@ -131,13 +137,24 @@ export function InvitationSections({ data, initialNow, preview, slots, quickNav,
       >
         {adjacent || split ? board : null}
       </HeroDeparture>
-      {slots.map(({ key, content }) => {
+      {slots.map(({ key, content, couple }) => {
         if (key === "countdown") {
           if (adjacent || split) return null;
           return (
             <div key={key} className="bw-section-wrap">
               <div className="bw-section-inner">{board}</div>
             </div>
+          );
+        }
+        if (key === "couple" && couple) {
+          return (
+            <CoupleSection
+              key={key}
+              data={couple.data}
+              photos={couple.photos}
+              flightNumber={flightNumber}
+              compactDate={compactDate}
+            />
           );
         }
         if (key === "rsvp") {

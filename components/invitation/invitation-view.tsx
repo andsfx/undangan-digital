@@ -2,7 +2,6 @@ import type { ComponentType } from "react";
 import type { QuickJumpItem } from "./invitation-shell";
 import { InvitationSections, type SectionSlot } from "./sections";
 import { ClosingSection } from "./sections/closing";
-import { CoupleSection } from "./sections/couple";
 import { EventsSection } from "./sections/events";
 import { GallerySection } from "./sections/gallery";
 import { GiftSection } from "./sections/gift";
@@ -62,10 +61,10 @@ export function InvitationView({
       const { groomNickname, groomFullName, groomParents, brideNickname, brideFullName, brideParents } = data;
       slots.push({
         key,
-        content: <CoupleSection
-          data={{ groomNickname, groomFullName, groomParents, brideNickname, brideFullName, brideParents }}
-          photos={couplePhotos(media)}
-        />,
+        couple: {
+          data: { groomNickname, groomFullName, groomParents, brideNickname, brideFullName, brideParents },
+          photos: couplePhotos(media),
+        },
       });
     } else if (key === "story") {
       const items = media.filter((item) => item.kind === "story" && (item.url || item.caption?.trim()));

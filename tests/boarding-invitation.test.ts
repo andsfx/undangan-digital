@@ -75,7 +75,7 @@ describe("Navigasi dan isi undangan", () => {
     assert.match(html, /Salin nomor rekening/);
     assert.match(html, /Perbesar foto 1: Foto keluarga/);
     assert.match(html, /src="https:\/\/example\.supabase\.co\/storage\/v1\/object\/sign\/invitation-media\/galeri.jpg"/);
-    assert.doesNotMatch(html, /<iframe|seat 0|ON TIME|GATE A1|ON BOARD|CHECK-IN/i);
+    assert.doesNotMatch(html, /<iframe|seat 0|ON TIME|GATE A1|ON BOARD|CHECK-IN|Nama panggilan:/i);
     assert.equal(html.match(/type="radio"/g)?.length, 6);
     assert.doesNotMatch(html, /type="radio"[^>]*checked/);
     for (const id of destinations(html)) assert.ok(html.includes(`id="${id}"`));

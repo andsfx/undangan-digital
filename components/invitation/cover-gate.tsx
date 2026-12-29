@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { Barcode, boardingCode } from "./barcode";
 import {
   CLEAR_PROPS,
+  Draggable,
   MOTION_OK,
   gsap,
   prefersReducedMotion,
@@ -32,6 +33,8 @@ export interface CoverGateProps {
   onOpen: () => void;
 }
 
+const TEAR_THRESHOLD = 0.72;
+
 export function CoverGate({
   coupleLabel,
   dateLabel,
@@ -52,10 +55,23 @@ export function CoverGate({
   onOpen,
 }: CoverGateProps) {
   const overlayRef = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLButtonElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const perfLineRef = useRef<HTMLSpanElement>(null);
+  const stubRef = useRef<HTMLDivElement>(null);
+  const tornTriggeredRef = useRef(false);
+  const dragDistanceRef = useRef(0);
+  const onTearRef = useRef(onTear);
   const onOpenRef = useRef(onOpen);
+
   useLayoutEffect(() => {
+    onTearRef.current = onTear;
     onOpenRef.current = onOpen;
-  }, [onOpen]);
+  }, [onTear, onOpen]);
+
   const [first, second = ""] = coupleLabel.split(/\s*&\s*/);
 
   // Entrance awal kartu boarding pass saat cover tampil.
@@ -83,7 +99,197 @@ export function CoverGate({
     { scope: overlayRef },
   );
 
-  // Timeline sobek tiket: perforasi putus → bagian atas naik & stub jatuh → overlay fade.
+  // Interaksi geser fisik untuk menyobek tiket dengan GSAP Draggable.
+  const { contextSafe } = useGSAP(
+    () => {
+      const rail = railRef.current;
+      const thumb = thumbRef.current;
+      if (!rail || !thumb) return;
+
+      const maxTravel = () => {
+        const style = getComputedStyle(rail);
+        const pad =
+          (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+        return Math.max(1, rail.clientWidth - pad - thumb.offsetWidth);
+      };
+
+      const applyProgress = (progress: number) => {
+        const p = gsap.utils.clamp(0, 1, progress);
+        if (fillRef.current) {
+          gsap.set(fillRef.current, { scaleX: p, transformOrigin: "left center" });
+        }
+        if (labelRef.current) {
+          gsap.set(labelRef.current, { opacity: Math.max(0, 1 - p * 1.65) });
+        }
+        if (perfLineRef.current) {
+          gsap.set(perfLineRef.current, {
+            scaleX: Math.max(0, 1 - p),
+            transformOrigin: "right center",
+          });
+        }
+        if (!prefersReducedMotion()) {
+          if (topRef.current) {
+            gsap.set(topRef.current, { y: -8 * p, rotation: -0.9 * p });
+          }
+          if (stubRef.current) {
+            gsap.set(stubRef.current, { y: 12 * p, rotation: 1.8 * p });
+          }
+        }
+      };
+
+      const snapBack = () => {
+        window.requestAnimationFrame(() => {
+          dragDistanceRef.current = 0;
+        });
+        gsap.to(thumb, { x: 0, duration: 0.34, ease: "back.out(1.4)", overwrite: "auto" });
+        if (fillRef.current) {
+          gsap.to(fillRef.current, {
+            scaleX: 0,
+            duration: 0.3,
+            ease: "power2.out",
+            overwrite: "auto",
+          });
+        }
+        if (labelRef.current) {
+          gsap.to(labelRef.current, {
+            opacity: 1,
+            duration: 0.28,
+            ease: "power2.out",
+            overwrite: "auto",
+          });
+        }
+        if (perfLineRef.current) {
+          gsap.to(perfLineRef.current, {
+            scaleX: 1,
+            duration: 0.3,
+            ease: "power2.out",
+            overwrite: "auto",
+          });
+        }
+        if (topRef.current) {
+          gsap.to(topRef.current, {
+            y: 0,
+            rotation: 0,
+            duration: 0.34,
+            ease: "power2.out",
+            overwrite: "auto",
+          });
+        }
+        if (stubRef.current) {
+          gsap.to(stubRef.current, {
+            y: 0,
+            rotation: 0,
+            duration: 0.34,
+            ease: "power2.out",
+            overwrite: "auto",
+          });
+        }
+      };
+
+      const [draggable] = Draggable.create(thumb, {
+        type: "x",
+        bounds: rail,
+        lockAxis: true,
+        allowNativeTouchScrolling: true,
+        minimumMovement: 3,
+        onPress() {
+          dragDistanceRef.current = 0;
+        },
+        onDrag() {
+          if (tornTriggeredRef.current) return;
+          dragDistanceRef.current = Math.max(dragDistanceRef.current, Math.abs(this.x));
+          const progress = this.x / maxTravel();
+          applyProgress(progress);
+        },
+        onRelease() {
+          if (tornTriggeredRef.current) return;
+          const limit = maxTravel();
+          const progress = this.x / limit;
+          if (progress >= TEAR_THRESHOLD) {
+            tornTriggeredRef.current = true;
+            this.disable();
+            if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+              try {
+                navigator.vibrate(12);
+              } catch {
+                // Abaikan bila peramban menolak vibrate.
+              }
+            }
+            gsap.to(thumb, { x: limit, duration: 0.16, ease: "power2.out" });
+            applyProgress(1);
+            onTearRef.current();
+          } else if (dragDistanceRef.current >= 4) {
+            snapBack();
+          }
+        },
+      });
+
+      return () => {
+        draggable?.kill();
+      };
+    },
+    { scope: overlayRef },
+  );
+
+  // Fallback tap/klik atau keyboard: luncurkan slider lalu sobek tiket.
+  function triggerByTap() {
+    if (tornTriggeredRef.current || tearing) return;
+    if (dragDistanceRef.current >= 4) {
+      dragDistanceRef.current = 0;
+      return;
+    }
+
+    tornTriggeredRef.current = true;
+
+    if (prefersReducedMotion()) {
+      onTearRef.current();
+      return;
+    }
+
+    // Panggil onTear sinkron di dalam gestur pengguna agar pemutaran musik tetap diizinkan iOS/Android.
+    onTearRef.current();
+
+    contextSafe(() => {
+      const rail = railRef.current;
+      const thumb = thumbRef.current;
+      if (!rail || !thumb) return;
+      const style = getComputedStyle(rail);
+      const pad =
+        (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const limit = Math.max(1, rail.clientWidth - pad - thumb.offsetWidth);
+      gsap.to(thumb, { x: limit, duration: 0.28, ease: "power2.inOut", overwrite: "auto" });
+      if (fillRef.current) {
+        gsap.to(fillRef.current, {
+          scaleX: 1,
+          transformOrigin: "left center",
+          duration: 0.28,
+          ease: "power2.inOut",
+          overwrite: "auto",
+        });
+      }
+      if (labelRef.current) {
+        gsap.to(labelRef.current, { opacity: 0, duration: 0.18, overwrite: "auto" });
+      }
+      if (perfLineRef.current) {
+        gsap.to(perfLineRef.current, {
+          scaleX: 0,
+          transformOrigin: "right center",
+          duration: 0.26,
+          ease: "power2.inOut",
+          overwrite: "auto",
+        });
+      }
+    })();
+  }
+
+  function handleThumbKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      triggerByTap();
+    }
+  }
+
+  // Timeline penuntasan sobek tiket dari posisi terakhir (baik hasil geser maupun tap).
   useGSAP(
     () => {
       const overlay = overlayRef.current;
@@ -94,7 +300,11 @@ export function CoverGate({
         return;
       }
 
+      const fromDrag = dragDistanceRef.current >= 4;
+      const startDelay = fromDrag ? 0.06 : 0.24;
+
       const tl = gsap.timeline({
+        delay: startDelay,
         onComplete: () => {
           onOpenRef.current();
         },
@@ -103,27 +313,27 @@ export function CoverGate({
       tl.to(".bw-ticket-perf", {
         scaleX: 0.9,
         autoAlpha: 0,
-        duration: 0.18,
+        duration: 0.16,
         ease: "power2.in",
       })
         .to(
           ".bw-ticket-top",
           {
-            y: -22,
-            rotation: -1.1,
+            y: -24,
+            rotation: -1.3,
             opacity: 0.92,
-            duration: 0.36,
+            duration: 0.34,
             ease: "power3.out",
           },
-          "<0.04",
+          "<0.03",
         )
         .to(
           ".bw-ticket-stub",
           {
-            y: 44,
-            rotation: 2.5,
+            y: 48,
+            rotation: 2.8,
             autoAlpha: 0,
-            duration: 0.36,
+            duration: 0.34,
             ease: "power2.in",
           },
           "<",
@@ -132,7 +342,7 @@ export function CoverGate({
           overlay,
           {
             autoAlpha: 0,
-            duration: 0.32,
+            duration: 0.3,
             ease: "power2.out",
           },
           "-=0.1",
@@ -160,7 +370,7 @@ export function CoverGate({
       ) : null}
 
       <div className={`bw-ticket-wrap${tearing ? " is-torn" : ""}`} inert={tearing}>
-        <div className="bw-ticket-top">
+        <div ref={topRef} className="bw-ticket-top">
           <div className="bw-ticket-head-bar">
             <span className="bw-ticket-airline bw-mono">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ color: "var(--bw-accent)" }}>
@@ -242,9 +452,11 @@ export function CoverGate({
           </div>
         </div>
 
-        <div className="bw-ticket-perf" aria-hidden="true" />
+        <div className="bw-ticket-perf" aria-hidden="true">
+          <span ref={perfLineRef} className="bw-ticket-perf-line" />
+        </div>
 
-        <div className="bw-ticket-stub">
+        <div ref={stubRef} className="bw-ticket-stub">
           <div className="bw-barcode-row">
             <div className="bw-barcode-wrap">
               <Barcode value={barcodeValue} className="bw-cover-barcode" />
@@ -253,22 +465,38 @@ export function CoverGate({
           </div>
 
           <div className="bw-cover-actions">
-            <button
-              type="button"
-              className="bw-btn bw-btn--gold bw-btn--full bw-mono"
-              style={{ fontSize: "11px", letterSpacing: "0.14em", textTransform: "uppercase" }}
-              onClick={onTear}
-              disabled={tearing}
+            <div
+              ref={railRef}
+              className={`bw-tear-rail${tearing ? " is-tearing" : ""}`}
+              onClick={(event) => {
+                if (event.target === railRef.current) triggerByTap();
+              }}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="6" cy="6" r="3" />
-                <path d="M8.12 8.12 12 12" />
-                <path d="M20 4 8.12 15.88" />
-                <circle cx="6" cy="18" r="3" />
-                <path d="M14.8 14.8 20 20" />
-              </svg>
-              <span>Sobek tiket &amp; buka undangan</span>
-            </button>
+              <div ref={fillRef} className="bw-tear-fill" aria-hidden="true" />
+              <span ref={labelRef} className="bw-tear-label bw-mono" aria-hidden="true">
+                <span>Geser untuk sobek tiket</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </span>
+              <button
+                ref={thumbRef}
+                type="button"
+                className="bw-tear-thumb"
+                aria-label="Geser atau tekan untuk sobek tiket & buka undangan"
+                onClick={triggerByTap}
+                onKeyDown={handleThumbKeyDown}
+                disabled={tearing}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="6" cy="6" r="3" />
+                  <path d="M8.12 8.12 12 12" />
+                  <path d="M20 4 8.12 15.88" />
+                  <circle cx="6" cy="18" r="3" />
+                  <path d="M14.8 14.8 20 20" />
+                </svg>
+              </button>
+            </div>
 
             {personal ? (
               <TicketDownload
@@ -287,8 +515,8 @@ export function CoverGate({
 
             <p className="bw-cover-hint bw-sans">
               {musicEnabled
-                ? "Musik mulai diputar saat Anda membuka undangan."
-                : "Simpan tautan undangan ini sampai hari acara."}
+                ? "Geser gunting atau ketuk untuk membuka · musik mulai diputar."
+                : "Geser gunting atau ketuk untuk membuka undangan."}
             </p>
           </div>
         </div>
