@@ -79,6 +79,7 @@ export function revalidateInvitation(invitationId: string, slugs: (string | null
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/${invitationId}`);
   revalidatePath(`/dashboard/${invitationId}/edit`);
+  revalidatePath(`/dashboard/${invitationId}/preview`);
   revalidatePath(`/dashboard/${invitationId}/events`);
   revalidatePath(`/dashboard/${invitationId}/guests`);
   revalidatePath(`/dashboard/${invitationId}/theme`);

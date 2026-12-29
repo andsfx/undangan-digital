@@ -4,6 +4,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InvitationView } from "../components/invitation/invitation-view";
 import { PrivateInvitation } from "../components/invitation/private-invitation";
+import { formatClosingFamily } from "../components/invitation/sections/closing";
+import { formatCoupleParents, formatParents, parseParents } from "../lib/invitation/parents";
 import { buildBoardingThemeVars } from "../components/invitation/theme";
 import { contrastRatio } from "../lib/invitation/contrast";
 import { compactDatePill, flightCode } from "../lib/invitation/flight";
@@ -129,6 +131,48 @@ describe("Navigasi dan isi undangan", () => {
     assert.doesNotMatch(empty, /RA-2026|calendar\.google|id="(?:countdown|events|location)"|Kirim jawaban|type="radio"/);
     assert.equal(flightCode("李", "王"), "李王");
     assert.equal(compactDatePill("tanggal invalid"), "Menyusul");
+    assert.equal(
+      formatClosingFamily("Bapak H. Sutrisno & Ibu Hj. Ratna", "Bapak I Made Wirawan & Ibu Ni Luh Sari"),
+      "Keluarga besar Bapak H. Sutrisno & I Made Wirawan",
+    );
+    assert.equal(
+      formatClosingFamily("Putra dari Bpk. Budi & Ibu Ani", "Ibu Sari"),
+      "Keluarga besar Bapak Budi & Ibu Sari",
+    );
+    assert.deepEqual(parseParents("Bapak H. Sutrisno & Ibu Hj. Ratna"), {
+      father: "H. Sutrisno",
+      mother: "Hj. Ratna",
+    });
+    assert.deepEqual(parseParents("Putra pertama dari Bpk. Budi dan Ibu Ani"), {
+      father: "Budi",
+      mother: "Ani",
+    });
+    assert.deepEqual(parseParents("Ibu Sari & Bapak (Alm.) Joko"), {
+      father: "(Alm.) Joko",
+      mother: "Sari",
+    });
+    assert.deepEqual(parseParents("Alm. Bapak Ahmad\nAlmh. Ibu Siti"), {
+      father: "Alm. Ahmad",
+      mother: "Almh. Siti",
+    });
+    assert.equal(
+      formatParents({ father: "Bapak H. Sutrisno", mother: "Ibu Hj. Ratna" }),
+      "Bapak H. Sutrisno & Ibu Hj. Ratna",
+    );
+    assert.equal(formatParents({ father: "", mother: "Ibu Sari" }), "Ibu Sari");
+    assert.equal(formatParents({ father: "", mother: "" }), null);
+    assert.equal(
+      formatCoupleParents("Putra dari Bpk. Budi & Ibu Ani"),
+      "Bapak Budi & Ibu Ani",
+    );
+
+    const withParents = render({
+      groomParents: formatParents({ father: "H. Sutrisno", mother: "Hj. Ratna" }),
+      brideParents: formatParents({ father: "I Made Wirawan", mother: "Ni Luh Sari" }),
+    });
+    assert.match(withParents, /Bapak H\. Sutrisno &amp; Ibu Hj\. Ratna/);
+    assert.match(withParents, /Bapak I Made Wirawan &amp; Ibu Ni Luh Sari/);
+    assert.match(withParents, /Keluarga besar Bapak H\. Sutrisno &amp; I Made Wirawan/);
   });
 });
 

@@ -9,6 +9,7 @@ import { planInvitationAssetCopies, type AssetCopies, type DuplicationSnapshot }
 import { slugifyGuestName } from "@/lib/dashboard/guest-utils";
 import { requireUser } from "@/lib/dashboard/guard";
 import { duplicateSlug, validateSlug } from "@/lib/dashboard/slug";
+import { formatCoupleParents, formatParents } from "@/lib/invitation/parents";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerClient } from "@/lib/supabase/server";
 import {
@@ -99,6 +100,8 @@ const invitationSchema = z.object({
     .min(1, "Nama panggilan mempelai pria wajib diisi.")
     .max(60, "Maksimal 60 karakter."),
   groom_full_name: text(120),
+  groom_father_name: text(70),
+  groom_mother_name: text(70),
   groom_parents: text(160),
   bride_nickname: z
     .string()
@@ -106,6 +109,8 @@ const invitationSchema = z.object({
     .min(1, "Nama panggilan mempelai wanita wajib diisi.")
     .max(60, "Maksimal 60 karakter."),
   bride_full_name: text(120),
+  bride_father_name: text(70),
+  bride_mother_name: text(70),
   bride_parents: text(160),
   quote_text: text(500),
   quote_source: text(120),
@@ -135,12 +140,21 @@ export async function updateInvitation(
     return { ok: false, message: "Undangan tidak ditemukan." };
   }
 
+  const hasGroomParentFields =
+    formData.has("groom_father_name") || formData.has("groom_mother_name");
+  const hasBrideParentFields =
+    formData.has("bride_father_name") || formData.has("bride_mother_name");
+
   const parsed = invitationSchema.safeParse({
     groom_nickname: field(formData, "groom_nickname"),
     groom_full_name: field(formData, "groom_full_name"),
+    groom_father_name: field(formData, "groom_father_name"),
+    groom_mother_name: field(formData, "groom_mother_name"),
     groom_parents: field(formData, "groom_parents"),
     bride_nickname: field(formData, "bride_nickname"),
     bride_full_name: field(formData, "bride_full_name"),
+    bride_father_name: field(formData, "bride_father_name"),
+    bride_mother_name: field(formData, "bride_mother_name"),
     bride_parents: field(formData, "bride_parents"),
     quote_text: field(formData, "quote_text"),
     quote_source: field(formData, "quote_source"),
@@ -156,6 +170,12 @@ export async function updateInvitation(
   }
 
   const value = parsed.data;
+  const groomParents = hasGroomParentFields
+    ? formatParents({ father: value.groom_father_name, mother: value.groom_mother_name })
+    : formatCoupleParents(value.groom_parents);
+  const brideParents = hasBrideParentFields
+    ? formatParents({ father: value.bride_father_name, mother: value.bride_mother_name })
+    : formatCoupleParents(value.bride_parents);
 
   if (value.slug !== current.slug) {
     if (current.status !== "draft") {
@@ -175,10 +195,10 @@ export async function updateInvitation(
     .update({
       groom_nickname: value.groom_nickname,
       groom_full_name: toNullable(value.groom_full_name),
-      groom_parents: toNullable(value.groom_parents),
+      groom_parents: groomParents,
       bride_nickname: value.bride_nickname,
       bride_full_name: toNullable(value.bride_full_name),
-      bride_parents: toNullable(value.bride_parents),
+      bride_parents: brideParents,
       quote_text: toNullable(value.quote_text),
       quote_source: toNullable(value.quote_source),
       slug: value.slug,

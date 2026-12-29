@@ -1,4 +1,7 @@
+import { formatClosingFamily } from "@/lib/invitation/parents";
 import type { InvitationPageData } from "@/lib/invitation/types";
+
+export { formatClosingFamily };
 
 export type ClosingData = Pick<
   InvitationPageData,
@@ -16,6 +19,7 @@ export function ClosingSection({
 }) {
   const stampBottom = hasEvent ? `ARRIVED • ${compactDate}` : "ARRIVED";
   const watermark = `${data.groomNickname.trim().charAt(0).toUpperCase()} & ${data.brideNickname.trim().charAt(0).toUpperCase()}`;
+  const closingFamily = formatClosingFamily(data.groomParents, data.brideParents);
 
   return (
     <footer className="bw-section-wrap" id="closing" data-section="closing">
@@ -117,7 +121,7 @@ export function ClosingSection({
               {data.groomNickname} <span className="bw-ticket-amp">&amp;</span> {data.brideNickname}
             </p>
 
-            {data.groomParents || data.brideParents ? (
+            {closingFamily ? (
               <p
                 className="bw-sans bw-closing-parents"
                 style={{
@@ -126,7 +130,7 @@ export function ClosingSection({
                   color: "var(--bw-muted)",
                 }}
               >
-                {[data.groomParents, data.brideParents].filter(Boolean).join(" & ")}
+                {closingFamily}
               </p>
             ) : null}
           </div>

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ChangeEventHandler, ReactNode } from "react";
 import type { ActionState } from "@/lib/dashboard/form-state";
 
 export const INPUT_CLASS =
@@ -33,25 +33,33 @@ export function TextField({
   id,
   label,
   defaultValue,
+  value,
+  onChange,
   error,
   hint,
   type = "text",
   readOnly,
   required,
   placeholder,
+  maxLength,
   step,
 }: {
   id: string;
   label: string;
   defaultValue?: string | null;
+  value?: string;
+  onChange?: ChangeEventHandler<HTMLInputElement>;
   error?: string;
   hint?: ReactNode;
   type?: "text" | "url" | "number" | "datetime-local" | "email";
   readOnly?: boolean;
   required?: boolean;
   placeholder?: string;
+  maxLength?: number;
   step?: string;
 }) {
+  const valueProps = value !== undefined ? { value, onChange } : { defaultValue: defaultValue ?? "" };
+
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-[var(--bp-ink)]">
@@ -62,10 +70,11 @@ export function TextField({
         name={id}
         type={type}
         step={step}
-        defaultValue={defaultValue ?? ""}
+        {...valueProps}
         readOnly={readOnly}
         required={required}
         placeholder={placeholder}
+        maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         className={INPUT_CLASS}
@@ -80,17 +89,27 @@ export function TextAreaField({
   id,
   label,
   defaultValue,
+  value,
+  onChange,
   error,
   hint,
+  placeholder,
+  maxLength,
   rows = 3,
 }: {
   id: string;
   label: string;
   defaultValue?: string | null;
+  value?: string;
+  onChange?: ChangeEventHandler<HTMLTextAreaElement>;
   error?: string;
   hint?: ReactNode;
+  placeholder?: string;
+  maxLength?: number;
   rows?: number;
 }) {
+  const valueProps = value !== undefined ? { value, onChange } : { defaultValue: defaultValue ?? "" };
+
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-[var(--bp-ink)]">
@@ -100,7 +119,9 @@ export function TextAreaField({
         id={id}
         name={id}
         rows={rows}
-        defaultValue={defaultValue ?? ""}
+        {...valueProps}
+        placeholder={placeholder}
+        maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         className={INPUT_CLASS}

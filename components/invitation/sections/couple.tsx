@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Flip, prefersReducedMotion } from "@/components/invitation/boarding-motion";
+import { formatCoupleParents } from "@/lib/invitation/parents";
 import type { InvitationPageData, MediaItem } from "@/lib/invitation/types";
 
 interface Person {
@@ -23,6 +24,7 @@ function PassportCard({
   compactDate: string;
 }) {
   const displayName = person.fullName || person.nickname;
+  const displayParents = formatCoupleParents(person.parents);
   const initial = person.nickname.trim().charAt(0).toUpperCase();
 
   return (
@@ -48,7 +50,7 @@ function PassportCard({
 
         <div className="bw-passport-info">
           <h3 className="bw-serif bw-passport-name">{displayName}</h3>
-          {person.parents ? <p className="bw-sans bw-passport-parents">{person.parents}</p> : null}
+          {displayParents ? <p className="bw-sans bw-passport-parents">{displayParents}</p> : null}
         </div>
       </div>
 
