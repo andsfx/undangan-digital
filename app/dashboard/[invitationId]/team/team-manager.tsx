@@ -70,7 +70,7 @@ export function TeamManager({
     <div className="space-y-6">
       <section className="bp-panel p-6 sm:p-8">
         <span className="bp-label">Undang anggota</span>
-        <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl leading-none tracking-[-0.03em]">
+        <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold leading-none tracking-[-0.015em]">
           Bagikan akses lewat tautan
         </h2>
         <p className="mt-2 max-w-prose text-sm text-[var(--bp-muted)]">
@@ -143,7 +143,7 @@ export function TeamManager({
       <section className="bp-panel overflow-hidden">
         <div className="border-b border-[var(--bp-line)] p-6 sm:px-8">
           <span className="bp-label">Undangan menunggu</span>
-          <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Tautan yang belum diterima
           </h2>
         </div>
@@ -160,7 +160,7 @@ export function TeamManager({
       <section className="bp-panel overflow-hidden">
         <div className="border-b border-[var(--bp-line)] p-6 sm:px-8">
           <span className="bp-label">Anggota</span>
-          <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Siapa yang bisa membuka undangan
           </h2>
         </div>

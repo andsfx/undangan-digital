@@ -82,12 +82,12 @@ export function InvitationTheme({
   const vars = buildBoardingThemeVars(tokens.colors, themeKey);
   const style = {
     ...vars,
-    "--f-display": "'Cormorant Garamond', Georgia, serif",
-    "--f-body": "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    "--f-display": "var(--font-display)",
+    "--f-body": "var(--font-ui)",
     "--f-script": "var(--font-script)",
-    "--font-serif": "'Cormorant Garamond', Georgia, serif",
-    "--font-body": "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
-    "--font-accent": "'JetBrains Mono', monospace",
+    "--font-serif": "var(--font-display)",
+    "--font-body": "var(--font-ui)",
+    "--font-accent": "var(--font-code)",
     "--r-sm": tokens.radius.sm,
     "--r-md": tokens.radius.md,
     "--r-lg": tokens.radius.lg,

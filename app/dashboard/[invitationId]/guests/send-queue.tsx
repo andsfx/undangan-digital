@@ -177,7 +177,7 @@ export function SendQueue({
     <section aria-label="Mode Sebar Cepat" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Mode Sebar Cepat
           </h2>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
@@ -227,7 +227,7 @@ export function SendQueue({
           {active ? (
             <article key={active.id} className="rounded-xl border border-[var(--bp-line)] bg-[var(--bp-paper)] p-4">
               <p className="bp-label">Tamu aktif</p>
-              <h3 className="mt-1 break-words font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+              <h3 className="mt-1 break-words font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
                 {guestDisplayName(active.title, active.name)}
               </h3>
               <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">

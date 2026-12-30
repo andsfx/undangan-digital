@@ -142,7 +142,7 @@ export default async function VendorsPage({
     <div className="space-y-6">
       <header className="bp-sec-head">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+          <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.015em]">
             Vendor
           </h1>
           <span className="bp-badge">Pratinjau</span>

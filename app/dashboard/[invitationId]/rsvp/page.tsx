@@ -164,7 +164,7 @@ export default async function RsvpDashboardPage({
       <header className="bp-sec-head">
         <div className="min-w-0">
           <p className="bp-label">Manifest RSVP</p>
-          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.015em]">
             RSVP
           </h1>
           <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">

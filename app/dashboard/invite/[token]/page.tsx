@@ -42,7 +42,7 @@ function Notice({ title, children }: { title: string; children: ReactNode }) {
         <span className="bp-label bp-label--light">Undangan tim</span>
       </div>
       <div className="p-6 sm:p-8">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none tracking-[-0.03em]">
+        <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none tracking-[-0.015em]">
           {title}
         </h1>
         <div className="mt-3 space-y-4 text-sm text-[var(--bp-muted)]">{children}</div>
@@ -239,7 +239,7 @@ export default async function AcceptInvitePage({
         <span className="bp-badge bp-badge--light">{roleLabel}</span>
       </div>
       <header className="px-6 py-5 sm:px-8">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none tracking-[-0.03em] sm:text-4xl">
+        <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-none tracking-[-0.015em] sm:text-4xl">
           {couple}
         </h1>
         <p className="mt-3 max-w-prose text-sm text-[var(--bp-ink)]">

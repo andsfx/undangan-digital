@@ -32,7 +32,7 @@ export function WhatsappTemplatesForm({
       <form action={action} aria-labelledby="whatsapp-templates-heading" className="space-y-5 border-t border-[var(--bp-line)] p-5">
         <input type="hidden" name="invitationId" value={invitationId} />
         <div>
-          <h2 id="whatsapp-templates-heading" className="text-xl">Pesan untuk setiap kategori</h2>
+          <h2 id="whatsapp-templates-heading" className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">Pesan untuk setiap kategori</h2>
           <p className="mt-2 text-sm text-[var(--bp-muted)]">
             Keluarga memakai pesan formal, teman memakai pesan santai, dan kantor memakai pesan rekan kantor.
             Kategori lain memakai template bawaan yang dipilih di bawah.

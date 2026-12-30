@@ -59,7 +59,7 @@ export default async function WishesDashboardPage({
       <header className="bp-sec-head">
         <div className="min-w-0">
           <p className="bp-label">Manifest ucapan</p>
-          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.015em]">
             Ucapan &amp; doa
           </h1>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">

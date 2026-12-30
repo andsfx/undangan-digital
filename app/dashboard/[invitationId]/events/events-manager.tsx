@@ -97,7 +97,7 @@ export function EventsManager({
       <header className="bp-sec-head">
         <div className="min-w-0">
           <p className="bp-label">Manifest acara</p>
-          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.015em]">
             Acara
           </h1>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
@@ -139,7 +139,7 @@ export function EventsManager({
           <input type="hidden" name="invitationId" value={invitationId} />
           <input type="hidden" name="event_id" value={current?.id ?? ""} />
 
-          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             {current ? "Ubah acara" : "Tambah acara"}
           </h2>
 
@@ -316,7 +316,7 @@ export function EventsManager({
                   {event.is_active ? null : (
                     <span className="bp-badge">Nonaktif</span>
                   )}
-                  <h2 className={event.is_active ? "font-medium" : "mt-1 font-medium"}>
+                  <h2 className={`font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]${event.is_active ? "" : " mt-1"}`}>
                     {event.title}
                   </h2>
                   <p className="mt-1 text-sm text-[var(--bp-muted)]">

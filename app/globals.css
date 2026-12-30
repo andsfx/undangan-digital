@@ -1,46 +1,5 @@
 @import "tailwindcss";
 
-/* Boarding Wedding — First-Class Rimowa local typography (self-hosted woff2). */
-@font-face {
-  font-family: "Cormorant Garamond";
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: swap;
-  src: url("/fonts/cormorant-garamond.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Cormorant Garamond";
-  font-style: italic;
-  font-weight: 300 600;
-  font-display: swap;
-  src: url("/fonts/cormorant-garamond-italic.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 300 800;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Caveat";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("/fonts/caveat-latin-400.woff2") format("woff2");
-}
-
 :root {
   /* First-Class Rimowa Boarding Palette */
   --bp-deep: #0f1e36;
@@ -68,10 +27,10 @@
   --bp-card-shadow: 0 10px 30px rgba(15, 30, 54, 0.055), 0 1px 2px rgba(15, 30, 54, 0.04);
   --bp-shadow: 0 24px 56px -24px rgba(10, 18, 32, 0.52);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
-  --font-script: "Caveat", "Segoe Script", "Bradley Hand", cursive;
+  --font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-ui: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-script: var(--font-caveat), "Segoe Script", "Bradley Hand", cursive;
   --background: var(--bp-paper);
   --foreground: var(--bp-ink);
 }
@@ -80,6 +39,7 @@
   --color-background: var(--bp-paper);
   --color-foreground: var(--bp-ink);
   --font-sans: var(--font-ui);
+  --font-serif: var(--font-display);
   --font-mono: var(--font-code);
 }
 
@@ -158,9 +118,10 @@ body {
 
 .bp-display {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.03em;
-  line-height: 0.96;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.02;
+  font-variant-numeric: lining-nums;
   text-wrap: balance;
 }
 
@@ -464,10 +425,10 @@ body {
   gap: 0.1rem;
   color: var(--bp-paper);
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .bp-ticket-wordmark span {
@@ -714,11 +675,14 @@ body {
   color: var(--bp-muted);
 }
 
-.owner-surface h1,
-.owner-surface h2:not(.bp-label) {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.025em;
+@layer components {
+  .owner-surface h1,
+  .owner-surface h2:not(.bp-label) {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    font-variant-numeric: lining-nums;
+  }
 }
 
 .owner-surface .bp-label {

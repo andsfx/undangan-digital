@@ -245,7 +245,7 @@ export default async function InvitationOverviewPage({
       {/* Strip navy + badge sudah tampil di Context Bar di atas halaman ini. */}
       <header className="px-6 pt-6 sm:px-8">
         <p className="bp-label">Manifest undangan</p>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tracking-[-0.035em] sm:text-5xl">
+        <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tracking-[-0.015em] sm:text-5xl">
           {invitation.groom_nickname}{" "}
           <span className="font-normal italic text-[var(--bp-gold-text)]">&amp;</span>{" "}
           {invitation.bride_nickname}
@@ -272,13 +272,13 @@ export default async function InvitationOverviewPage({
         <dl className="bp-solari-band grid sm:grid-cols-3">
           <div className="border-b border-[rgba(246,245,241,0.14)] p-5 sm:border-b-0 sm:border-r sm:px-6">
             <dt className="bp-label bp-label--light">Tamu</dt>
-            <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tabular-nums text-[var(--bp-paper)] sm:text-5xl">
+            <dd className="bp-kpi-num mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tabular-nums text-[var(--bp-paper)] sm:text-5xl">
               {guestCount}
             </dd>
           </div>
           <div className="border-b border-[rgba(246,245,241,0.14)] p-5 sm:border-b-0 sm:border-r sm:px-6">
             <dt className="bp-label bp-label--light">Sudah RSVP</dt>
-            <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tabular-nums text-[var(--bp-paper)] sm:text-5xl">
+            <dd className="bp-kpi-num mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tabular-nums text-[var(--bp-paper)] sm:text-5xl">
               {rsvpGuests}
               <span className="ml-1 font-[family-name:var(--font-ui)] text-sm font-normal text-[var(--bp-light)]">
                 / {guestCount}
@@ -295,7 +295,7 @@ export default async function InvitationOverviewPage({
           </div>
           <div className="p-5 sm:px-6">
             <dt className="bp-label bp-label--light">Ucapan menunggu</dt>
-            <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tabular-nums text-[var(--bp-paper)] sm:text-5xl">
+            <dd className="bp-kpi-num mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tabular-nums text-[var(--bp-paper)] sm:text-5xl">
               {pendingWishes}
             </dd>
           </div>
@@ -303,7 +303,7 @@ export default async function InvitationOverviewPage({
       </div>
 
       <section aria-labelledby="visits-heading" className="border-b border-[var(--bp-line)] p-6 sm:p-8">
-        <h2 id="visits-heading" className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.02em]">
+        <h2 id="visits-heading" className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
           Statistik kunjungan
         </h2>
         {!trackingEnabled ? (
@@ -366,7 +366,7 @@ export default async function InvitationOverviewPage({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2
             id="readiness-heading"
-            className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.02em]"
+            className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]"
           >
             Checklist kesiapan undangan
           </h2>
@@ -436,7 +436,7 @@ export default async function InvitationOverviewPage({
 
       <section className="border-b border-[var(--bp-line)] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.02em]">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Acara
           </h2>
           <Link

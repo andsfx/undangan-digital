@@ -366,7 +366,7 @@ export function GuestsManager({
       <header className="bp-sec-head">
         <div className="min-w-0">
           <p className="bp-label">Manifest tamu</p>
-          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.015em]">
             Tamu
           </h1>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
@@ -425,7 +425,7 @@ export function GuestsManager({
           className="bp-panel p-6"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
-          <h2 className="mb-4 text-lg font-semibold tracking-tight">Tambah tamu</h2>
+          <h2 className="mb-4 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">Tambah tamu</h2>
           <GuestFieldset
             prefix="create"
             defaultTitle={defaultTitle}
@@ -463,7 +463,7 @@ export function GuestsManager({
           <input type="hidden" name="invitationId" value={invitationId} />
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-            <h2 className="text-lg font-semibold tracking-tight">Import CSV</h2>
+            <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">Import CSV</h2>
             <p className="mt-1 text-sm text-[var(--bp-muted)]">
               Header wajib: <code>nama,gelar,telepon,kategori,kursi,acara</code>. Kolom
               <code> acara </code> berisi jenis acara dipisah <code>;</code> (mis.
@@ -661,7 +661,7 @@ export function GuestsManager({
           className="bp-panel p-5"
         >
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold tracking-tight">
+            <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
               Ubah {guestDisplayName(editingGuest.title, editingGuest.name)}
             </h2>
             <button

@@ -126,7 +126,7 @@ export default async function AdminPage() {
       <header className="bp-sec-head">
         <div className="min-w-0">
           <p className="bp-label">Admin platform</p>
-          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.015em]">
             Admin Platform
           </h1>
           <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
@@ -146,7 +146,7 @@ export default async function AdminPage() {
         {stats.map((item) => (
           <div key={item.label} className="bp-panel p-4">
             <p className="bp-label">{item.label}</p>
-            <p className="bp-kpi-num mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.02em]">
+            <p className="bp-kpi-num mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.01em]">
               {item.value}
             </p>
           </div>

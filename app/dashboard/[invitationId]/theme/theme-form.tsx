@@ -220,7 +220,7 @@ export function ThemeForm({
       <header className="bp-sec-head">
         <div className="min-w-0">
           <p className="bp-label">Manifest tampilan</p>
-          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.015em]">
             Tema &amp; pengaturan
           </h1>
         <p className="mt-1 text-sm text-[var(--bp-muted)]">
@@ -281,7 +281,7 @@ export function ThemeForm({
 
         <fieldset disabled={!canEdit} className="space-y-6">
         <section className="bp-panel p-6 sm:p-8">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">Tema</h2>
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">Tema</h2>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
             Pilih preset sebagai titik awal, lalu sesuaikan warnanya.
           </p>
@@ -410,7 +410,7 @@ export function ThemeForm({
                     Boarding pass · Contoh tampilan
                   </p>
                   <h3
-                    className="my-5 break-words text-center text-3xl leading-tight tracking-[-0.03em]"
+                    className="my-5 break-words text-center text-3xl font-semibold leading-tight tracking-[-0.015em]"
                     style={{ fontFamily: "var(--font-display)" }}
                   >
                     {couple}
@@ -437,7 +437,7 @@ export function ThemeForm({
                   }}
                 >
                   <span
-                    className="flex min-h-11 items-center justify-center rounded-full px-4 py-2 font-mono text-[0.6875rem] uppercase tracking-[0.13em]"
+                    className="flex min-h-11 items-center justify-center rounded-[10px] px-4 py-2 font-mono text-[0.6875rem] uppercase tracking-[0.13em]"
                     style={{ backgroundColor: colors.accent, color: colors.surface }}
                   >
                     Buka undangan
@@ -455,7 +455,7 @@ export function ThemeForm({
         <h2 className="bp-label pt-2">Pengaturan tambahan</h2>
 
         <details className="bp-panel">
-          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Urutan &amp; visibilitas section
           </summary>
           <div className="px-6 pb-6">
@@ -520,7 +520,7 @@ export function ThemeForm({
         </details>
 
         <details className="bp-panel">
-          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Dress code
           </summary>
           <div className="px-6 pb-6">
@@ -599,7 +599,7 @@ export function ThemeForm({
         </details>
 
         <details className="bp-panel">
-          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Live streaming
           </summary>
           <div className="px-6 pb-6">
@@ -630,7 +630,7 @@ export function ThemeForm({
         </details>
 
         <details className="bp-panel">
-          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             RSVP &amp; ucapan
           </summary>
           <div className="px-6 pb-6">
@@ -685,7 +685,7 @@ export function ThemeForm({
         </details>
 
         <details className="bp-panel">
-          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Musik latar
           </summary>
           <div className="px-6 pb-6">
@@ -722,7 +722,7 @@ export function ThemeForm({
       </form>
 
       <section className="bp-panel p-6 sm:p-8">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">Berkas musik</h2>
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">Berkas musik</h2>
         <p className="mt-1 text-sm text-[var(--bp-muted)]">
           {activeMusicName ? (
             <>

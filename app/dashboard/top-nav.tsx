@@ -45,7 +45,7 @@ export function TopNav({ superadmin }: { superadmin: boolean }) {
     >
       <Link
         href="/dashboard"
-        className="inline-flex min-h-11 shrink-0 items-center font-[family-name:var(--font-display)] text-xl font-semibold leading-none tracking-[-0.02em] text-[var(--bp-paper)] sm:text-2xl"
+        className="inline-flex min-h-11 shrink-0 items-center font-[family-name:var(--font-display)] text-2xl font-semibold leading-none tracking-[-0.01em] text-[var(--bp-paper)]"
       >
         Vowed<span className="text-[var(--bp-gold)]">.</span>
       </Link>

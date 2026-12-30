@@ -257,7 +257,7 @@ export function MediaManager({
       <header className="bp-sec-head">
         <div className="min-w-0">
           <p className="bp-label">Manifest galeri</p>
-          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.015em]">
             Galeri
           </h1>
           <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">
@@ -294,7 +294,7 @@ export function MediaManager({
         <form ref={uploadFormRef} onSubmit={handleUpload} className="bp-panel scroll-mt-6 p-6">
           <input type="hidden" name="invitationId" value={invitationId} />
 
-          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Unggah foto
           </h2>
 
@@ -417,7 +417,7 @@ export function MediaManager({
           <input type="hidden" name="invitationId" value={invitationId} />
           <input type="hidden" name="media_id" value={current.id} />
 
-          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Ubah foto
           </h2>
 

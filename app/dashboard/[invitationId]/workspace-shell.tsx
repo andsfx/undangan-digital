@@ -164,7 +164,7 @@ export function InvitationWorkspaceShell({
               ← Semua undangan
             </Link>
             <span aria-hidden="true" className="hidden h-4 w-px bg-[var(--bp-line-light)] sm:block" />
-            <p className="min-w-0 max-w-[16rem] truncate font-[family-name:var(--font-display)] text-xl font-semibold leading-none tracking-[-0.02em] text-[var(--bp-paper)] sm:max-w-none">
+            <p className="min-w-0 max-w-[16rem] truncate font-[family-name:var(--font-display)] text-xl font-semibold leading-none tracking-[-0.01em] text-[var(--bp-paper)] sm:max-w-none">
               {groom}{" "}
               {bride ? (
                 <>

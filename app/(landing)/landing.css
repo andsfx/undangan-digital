@@ -74,8 +74,9 @@
   min-width: 44px;
   align-items: center;
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  letter-spacing: -0.02em;
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1;
   text-decoration: none;
 }
@@ -230,8 +231,8 @@
   font-family: var(--font-display);
   font-size: clamp(3.5rem, 7vw, 6rem);
   font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 0.92;
+  letter-spacing: -0.02em;
+  line-height: 0.96;
   text-wrap: balance;
 }
 
@@ -443,9 +444,9 @@
 .lp-route p {
   margin: 0.3rem 0 0;
   font-family: var(--font-display);
-  font-size: clamp(1.8rem, 2.6vw, 2.25rem);
+  font-size: clamp(1.95rem, 2.8vw, 2.4rem);
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.015em;
   line-height: 1;
 }
 
@@ -577,8 +578,8 @@
   font-family: var(--font-display);
   font-size: clamp(2.4rem, 4.6vw, 4rem);
   font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 0.98;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
   text-wrap: balance;
 }
 
@@ -616,8 +617,8 @@
   font-family: var(--font-display);
   font-size: clamp(2.4rem, 4.6vw, 4rem);
   font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 0.98;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
   text-wrap: balance;
 }
 
@@ -654,8 +655,8 @@
   font-family: var(--font-display);
   font-size: clamp(1.35rem, 2vw, 1.7rem);
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
 }
 
 .lp-showcase-card p {
@@ -713,7 +714,8 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.15rem;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 
@@ -839,7 +841,8 @@
   margin: 0.1rem 0 0;
   font-family: var(--font-display);
   font-size: clamp(1.15rem, 1.8vw, 1.4rem);
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 
@@ -960,8 +963,8 @@
   font-family: var(--font-display);
   font-size: clamp(1.4rem, 2vw, 1.75rem);
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
 }
 
 .lp-feature p {
@@ -1010,8 +1013,8 @@
   font-family: var(--font-display);
   font-size: 1.55rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
 }
 
 .lp-step p {
@@ -1058,16 +1061,18 @@
   font-family: var(--font-display);
   font-size: clamp(1.6rem, 2.6vw, 2.1rem);
   font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.05;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
 }
 
 .lp-price-amount {
   margin: 0.65rem 0 0;
   font-family: var(--font-display);
   font-size: clamp(2.8rem, 5vw, 3.6rem);
-  letter-spacing: -0.035em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .lp-price-note {
@@ -1162,7 +1167,7 @@
   font-family: var(--font-display);
   font-size: clamp(1.2rem, 1.8vw, 1.5rem);
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   line-height: 1.25;
   list-style: none;
 }
@@ -1222,8 +1227,8 @@
   font-family: var(--font-display);
   font-size: clamp(2.4rem, 4.4vw, 3.6rem);
   font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 0.98;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
 }
 
 .lp-close-card p {
@@ -1355,8 +1360,8 @@
   font-family: var(--font-display);
   font-size: clamp(2.5rem, 5vw, 3.6rem);
   font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 1;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
 }
 
 .lp-legal-lead {
@@ -1371,7 +1376,7 @@
   font-family: var(--font-display);
   font-size: clamp(1.4rem, 2.6vw, 1.85rem);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 

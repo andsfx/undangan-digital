@@ -135,7 +135,7 @@ export default async function DashboardPage() {
       <header className="bp-sec-head">
         <div className="min-w-0">
           <p className="bp-label">Manifest</p>
-          <h1 className="mt-1 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tracking-[-0.035em] sm:text-5xl">
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tracking-[-0.015em] sm:text-5xl">
             Undangan saya
           </h1>
           <p className="mt-2 max-w-prose text-sm text-[var(--bp-muted)]">
@@ -207,7 +207,7 @@ export default async function DashboardPage() {
                   className="block flex-1 px-5 py-5 transition-colors hover:bg-[var(--bp-stub)]/50 sm:px-6"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <p className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-tight tracking-[-0.02em]">
+                    <p className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-tight tracking-[-0.01em]">
                       {invitation.groom_nickname}{" "}
                       <span className="font-normal italic text-[var(--bp-gold-text)]">&amp;</span>{" "}
                       {invitation.bride_nickname}

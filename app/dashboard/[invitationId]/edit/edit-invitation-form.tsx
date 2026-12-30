@@ -141,7 +141,7 @@ export function EditInvitationForm({
 
       <section className="bp-panel p-6">
         <div>
-          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Mempelai &amp; orang tua
           </h2>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
@@ -292,7 +292,7 @@ export function EditInvitationForm({
           <div aria-live="polite" className="mt-3 grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-[var(--bp-line)] bg-[var(--bp-paper)] p-3">
               <p className="bp-label">Kartu mempelai pria</p>
-              <p className="mt-1 font-[family-name:var(--font-display)] text-lg leading-snug text-[var(--bp-ink)]">
+              <p className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold leading-snug tracking-[-0.01em] text-[var(--bp-ink)]">
                 {groomDisplayName}
               </p>
               <p className="mt-0.5 text-xs text-[var(--bp-muted)]">
@@ -301,7 +301,7 @@ export function EditInvitationForm({
             </div>
             <div className="rounded-lg border border-[var(--bp-line)] bg-[var(--bp-paper)] p-3">
               <p className="bp-label">Kartu mempelai wanita</p>
-              <p className="mt-1 font-[family-name:var(--font-display)] text-lg leading-snug text-[var(--bp-ink)]">
+              <p className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold leading-snug tracking-[-0.01em] text-[var(--bp-ink)]">
                 {brideDisplayName}
               </p>
               <p className="mt-0.5 text-xs text-[var(--bp-muted)]">
@@ -312,7 +312,7 @@ export function EditInvitationForm({
 
           <div className="mt-3 rounded-lg border border-[var(--bp-line)] bg-[var(--bp-paper)] p-3 text-center">
             <p className="bp-label">Bagian penutup</p>
-            <p className="mt-1 font-[family-name:var(--font-display)] text-lg leading-snug text-[var(--bp-ink)]">
+            <p className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold leading-snug tracking-[-0.01em] text-[var(--bp-ink)]">
               {coupleShortName}
             </p>
             <p className="mt-0.5 text-xs text-[var(--bp-muted)]">
@@ -323,7 +323,7 @@ export function EditInvitationForm({
       </section>
 
       <section className="bp-panel p-6">
-        <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+        <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
           Kutipan
         </h2>
         <div className="mt-4 space-y-4">
@@ -356,7 +356,7 @@ export function EditInvitationForm({
       </section>
 
       <section className="bp-panel p-6">
-        <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+        <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
           Tautan publik
         </h2>
         <div className="mt-4 space-y-4">

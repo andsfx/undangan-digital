@@ -59,7 +59,7 @@ function VisaStampSvg({
         y="32"
         textAnchor="middle"
         fill="currentColor"
-        fontFamily="JetBrains Mono, monospace"
+        fontFamily="var(--font-code)"
         fontSize="7.8"
         fontWeight="700"
         letterSpacing="0.5"
@@ -71,7 +71,7 @@ function VisaStampSvg({
         y="45"
         textAnchor="middle"
         fill="currentColor"
-        fontFamily="JetBrains Mono, monospace"
+        fontFamily="var(--font-code)"
         fontSize="10"
         fontWeight="700"
       >

@@ -23,7 +23,7 @@ export default function DashboardError({
         </span>
       </div>
       <div className="p-6">
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--bp-ink)]">
+        <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.015em] text-[var(--bp-ink)]">
           Halaman ini gagal dimuat
         </h1>
         <p className="mt-2 text-sm text-[var(--bp-muted)]">

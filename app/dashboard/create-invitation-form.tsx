@@ -90,7 +90,7 @@ export function CreateInvitationForm({ plain = false }: { plain?: boolean }) {
         <p className="bp-label bp-label--light">Undangan baru</p>
       </div>
       <div className="p-5 sm:p-6">
-        <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.02em]">
+        <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
           Buat undangan
         </h2>
         <p className="mt-1 max-w-prose text-sm text-[var(--bp-muted)]">

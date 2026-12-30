@@ -143,7 +143,7 @@ export default async function TeamPage({
       <header className="bp-sec-head">
         <div className="min-w-0">
           <span className="bp-label">Tim · {couple}</span>
-          <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold leading-none tracking-[-0.03em]">
+          <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold leading-none tracking-[-0.015em]">
             Akses undangan
           </h1>
         <p className="mt-2 max-w-prose text-sm text-[var(--bp-muted)]">

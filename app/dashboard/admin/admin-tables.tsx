@@ -225,7 +225,7 @@ export function AdminTables({
   return (
     <div className="space-y-8">
       <section aria-label="Semua undangan" className="space-y-3">
-        <h2 className="font-[family-name:var(--font-display)] text-xl tracking-[-0.02em]">
+        <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
           Undangan ({invitations.length})
         </h2>
 
@@ -387,7 +387,7 @@ export function AdminTables({
       </section>
 
       <section aria-label="Semua pengguna" className="space-y-3">
-        <h2 className="font-[family-name:var(--font-display)] text-xl tracking-[-0.02em]">
+        <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
           Pengguna ({users.length})
         </h2>
 

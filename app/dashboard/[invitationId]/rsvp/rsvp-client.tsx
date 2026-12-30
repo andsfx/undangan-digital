@@ -201,7 +201,7 @@ export function RsvpClient({
       {totalGuests > 0 ? (
         <section aria-label="Corong konversi tamu" className="bp-panel p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-[family-name:var(--font-display)] text-xl tracking-[-0.02em]">
+            <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
               Corong konversi tamu
             </h2>
             <span className="text-xs font-medium text-[var(--bp-muted)]">
@@ -266,7 +266,7 @@ export function RsvpClient({
                             : "resepsi",
                         )}
                       </p>
-                      <h2 className="mt-1 font-medium">{event.title}</h2>
+                      <p className="mt-1 text-base font-semibold text-[var(--bp-ink)]">{event.title}</p>
                     </div>
                   {active ? <span className="bp-badge shrink-0">Difilter</span> : null}
                   </div>
@@ -313,7 +313,7 @@ export function RsvpClient({
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <h2 className="font-[family-name:var(--font-display)] text-xl tracking-[-0.02em]">
+              <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
                 Sudah buka tapi belum RSVP ({followUpGuests.length})
               </h2>
               <p className="mt-0.5 text-xs text-[var(--bp-muted)]">

@@ -93,7 +93,7 @@ export function CoverForm({
 
   return (
     <section className="bp-panel p-6">
-      <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+      <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
         Foto sampul
       </h2>
       <p className="mt-1 text-sm text-[var(--bp-muted)]">

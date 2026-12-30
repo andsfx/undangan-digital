@@ -66,7 +66,7 @@ export function ConfirmSubmit({
         className="m-auto w-[min(92vw,28rem)] overflow-hidden rounded-2xl border border-[var(--bp-line)] bg-[var(--bp-paper-bright)] p-0 text-[var(--bp-ink)] shadow-[var(--bp-shadow)] backdrop:bg-[rgba(15,30,54,0.58)]"
       >
         <div className="border-b-2 border-[var(--bp-gold)] bg-[var(--bp-deep)] px-5 py-3">
-          <h2 id={titleId} className="text-lg font-semibold tracking-tight text-[var(--bp-paper)]">
+          <h2 id={titleId} className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.015em] text-[var(--bp-paper)]">
             {title}
           </h2>
         </div>

@@ -34,8 +34,8 @@ typography:
     fontFamily: "Cormorant Garamond, Georgia, Times New Roman, serif"
     fontSize: "clamp(3.5rem, 7vw, 6rem)"
     fontWeight: 600
-    lineHeight: 0.92
-    letterSpacing: "-0.04em"
+    lineHeight: 0.96
+    letterSpacing: "-0.02em"
   body:
     fontFamily: "Plus Jakarta Sans, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "1rem"
@@ -182,14 +182,20 @@ The First Class preset is the reference cover: navy head bar, champagne 2px rule
 **Label/Mono Font:** JetBrains Mono (with ui-monospace, SFMono-Regular, Consolas, monospace) — `public/fonts/jetbrains-mono.woff2`.
 **Script Font:** Caveat — `public/fonts/caveat-latin-400.woff2`.
 
-All four families are declared as `@font-face` rules in `app/globals.css` (and repeated inside `app/(public)/invitation.css` for the isolated invitation tree) and loaded from `/fonts/`. No Google Fonts import is used. The OG image route (`app/(landing)/opengraph-image.tsx`) still reads `public/fonts/BodoniModa-Regular.ttf` and `IBMPlexMono-Regular.ttf` (SIL OFL, licenses beside them) — those two TTF files must not be removed.
+All four families are loaded once with `next/font/local` in `app/layout.tsx`. The root `<html lang="id">` exposes `--font-cormorant`, `--font-jakarta`, `--font-jetbrains`, and `--font-caveat`; `app/globals.css` maps them to `--font-display`, `--font-ui`, `--font-code`, and `--font-script`, with system fallbacks. Tailwind's `font-serif`, `font-sans`, and `font-mono` use the same tokens, and the public invitation inherits them. Neither stylesheet declares manual `@font-face` rules. Next.js self-hosts the font files and automatically preloads Cormorant Garamond, Plus Jakarta Sans, and JetBrains Mono; Caveat uses `preload: false`. All four use `display: "swap"`; no Google Fonts import is used.
+
+Normal and italic Cormorant Garamond cover weights 300–700; Plus Jakarta Sans covers 200–800, JetBrains Mono 400–800, and Caveat 400–700. Display headings and names use weight 600. Display headings use `lining-nums`; display counts, KPIs (`.bp-kpi-num`), and prices use `font-variant-numeric: lining-nums tabular-nums` so digits share a baseline and width.
+
+The OG image route (`app/(landing)/opengraph-image.tsx`) still reads `public/fonts/BodoniModa-Regular.ttf` and `IBMPlexMono-Regular.ttf` (SIL OFL, licenses beside them). Both static TTF files are retained because Satori in `next/og` needs them; the OG route does not use the variable WOFF2 stack.
 
 **Character:** Cormorant's fine strokes at weight 600 make the couple's names and section titles feel engraved on a ticket; Plus Jakarta Sans keeps practical copy quiet; JetBrains Mono turns dates, codes, section labels, and counts into data a reader can scan; Caveat adds one handwritten annotation per band.
 
 ### Hierarchy
-- **Display** (600, clamp(3.5rem, 7vw, 6rem), 0.92, -0.04em): the landing headline only. Italic emphasis is `--bp-sage` at weight 500.
-- **Headline** (600, clamp(2.4rem, 4.6vw, 4rem), 0.98, -0.035em): landing section titles.
-- **Title** (600, clamp(1.85rem, 4.4vw, 2.6rem), 1, -0.03em): invitation section titles, auth titles, and owner manifest titles.
+- **Display** (600, clamp(3.5rem, 7vw, 6rem), 0.96, -0.02em): the landing headline only. Italic emphasis is `--bp-sage` at weight 500.
+- **Headline** (600, clamp(2.4rem, 4.6vw, 4rem), 1.02, -0.02em): landing section titles. Legal page titles use line-height 1.04.
+- **Title** (600, -0.015em): owner page titles and the shared `.bp-display` style (line-height 1.02). Auth titles use clamp(2rem, 7vw, 2.6rem) with line-height 1.05.
+- **Section/Card Title** (600, 1.5rem on owner surfaces, -0.01em): dashboard section headings and accordion titles. Landing card headings use line-height 1.15 with tracking -0.01em to -0.015em. Keep small filter-card titles in Plus Jakarta Sans rather than shrinking Cormorant.
+- **Ticket Names** (600, clamp(1.95rem, 2.8vw, 2.4rem), 1, -0.015em): names on the landing ticket. Wordmarks use weight 600 and tracking -0.01em.
 - **Body** (400, 1rem, 1.6): invitation reading copy, owner descriptions, and form help. Keep prose measures around 42–60ch.
 - **Label** (400–700, 0.6875rem, 1.5, 0.13em, uppercase): ticket fields, section metadata, codes, status badges, and table headers.
 - **Script** (400, 1.2rem, 1.2, Caveat): one handwritten line per ticket or band — route annotation, board farewell, closing thanks. Never a paragraph and never a control label.

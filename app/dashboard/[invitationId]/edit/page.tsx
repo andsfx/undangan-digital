@@ -38,7 +38,7 @@ export default async function EditInvitationPage({
       <header className="bp-sec-head">
         <div className="min-w-0">
           <p className="bp-label">Editor</p>
-          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.03em]">
+          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.015em]">
             Editor undangan
           </h1>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
@@ -59,7 +59,7 @@ export default async function EditInvitationPage({
 
       {role === "owner" ? (
         <section id="publikasi" className="bp-panel scroll-mt-6 p-6">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             Publikasi
           </h2>
           <p className="mt-1 mb-4 text-sm text-[var(--bp-muted)]">
