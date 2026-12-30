@@ -105,7 +105,7 @@ function InvitationRowActions({
               action="draft"
               label="Jadikan draf"
               pendingLabel="Mengubah…"
-              variant="danger"
+              variant="default"
               confirm={{
                 title: "Jadikan draf?",
                 message:
@@ -129,7 +129,7 @@ function InvitationRowActions({
               action="archive"
               label="Arsipkan"
               pendingLabel="Mengarsipkan…"
-              variant="danger"
+              variant="default"
               confirm={{
                 title: "Arsipkan undangan?",
                 message:
@@ -153,7 +153,7 @@ function InvitationRowActions({
               action="deactivate_package"
               label="Cabut Paket"
               pendingLabel="Mencabut paket…"
-              variant="danger"
+              variant="default"
               confirm={{
                 title: "Cabut Paket Lengkap?",
                 message:

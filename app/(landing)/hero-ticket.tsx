@@ -35,8 +35,10 @@ function ticketStyle(preset: ThemePreset): CSSProperties {
     "--lt-on-fill": colors.surface,
     "--lt-border": fieldBorderColor(colors),
     /* Strip kepala boarding: tinta preset di atas kertas terang, bidang gelap
-       preset di atas tiket gelap — sama dengan `.bw-ticket-head-bar`. */
-    "--lt-head-bg": dark ? colors.bg : colors.text,
+       preset di atas tiket gelap — sama dengan `.bw-ticket-head-bar`.
+       First Class memakai navy terangkat agar strip tidak menyatu dengan
+       latar halaman #0f1e36. */
+    "--lt-head-bg": firstClass ? "#172b4a" : dark ? colors.bg : colors.text,
     "--lt-head-fg": dark ? colors.text : colors.surface,
     "--lt-head-accent": firstClass ? "#b8965a" : readableAccent(colors),
   } as CSSProperties;

@@ -50,9 +50,9 @@
 .auth-panel {
   margin-top: 1.5rem;
   overflow: hidden;
-  border: 1px solid var(--bp-line);
+  border: 1px solid rgba(213, 188, 141, 0.28);
   border-radius: 18px;
-  background: var(--bp-paper-bright);
+  background: var(--bp-deep);
   box-shadow: var(--bp-shadow);
   color: var(--bp-ink);
 }
@@ -88,6 +88,7 @@
 
 .auth-panel-body {
   padding: clamp(1.4rem, 5vw, 2rem);
+  background: var(--bp-paper-bright);
 }
 
 .auth-title {

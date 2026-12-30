@@ -5,7 +5,7 @@ const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
 
 export const metadata: Metadata = {
   ...(baseUrl ? { metadataBase: new URL(baseUrl) } : {}),
-  title: "Undangan Pernikahan",
+  title: "Vowed — Undangan Pernikahan Digital",
   description: "Undangan pernikahan digital",
 };
 

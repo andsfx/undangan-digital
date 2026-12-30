@@ -47,7 +47,7 @@ export function TopNav({ superadmin }: { superadmin: boolean }) {
         href="/dashboard"
         className="inline-flex min-h-11 shrink-0 items-center font-[family-name:var(--font-display)] text-xl font-semibold leading-none tracking-[-0.02em] text-[var(--bp-paper)] sm:text-2xl"
       >
-        Undangan<span className="text-[var(--bp-gold)]">.</span>
+        Vowed<span className="text-[var(--bp-gold)]">.</span>
       </Link>
       <ul className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] sm:gap-3 [&::-webkit-scrollbar]:hidden">
         {links.map((link) => {

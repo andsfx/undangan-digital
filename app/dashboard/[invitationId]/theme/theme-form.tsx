@@ -452,9 +452,7 @@ export function ThemeForm({
           </details>
         </section>
 
-        <h2 className="pt-2 font-[family-name:var(--font-code)] text-xs uppercase tracking-[0.13em] text-[var(--bp-muted)]">
-          Pengaturan tambahan
-        </h2>
+        <h2 className="bp-label pt-2">Pengaturan tambahan</h2>
 
         <details className="bp-panel">
           <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl tracking-[-0.02em]">

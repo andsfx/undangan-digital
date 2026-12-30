@@ -206,11 +206,19 @@ export default async function DashboardPage() {
                   href={`/dashboard/${invitation.id}`}
                   className="block flex-1 px-5 py-5 transition-colors hover:bg-[var(--bp-stub)]/50 sm:px-6"
                 >
-                  <p className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-tight tracking-[-0.02em]">
-                    {invitation.groom_nickname}{" "}
-                    <span className="font-normal italic text-[var(--bp-gold-text)]">&amp;</span>{" "}
-                    {invitation.bride_nickname}
-                  </p>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <p className="font-[family-name:var(--font-display)] text-3xl font-semibold leading-tight tracking-[-0.02em]">
+                      {invitation.groom_nickname}{" "}
+                      <span className="font-normal italic text-[var(--bp-gold-text)]">&amp;</span>{" "}
+                      {invitation.bride_nickname}
+                    </p>
+                    <span
+                      aria-hidden="true"
+                      className="font-[family-name:var(--font-code)] text-xs font-medium text-[var(--bp-gold-text)]"
+                    >
+                      Kelola →
+                    </span>
+                  </div>
                   <p className="mt-1 font-[family-name:var(--font-code)] text-xs text-[var(--bp-muted)]">
                     /{invitation.slug}
                   </p>

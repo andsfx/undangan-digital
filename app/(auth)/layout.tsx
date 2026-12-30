@@ -5,8 +5,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="auth-surface">
       <div className="auth-wrap">
-        <Link href="/" className="auth-brand" aria-label="Undangan Digital, beranda">
-          Undangan<span>.</span>
+        <Link href="/" className="auth-brand" aria-label="Vowed, beranda">
+          Vowed<span>.</span>
         </Link>
         <main className="auth-panel">
           <div className="auth-panel-head">

@@ -271,9 +271,9 @@ Borders are 1px rules; a card may pair a hairline border with the short card lif
 - **Error / Disabled:** error copy uses `--bp-danger` / `--bp-danger-strong` on `--bp-danger-soft`; read-only fields use the Stub ground and Muted text.
 
 ### Navigation
-- **Landing:** mono uppercase links on navy; the "Coba gratis" link is a 10px champagne-outlined button whose hover fills `#b8965a` with navy text. The header sits on a champagne hairline. Below 900px secondary links collapse; below 620px the header keeps the wordmark and the CTA.
-- **Auth:** wordmark in Cormorant Garamond 600 with a champagne dot; the form sits in a boarding-ticket card whose navy head strip reads "Undangan pribadi / Akses pemilik"; footer link is sage on navy.
-- **Owner header:** wordmark in Cormorant, "Undangan saya" and "Vendor" in Plus Jakarta Sans, 44px hit areas; sign-out is a ghost button on navy.
+- **Landing:** mono uppercase links on navy; the "Coba gratis" link is a 10px champagne-outlined button whose hover fills `#b8965a` with navy text. The header sits on a champagne hairline. Below 900px secondary links collapse; below 620px the header keeps the wordmark `Vowed.` and the CTA.
+- **Auth:** wordmark `Vowed.` in Cormorant Garamond 600 with a champagne dot; the form sits in a boarding-ticket card whose navy head strip reads "Undangan pribadi / Akses pemilik"; footer link is sage on navy.
+- **Owner header:** wordmark `Vowed.` in Cormorant, "Undangan saya" and "Vendor" in Plus Jakarta Sans, 44px hit areas; sign-out is a ghost button on navy.
 - **Invitation tabs:** horizontally scrollable strip with mono group labels on desktop (hidden on mobile), active tab as a navy pill; the active tab is scrolled into view.
 - **Invitation jump:** a fixed navy RSVP pill at the lower-right after the cover opens; 44px high.
 

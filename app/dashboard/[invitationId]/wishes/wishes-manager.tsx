@@ -176,19 +176,9 @@ export function WishesManager({
           {wishes.map((wish) => (
             <li key={wish.id} className="bp-panel p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-medium">{wish.name}</p>
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[var(--bp-ink)]">
-                    {wish.message}
-                  </p>
-                  <p className="mt-2 text-xs text-[var(--bp-muted)]">
-                    {formatJakartaDateTime(wish.created_at)} ·{" "}
-                    {WISH_STATUS_LABELS[wish.status] ?? wish.status}
-                  </p>
-                </div>
-                {canEdit ? (
-                  <div className="flex flex-wrap items-start gap-2">
-                    <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  {canEdit ? (
+                    <label className="-ml-[1.375rem] inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center">
                       <input
                         type="checkbox"
                         checked={selected.has(wish.id)}
@@ -197,6 +187,20 @@ export function WishesManager({
                         className="h-4 w-4"
                       />
                     </label>
+                  ) : null}
+                  <div className="min-w-0">
+                    <p className="font-medium">{wish.name}</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[var(--bp-ink)]">
+                      {wish.message}
+                    </p>
+                    <p className="mt-2 text-xs text-[var(--bp-muted)]">
+                      {formatJakartaDateTime(wish.created_at)} ·{" "}
+                      {WISH_STATUS_LABELS[wish.status] ?? wish.status}
+                    </p>
+                  </div>
+                </div>
+                {canEdit ? (
+                  <div className="flex flex-wrap items-start gap-2">
                     {actionsFor(wish.status).map((wishAction) => (
                       <form key={wishAction.status} action={action}>
                         <input type="hidden" name="invitationId" value={invitationId} />

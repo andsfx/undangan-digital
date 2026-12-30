@@ -3,7 +3,7 @@ import { requireSuperadmin } from "@/lib/dashboard/guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AdminTables } from "./admin-tables";
 
-export const metadata: Metadata = { title: "Admin Platform — Undangan." };
+export const metadata: Metadata = { title: "Admin Platform — Vowed" };
 
 interface AdminProfileRow {
   id: string;
@@ -146,7 +146,7 @@ export default async function AdminPage() {
         {stats.map((item) => (
           <div key={item.label} className="bp-panel p-4">
             <p className="bp-label">{item.label}</p>
-            <p className="mt-1 font-[family-name:var(--font-display)] text-2xl font-semibold tabular-nums tracking-[-0.02em]">
+            <p className="bp-kpi-num mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[-0.02em]">
               {item.value}
             </p>
           </div>

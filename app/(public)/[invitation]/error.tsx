@@ -21,11 +21,11 @@ export default function InvitationError({
       <div className="bp-ticket-card w-full max-w-md">
         <div className="bp-ticket-head-bar">
           <span className="bp-ticket-wordmark">
-            Undangan<span>.</span>
+            Vowed<span>.</span>
           </span>
           <span className="bp-label bp-label--light">Gangguan layanan</span>
         </div>
-        <div className="p-6 sm:p-8">
+        <div className="bg-[var(--bp-paper-bright)] p-6 sm:p-8">
           <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tracking-[-0.035em] text-[var(--bp-ink)]">
             Undangan belum bisa dimuat.
           </h1>

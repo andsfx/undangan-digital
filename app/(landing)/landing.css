@@ -397,13 +397,14 @@
   --lt-fill: #0f1e36;
   --lt-on-fill: #ffffff;
   --lt-border: #76808f;
-  --lt-head-bg: #0f1e36;
+  --lt-head-bg: #172b4a;
   --lt-head-fg: #ffffff;
   --lt-head-accent: #b8965a;
 
   position: relative;
   width: 100%;
   overflow: hidden;
+  border: 1px solid rgba(213, 188, 141, 0.28);
   border-radius: 18px;
   background: var(--lt-surface);
   box-shadow: var(--bp-shadow);
@@ -1087,12 +1088,27 @@
 
 .lp-price-list {
   display: grid;
-  gap: 0.45rem;
+  gap: 0.5rem;
   margin: 1rem 0 1.75rem;
-  padding-left: 1.15rem;
+  padding-left: 0;
+  list-style: none;
   color: var(--bp-ink);
   font-size: 0.9rem;
   line-height: 1.5;
+}
+
+.lp-price-list li {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.lp-price-list li::before {
+  content: "✓";
+  color: var(--bp-gold-text);
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .lp-price-card .bp-button {
@@ -1394,6 +1410,35 @@
 }
 
 /* --- Responsif --- */
+
+/* Desktop: empat pill tema harus muat satu baris penuh di kolom specimen
+   (27rem) agar bagian bawah tiket tidak terdorong keluar layar 1280×720. */
+@media (min-width: 901px) {
+  .lp-theme-pill {
+    gap: 0.3rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.04em;
+    padding: 0.35rem 0.55rem;
+  }
+
+  .lp-theme-swatch {
+    width: 12px;
+    height: 12px;
+  }
+
+  .lp-theme-swatch span {
+    inset: 2px;
+  }
+}
+
+/* Baris penuh tanpa membungkus hanya saat kolom benar-benar cukup lebar;
+   di 901–1119px pill tetap boleh turun baris alih-alih overflow. */
+@media (min-width: 1120px) {
+  .lp-theme-switcher {
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+  }
+}
 
 @media (max-width: 900px) {
   .lp-nav .lp-nav-secondary {

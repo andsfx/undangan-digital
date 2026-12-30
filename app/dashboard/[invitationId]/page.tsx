@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMembership } from "@/lib/dashboard/guard";
-import { invitationStatusLabel, memberRoleLabel } from "@/lib/dashboard/labels";
+import { memberRoleLabel } from "@/lib/dashboard/labels";
 import { activeRsvpRows } from "@/lib/dashboard/rsvp-utils";
 import { lastWibDays, viewDayLabel } from "@/lib/dashboard/views";
 import { buildReadinessChecklist } from "@/lib/dashboard/workspace-utils";
@@ -241,25 +241,11 @@ export default async function InvitationOverviewPage({
   }
 
   return (
-    <div className="bp-ticket-card overflow-hidden">
-      <div className="bp-ticket-head-bar">
-        <span className="bp-label bp-label--light">Manifest undangan</span>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="bp-badge bp-badge--light">
-            {invitationStatusLabel(invitation.status)}
-          </span>
-          <span
-            className={`bp-badge ${
-              invitation.activated_at ? "bp-badge--gold-solid" : "bp-badge--light"
-            }`}
-          >
-            {invitation.activated_at ? "Paket Lengkap" : "Draf Gratis"}
-          </span>
-        </div>
-      </div>
-
-      <header className="px-6 py-5 sm:px-8">
-        <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tracking-[-0.035em] sm:text-5xl">
+    <div className="bp-panel overflow-hidden">
+      {/* Strip navy + badge sudah tampil di Context Bar di atas halaman ini. */}
+      <header className="px-6 pt-6 sm:px-8">
+        <p className="bp-label">Manifest undangan</p>
+        <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold leading-none tracking-[-0.035em] sm:text-5xl">
           {invitation.groom_nickname}{" "}
           <span className="font-normal italic text-[var(--bp-gold-text)]">&amp;</span>{" "}
           {invitation.bride_nickname}

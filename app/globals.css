@@ -110,9 +110,14 @@ body {
   color: var(--bp-paper);
 }
 
-:where(a, button, input, textarea, select, summary):focus-visible {
-  outline: 2px solid var(--bp-teal);
-  outline-offset: 3px;
+/* Di `@layer base` agar aturan fokus emas di `@layer components`
+   (.bp-ticket-head-bar, .bp-solari-band, .bp-night-surface) menang di bidang
+   gelap; unlayered akan mengalahkan semua layer tanpa peduli spesifisitas. */
+@layer base {
+  :where(a, button, input, textarea, select, summary):focus-visible {
+    outline: 2px solid var(--bp-teal);
+    outline-offset: 3px;
+  }
 }
 
 .owner-surface :where(a[href], button, summary, select, label[for], label:has(input[type="radio"]), label:has(input[type="checkbox"]), input[type="radio"], input[type="checkbox"]):not(:disabled) {
@@ -134,6 +139,10 @@ body {
   }
 }
 
+/* Komponen boarding-pass ada di `@layer components` agar utility Tailwind
+   (`hidden`, `xl:hidden`, `xl:inline-flex`, `border-dashed`, …) tetap menang
+   atas default komponen seperti `.bp-button { display: inline-flex; }`. */
+@layer components {
 .bp-label {
   color: var(--bp-muted);
   font-family: var(--font-code);
@@ -320,8 +329,7 @@ body {
   box-shadow: var(--bp-card-shadow);
 }
 
-/* `.bp-panel` unlayered, jadi utility Tailwind `border-[var(...)]` kalah
-   spesifisitas; state aktif memakai kelas ini agar border benar-benar berubah. */
+/* State aktif dideklarasikan setelah `.bp-panel` agar border teal menang. */
 .bp-panel--active {
   border-color: var(--bp-teal);
 }
@@ -379,7 +387,7 @@ body {
   position: relative;
   height: 0;
   margin: 0;
-  border-top: 2px dashed var(--bp-line-strong);
+  border-top: 1.5px dashed rgba(15, 30, 54, 0.24);
 }
 
 .bp-perf-divider::before,
@@ -437,6 +445,17 @@ body {
 
 .bp-night-surface :focus-visible {
   outline-color: var(--bp-gold);
+}
+
+/* Kartu tiket di atas bidang gelap: header navy menyatu dengan badan kartu,
+   tanpa halo garis terang 1px dari border bawaan. */
+.bp-night-surface .bp-ticket-card {
+  border-color: rgba(213, 188, 141, 0.28);
+  background: var(--bp-deep);
+}
+
+.bp-kpi-num {
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .bp-ticket-wordmark {
@@ -587,6 +606,22 @@ body {
   color: var(--bp-paper);
 }
 
+/* Target sentuh minimum di dalam dashboard/auth. Tetap di layer yang sama
+   dengan `.bp-button--sm` agar pengecilan 36px pada pointer halus menang. */
+.owner-surface button,
+.owner-surface summary,
+.owner-surface select,
+.owner-surface input:not([type="checkbox"]):not([type="radio"]),
+.owner-surface textarea {
+  min-height: 44px;
+}
+
+.owner-surface label:has(> input[type="checkbox"]),
+.owner-surface label:has(> input[type="radio"]) {
+  min-height: 44px;
+}
+}
+
 /* Dashboard and auth inherit the ticket language without becoming a poster. */
 .owner-surface {
   background-color: var(--bp-paper);
@@ -657,19 +692,6 @@ body {
   box-shadow: none;
 }
 
-.owner-surface button,
-.owner-surface summary,
-.owner-surface select,
-.owner-surface input:not([type="checkbox"]):not([type="radio"]),
-.owner-surface textarea {
-  min-height: 44px;
-}
-
-.owner-surface label:has(> input[type="checkbox"]),
-.owner-surface label:has(> input[type="radio"]) {
-  min-height: 44px;
-}
-
 .owner-surface input,
 .owner-surface textarea,
 .owner-surface select {
@@ -678,20 +700,35 @@ body {
   color: var(--bp-ink);
 }
 
+.owner-surface .bp-field:focus-visible {
+  border-color: var(--bp-teal);
+}
+
+.owner-surface input[type="radio"],
+.owner-surface input[type="checkbox"] {
+  accent-color: var(--bp-deep);
+}
+
 .owner-surface input::placeholder,
 .owner-surface textarea::placeholder {
   color: var(--bp-muted);
 }
 
 .owner-surface h1,
-.owner-surface h2 {
+.owner-surface h2:not(.bp-label) {
   font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: -0.025em;
 }
 
+.owner-surface .bp-label {
+  font-family: var(--font-code);
+  letter-spacing: 0.13em;
+}
+
+.owner-surface .tabular-nums,
 .owner-surface table {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
