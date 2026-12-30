@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { signOut } from "@/lib/auth/actions";
 import { isCurrentUserSuperadmin, requireUser } from "@/lib/dashboard/guard";
 import { TopNav } from "./top-nav";
+import "./dashboard.css";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const nextPath = (await headers()).get("x-dashboard-path") ?? "/dashboard";

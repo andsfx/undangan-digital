@@ -1,13 +1,20 @@
+:root {
+  --bp-groove-light: rgba(255, 255, 255, 0.025);
+  --bp-gold-line: rgba(184, 150, 90, 0.42);
+  --bp-gold-border: rgba(213, 188, 141, 0.28);
+}
+
 .lp-page {
   min-height: 100dvh;
+  color-scheme: dark;
   background-color: var(--bp-deep);
   background-image:
     repeating-linear-gradient(
       90deg,
       transparent 0px,
       transparent 11px,
-      rgba(255, 255, 255, 0.025) 11px,
-      rgba(255, 255, 255, 0.025) 12px
+      var(--bp-groove-light) 11px,
+      var(--bp-groove-light) 12px
     ),
     radial-gradient(1100px 620px at 78% -8%, rgba(184, 150, 90, 0.14), transparent 64%);
   color: var(--bp-paper);
@@ -57,6 +64,10 @@
   transform: none;
 }
 
+.lp-subnav {
+  display: none;
+}
+
 .lp-header {
   position: relative;
   z-index: 2;
@@ -65,7 +76,7 @@
   justify-content: space-between;
   gap: 1.5rem;
   padding-block: 1.5rem;
-  border-bottom: 1px solid rgba(184, 150, 90, 0.42);
+  border-bottom: 1px solid var(--bp-gold-line);
 }
 
 .lp-brand {
@@ -244,6 +255,7 @@
   color: var(--bp-light);
   font-size: clamp(0.95rem, 1.35vw, 1.0625rem);
   line-height: 1.7;
+  text-wrap: pretty;
 }
 
 .lp-actions {
@@ -306,7 +318,7 @@
   line-height: 1.4;
 }
 
-/* --- Specimen tiket + theme switcher --- */
+/* --- Specimen tiket --- */
 
 .lp-specimen {
   display: flex;
@@ -317,27 +329,27 @@
 }
 
 .lp-ticket {
-  --lt-bg: #f6f5f1;
-  --lt-surface: #ffffff;
-  --lt-text: #0f1e36;
-  --lt-muted: #58657a;
-  --lt-accent: #7d5e29;
-  --lt-fill: #0f1e36;
-  --lt-on-fill: #ffffff;
-  --lt-border: #76808f;
-  --lt-head-bg: #172b4a;
-  --lt-head-fg: #ffffff;
-  --lt-head-accent: #b8965a;
+  --lt-bg: var(--bp-paper);
+  --lt-surface: var(--bp-paper-bright);
+  --lt-text: var(--bp-ink);
+  --lt-muted: var(--bp-muted);
+  --lt-accent: var(--bp-gold-text);
+  --lt-fill: var(--bp-ink);
+  --lt-on-fill: var(--bp-paper-bright);
+  --lt-border: var(--bp-line-strong);
+  --lt-head-bg: var(--bp-deep-2);
+  --lt-head-fg: var(--bp-paper-bright);
+  --lt-head-accent: var(--bp-gold);
 
   position: relative;
   width: 100%;
   overflow: hidden;
-  border: 1px solid rgba(213, 188, 141, 0.28);
+  border: 1px solid var(--bp-gold-border);
   border-radius: 18px;
   background: var(--lt-surface);
   box-shadow: var(--bp-shadow);
   color: var(--lt-text);
-  transition: background-color 200ms ease, color 200ms ease;
+  color-scheme: light;
 }
 
 .lp-page .lp-ticket :focus-visible {
@@ -357,7 +369,6 @@
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 
 .lp-route {
@@ -386,7 +397,6 @@
   font-style: italic;
   text-align: center;
   transform: translateY(0.3em);
-  transition: color 200ms ease;
 }
 
 .lp-route-mid span {
@@ -394,14 +404,12 @@
   z-index: 1;
   background: var(--lt-surface);
   padding-inline: 0.18rem;
-  transition: background-color 200ms ease;
 }
 
 .lp-passenger {
   margin-inline: 1.25rem;
   padding-block: 0.7rem;
   border-top: 1px solid var(--lt-border);
-  transition: border-color 200ms ease;
 }
 
 .lp-passenger strong {
@@ -413,12 +421,11 @@
 
 .lp-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.65rem 1.15rem;
   margin-inline: 1.25rem;
   padding-block: 0.8rem 1.1rem;
   border-top: 1px solid var(--lt-border);
-  transition: border-color 200ms ease;
 }
 
 .lp-fields strong {
@@ -431,7 +438,6 @@
 
 .lp-ticket .bp-label {
   color: var(--lt-muted);
-  transition: color 200ms ease;
 }
 
 .lp-stub {
@@ -440,7 +446,6 @@
   border-top: 1px dashed var(--lt-border);
   background: var(--lt-bg);
   text-align: center;
-  transition: background-color 200ms ease, border-color 200ms ease;
 }
 
 .lp-stub::before,
@@ -489,7 +494,6 @@
   font-family: var(--font-code);
   font-size: 0.75rem;
   letter-spacing: 0.04em;
-  transition: color 200ms ease;
 }
 
 /* --- Section dasar --- */
@@ -516,11 +520,13 @@
   color: var(--bp-light);
   font-size: 0.9375rem;
   line-height: 1.65;
+  text-wrap: pretty;
 }
 
 /* --- Showcase "Show, Don't Tell" di atas kertas terang --- */
 
 .lp-showcase {
+  color-scheme: light;
   background-color: var(--bp-paper);
   background-image: repeating-linear-gradient(
     90deg,
@@ -555,6 +561,7 @@
   color: var(--bp-muted);
   font-size: 0.9375rem;
   line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .lp-showcase-grid {
@@ -584,13 +591,15 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.15;
+  text-wrap: balance;
 }
 
 .lp-showcase-card p {
   margin: 0;
   color: var(--bp-muted);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .lp-showcase-tag {
@@ -635,6 +644,7 @@
   color: var(--bp-muted);
   font-size: 0.75rem;
   line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .lp-mock-event-title {
@@ -892,6 +902,7 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.15;
+  text-wrap: balance;
 }
 
 .lp-feature p {
@@ -900,10 +911,7 @@
   color: var(--bp-light);
   font-size: 0.9375rem;
   line-height: 1.65;
-}
-
-.lp-feature .bp-label {
-  color: var(--bp-sage);
+  text-wrap: pretty;
 }
 
 /* --- Cara kerja: timeline 3 langkah --- */
@@ -942,13 +950,15 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.15;
+  text-wrap: balance;
 }
 
 .lp-step p {
   margin: 0.55rem 0 0;
   color: var(--bp-light);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
+  text-wrap: pretty;
 }
 
 /* --- Harga --- */
@@ -970,13 +980,13 @@
   background: var(--bp-paper);
   color: var(--bp-ink);
   padding: clamp(1.4rem, 3.5vw, 2.25rem);
+  color-scheme: light;
 }
 
 .lp-price-card--full {
   border-color: var(--bp-gold);
-  border-top: 3px solid var(--bp-gold);
   background: var(--bp-paper-bright);
-  box-shadow: var(--bp-card-shadow);
+  box-shadow: var(--bp-shadow);
 }
 
 .lp-page .lp-price-card :focus-visible {
@@ -990,6 +1000,7 @@
   font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.15;
+  text-wrap: balance;
 }
 
 .lp-price-amount {
@@ -1014,8 +1025,9 @@
 .lp-price-desc {
   margin: 0.9rem 0 0;
   color: var(--bp-muted);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .lp-price-list {
@@ -1025,7 +1037,7 @@
   padding-left: 0;
   list-style: none;
   color: var(--bp-ink);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 
@@ -1054,6 +1066,7 @@
   color: var(--bp-light);
   font-size: 0.875rem;
   line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .lp-price-disclaimer a {
@@ -1075,6 +1088,7 @@
 
 .lp-faq {
   display: grid;
+  max-width: 56rem;
   margin-top: clamp(2rem, 5vh, 3rem);
   border-top: 1px solid var(--bp-line-light);
 }
@@ -1095,7 +1109,7 @@
   font-size: clamp(1.2rem, 1.8vw, 1.5rem);
   font-weight: 600;
   letter-spacing: -0.01em;
-  line-height: 1.25;
+  line-height: 1.35;
   list-style: none;
 }
 
@@ -1122,6 +1136,7 @@
   color: var(--bp-light);
   font-size: 0.9375rem;
   line-height: 1.65;
+  text-wrap: pretty;
 }
 
 /* --- Close CTA --- */
@@ -1142,8 +1157,8 @@
     90deg,
     transparent 0px,
     transparent 11px,
-    rgba(255, 255, 255, 0.025) 11px,
-    rgba(255, 255, 255, 0.025) 12px
+    var(--bp-groove-light) 11px,
+    var(--bp-groove-light) 12px
   );
   padding: clamp(1.4rem, 4vw, 2.5rem);
 }
@@ -1164,6 +1179,7 @@
   color: var(--bp-light);
   font-size: 0.9375rem;
   line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .lp-close-actions {
@@ -1198,17 +1214,13 @@
 
 .lp-close-card .lp-close-note a {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   color: var(--bp-paper);
   text-decoration: underline;
   text-decoration-color: var(--bp-sage);
   text-underline-offset: 0.35em;
-}
-
-.lp-close-card .lp-close-note a::after {
-  position: absolute;
-  inset: -0.8rem -0.2rem;
-  content: "";
 }
 
 /* --- Footer --- */
@@ -1276,6 +1288,7 @@
   box-shadow: var(--bp-card-shadow);
   color: var(--bp-ink);
   padding: clamp(1.5rem, 5vw, 3rem);
+  color-scheme: light;
 }
 
 .lp-page .lp-legal-card :focus-visible {
@@ -1292,10 +1305,12 @@
 }
 
 .lp-legal-lead {
+  max-width: 50ch;
   margin: 1rem 0 0;
   color: var(--bp-muted);
   font-size: 1rem;
   line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .lp-legal-card h2 {
@@ -1308,13 +1323,16 @@
 }
 
 .lp-legal-card p {
+  max-width: 50ch;
   margin: 0.65rem 0 0;
   color: var(--bp-ink);
   font-size: 0.9375rem;
   line-height: 1.7;
+  text-wrap: pretty;
 }
 
 .lp-legal-card ul {
+  max-width: 50ch;
   margin: 0.65rem 0 0;
   padding-left: 1.15rem;
   color: var(--bp-ink);
@@ -1346,6 +1364,26 @@
 @media (max-width: 900px) {
   .lp-nav .lp-nav-secondary {
     display: none;
+  }
+
+  .lp-subnav {
+    display: flex;
+    overflow-x: auto;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--bp-line-light);
+  }
+
+  .lp-subnav a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    color: var(--bp-light);
+    font-family: var(--font-code);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
 
   .lp-hero {
@@ -1452,21 +1490,47 @@
   }
 
   .lp-page .bp-button,
-  .lp-nav .lp-nav-cta,
-  .lp-ticket,
-  .lp-ticket-head,
-  .lp-route-mid,
-  .lp-route-mid span,
-  .lp-passenger,
-  .lp-fields,
-  .lp-ticket .bp-label,
-  .lp-stub,
-  .lp-stub-note {
+  .lp-nav .lp-nav-cta {
     transition: none;
   }
 
   .lp-page .bp-button:active,
   .lp-nav .lp-nav-cta:active {
     transform: none;
+  }
+}
+
+/* --- Reveal saat scroll (LandingMotion) --- */
+
+/* Section full-bleed tetap jadi target observer; yang bergerak hanya isinya
+   supaya latar kertas tidak menggeser dan menyisakan celah di tepi section. */
+.lp-page[data-reveal="ready"] :is(#fitur, #cara-kerja, #harga, #faq),
+.lp-page[data-reveal="ready"] :is(.lp-showcase > .lp-wrap, .lp-close > .lp-close-card) {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 480ms var(--ease-out),
+    transform 480ms var(--ease-out);
+}
+
+.lp-page[data-reveal="ready"] :is(#fitur, #cara-kerja, #harga, #faq).is-revealed,
+.lp-page[data-reveal="ready"] :is(.lp-showcase.is-revealed > .lp-wrap, .lp-close.is-revealed > .lp-close-card) {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-page[data-reveal="ready"] :is(#fitur, #cara-kerja, #harga, #faq),
+  .lp-page[data-reveal="ready"] :is(.lp-showcase > .lp-wrap, .lp-close > .lp-close-card) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+@media print {
+  .lp-page * {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

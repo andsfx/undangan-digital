@@ -34,6 +34,10 @@ export default function PrivacyPage() {
 
   return (
     <>
+      <a href="#utama" className="lp-skip">
+        Lewati ke konten
+      </a>
+
       <header className="lp-header lp-wrap">
         <Link href="/" className="lp-brand" aria-label="Vowed, beranda">
           Vowed<span>.</span>
@@ -46,7 +50,7 @@ export default function PrivacyPage() {
         </nav>
       </header>
 
-      <main className="lp-legal lp-wrap">
+      <main id="utama" className="lp-legal lp-wrap">
         <article className="lp-legal-card">
           <h1>Kebijakan privasi</h1>
           <p className="lp-legal-lead">

@@ -49,13 +49,14 @@ Privacy and a personal link per guest are defaults, not premium features. Guests
 - Invitation pages are `noindex`; music starts only after "Buka Undangan"; maps load lazily.
 - Upload caps are 4 MB per file because Vercel Functions reject larger request bodies before actions run.
 - The vendor directory contains 581 seeded rows (543 Weddingku + 38 Instagram) and is dashboard-only.
-- Explicitly out of scope: QR check-in, guest book, table seating, welcome screen, photobooth, payments, multilingual invitations, AI-written wishes, public vendor directory, automated WhatsApp blast.
+- The landing page presents two plans: Draf Gratis (`Rp0`) and Paket Lengkap (`Rp79.000` one-time payment, activated manually by an admin). Automatic payment is out of scope; the Paket Lengkap CTA routes the owner to the admin activation flow.
+- Explicitly out of scope: QR check-in, guest book, table seating, welcome screen, photobooth, automatic payments, multilingual invitations, AI-written wishes, public vendor directory, automated WhatsApp blast.
 - The database schema is fixed at 16 tables (including `invitation_invites` and `platform_admins`); new tables or columns require an explicit product decision.
 
 ## Brand Commitments
 
-- Working product name: **Undangan Digital**. Final product name and custom domain remain open.
-- Confirmed visual direction for the 2026 whole-product redesign: **Boarding Pass** — one personal ticket per guest, a deep teal field, a warm paper ticket with a perforated stub, mono data labels, and a manifest on owner surfaces. The original editorial elegance remains the invitation's manner, not the surface structure. Design values live in tokens, not hardcoded per page.
+- Product name: **Vowed**, at `vowed.web.id`.
+- Confirmed visual direction for the 2026 whole-product redesign: **Boarding Pass** — one personal ticket per guest, a deep navy field (#0f1e36), an ivory paper ticket (#f6f5f1) with a champagne accent (#b8965a) and a perforated stub, mono data labels, and a manifest on owner surfaces. The original editorial elegance remains the invitation's manner, not the surface structure. Design values live in tokens, not hardcoded per page.
 - The 2026 whole-product redesign is explicitly allowed to be more expressive than the earlier neutral dashboard. Task clarity and operational speed still outrank decoration on owner surfaces.
 - The invitation is intimate and paper-like; the owner product is a working tool. They may share a family of type, colour, and material, but the dashboard must not become a marketing page.
 - Voice: calm, specific, honest about consequences. Copy names what happened and what to do next; no hype, invented proof, or fake urgency.
@@ -86,7 +87,7 @@ Privacy and a personal link per guest are defaults, not premium features. Guests
 
 ## Open Decisions
 
-- Final product name, custom domain, pricing, and whether public self-serve registration becomes a paid product.
-- Payment provider and plan enforcement are not built.
+- Whether public self-serve registration becomes a paid product, and how Paket Lengkap activation scales beyond manual admin action.
+- Payment provider and automatic plan enforcement are not built.
 - Real couple photography and real vendor recommendations are still missing.
 - The WhatsApp message template is currently stored per browser because the schema has no settings column for it.

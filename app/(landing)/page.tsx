@@ -48,32 +48,26 @@ const PRICING = {
 
 const features = [
   {
-    code: "01 · RSVP",
     title: "RSVP per acara",
     body: "Tamu menjawab kehadiran untuk akad, resepsi, atau keduanya. Jumlah orang mengikuti kuota kursi yang Anda tetapkan.",
   },
   {
-    code: "02 · TAMU & WA",
     title: "Daftar tamu CSV & kirim WhatsApp",
     body: "Impor hingga 500 tamu per berkas atau tambah satu per satu. Template pesan bisa diatur per kategori; tautan WhatsApp dibuka satu klik, tanpa blast otomatis.",
   },
   {
-    code: "03 · AMPLOP & QRIS",
     title: "Amplop digital & QRIS",
     body: "Tampilkan rekening bank, e-wallet, alamat kirim hadiah, dan gambar QRIS yang bisa disimpan tamu.",
   },
   {
-    code: "04 · E-TIKET",
     title: "E-tiket personal & simpan kalender",
     body: "Setiap tamu bisa mengunduh e-tiket PNG atas namanya, membuka peta lokasi, dan menyimpan jadwal lewat Google Calendar atau berkas .ics.",
   },
   {
-    code: "05 · TIM",
     title: "Kolaborasi tim",
     body: "Ajak pasangan sebagai Editor dan panitia sebagai Viewer. Keduanya memakai akun sendiri dengan akses yang sudah diatur.",
   },
   {
-    code: "06 · PRIVASI",
     title: "Privasi sebagai bawaan",
     body: "Semua halaman undangan diberi noindex, tautan tamu bersifat personal tanpa akun, dan ucapan baru tampil setelah Anda moderasi.",
   },
@@ -212,6 +206,14 @@ export default function Home() {
           </Link>
         </nav>
       </header>
+
+      <nav className="lp-subnav lp-wrap" aria-label="Navigasi seksi">
+        <Link href="#pratinjau">Pratinjau</Link>
+        <Link href="#fitur">Fitur</Link>
+        <Link href="#cara-kerja">Cara kerja</Link>
+        <Link href="#harga">Harga</Link>
+        <Link href="#faq">FAQ</Link>
+      </nav>
 
       <main id="utama">
         <section className="lp-hero lp-wrap" aria-labelledby="hero-title">
@@ -414,8 +416,7 @@ export default function Home() {
 
           <div className="lp-features">
             {features.map((feature) => (
-              <article className="lp-feature" key={feature.code}>
-                <span className="bp-label">{feature.code}</span>
+              <article className="lp-feature" key={feature.title}>
                 <h3>{feature.title}</h3>
                 <p>{feature.body}</p>
               </article>
@@ -526,10 +527,10 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="lp-close lp-wrap">
+        <section className="lp-close lp-wrap" aria-labelledby="mulai-title">
           <div className="lp-close-card">
             <div>
-              <h2>Mulai dari satu undangan.</h2>
+              <h2 id="mulai-title">Mulai dari satu undangan.</h2>
               <p>
                 Buat draf, atur tamu, lalu bagikan. Halaman contoh sudah bisa
                 dibuka sekarang.

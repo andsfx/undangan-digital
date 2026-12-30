@@ -1,3 +1,4 @@
+// impeccable-disable design-system-font -- Satori next/og memakai TTF statis BodoniModa/IBMPlexMono sesuai DESIGN.md
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
@@ -84,7 +85,7 @@ export default async function OpengraphImage() {
             borderRadius: "18px",
             background: "#ffffff",
             color: "#0f1e36",
-            boxShadow: "0 32px 80px rgba(4, 18, 18, 0.55)",
+            boxShadow: "0 32px 80px rgba(10, 18, 32, 0.55)",
           }}
         >
           <div

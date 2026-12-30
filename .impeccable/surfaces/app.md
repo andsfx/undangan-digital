@@ -29,11 +29,11 @@ Preserve server actions, routes, schema, seed data, keyboard flows, dialog seman
 
 THESIS: A wedding invitation as a personal boarding pass, not a template card; the ticket carries the guest's identity, the wedding's data, and the one action that opens the day.
 
-OWN-WORLD: Deep teal field (#0B2B2B / #103A39), warm paper (#F8F2E7), stub (#EFE6D6), ink (#14231F), muted (#53615A), teal action (#1F5F58). Bodoni Moda display, Public Sans UI, IBM Plex Mono for data only. Ticket edge, perforation, punched notches, names joined by a small italic ampersand, manifest rows.
+OWN-WORLD: First-Class Rimowa world: deep navy field (#0f1e36), ivory paper (#f6f5f1), stub (#efede7), champagne accent (#b8965a), ink (#0f1e36), muted (#58657a). Cormorant Garamond display, Plus Jakarta Sans UI, JetBrains Mono for data only. Ticket edge, perforation, punched notches, names joined by a small italic ampersand, manifest rows.
 
 STORY: The couple sees a personal ticket for each guest and a manifest of answers; guests see their own name and a clear way into the invitation, then RSVP per event and leave a wish.
 
-FIRST VIEWPORT: Landing: deep teal field, a quiet wordmark, one editorial headline at left, a full ticket at right with the couple's names, an italic ampersand, date, venue, event, seats, and a paper stub; primary action "Buka contoh undangan" on the stub. Invitation: the guest's ticket centered on the photo field. Dashboard: the manifest as the first object, not a card grid.
+FIRST VIEWPORT: Landing: deep navy field (#0f1e36) with the Rimowa groove, a quiet wordmark, one editorial headline at left in Cormorant Garamond, a full ivory ticket at right with the couple's names, an italic ampersand, date, venue, event, seats, and a paper stub; primary action "Buka contoh undangan" on the stub. Invitation: the guest's ticket centered on the photo field. Dashboard: the manifest as the first object, not a card grid.
 
 FORM: Boarding Pass, chosen from the seven grounded directions, index 4, seed key e866e6cb.
 

@@ -1,0 +1,317 @@
+/* Dashboard-only rules. Everything shared with landing, auth, public, or the
+   404 page stays in `app/globals.css`. */
+
+/* Dashboard and auth inherit the ticket language without becoming a poster. */
+
+.owner-surface :where(a[href], button, summary, select, label[for], label:has(input[type="radio"]), label:has(input[type="checkbox"]), input[type="radio"], input[type="checkbox"]):not(:disabled) {
+  cursor: pointer;
+}
+
+.owner-surface :where(button, input, textarea, select):disabled {
+  cursor: not-allowed;
+}
+
+.owner-surface :where(button, a[href]):active {
+  text-decoration-thickness: 2px;
+  filter: brightness(0.9);
+}
+
+@layer components {
+  .bp-panel {
+    border: 1px solid var(--bp-line);
+    border-radius: 16px;
+    background: var(--bp-paper-bright);
+    box-shadow: var(--bp-card-shadow);
+  }
+
+  /* State aktif dideklarasikan setelah `.bp-panel` agar border teal menang. */
+  .bp-panel--active {
+    border-color: var(--bp-teal);
+  }
+
+  .bp-perf-divider {
+    position: relative;
+    height: 0;
+    margin: 0;
+    border-top: 1.5px dashed rgba(15, 30, 54, 0.24);
+  }
+
+  .bp-perf-divider::before,
+  .bp-perf-divider::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--bp-perf-notch, var(--bp-paper));
+    transform: translateY(-50%);
+  }
+
+  .bp-perf-divider::before {
+    left: -10px;
+  }
+
+  .bp-perf-divider::after {
+    right: -10px;
+  }
+
+  .bp-solari-band {
+    border: 1px solid color-mix(in srgb, var(--bp-gold) 32%, rgba(255, 255, 255, 0.12));
+    border-radius: 16px;
+    background-color: var(--bp-deep);
+    background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 11px,
+      rgba(255, 255, 255, 0.025) 11px,
+      rgba(255, 255, 255, 0.025) 12px
+    );
+    color: var(--bp-paper);
+    box-shadow: 0 18px 42px rgba(10, 18, 32, 0.22);
+  }
+
+  .bp-solari-band :focus-visible,
+  .bp-on-dark :focus-visible {
+    outline-color: var(--bp-gold);
+  }
+
+  .bp-kpi-num {
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .bp-sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--bp-line);
+  }
+
+  .bp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 2px 0.6rem;
+    border: 1px solid var(--bp-line-strong);
+    border-radius: 999px;
+    background: var(--bp-stub);
+    color: var(--bp-ink);
+    font-family: var(--font-code);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .bp-badge--gold {
+    border-color: color-mix(in srgb, var(--bp-gold) 55%, transparent);
+    background: var(--bp-gold-soft);
+    color: var(--bp-gold-text);
+  }
+
+  .bp-badge--navy {
+    border-color: var(--bp-deep);
+    background: var(--bp-deep);
+    color: var(--bp-paper);
+  }
+
+  /* Badge di atas strip navy (.bp-ticket-head-bar / .bp-solari-band). */
+  .bp-badge--light {
+    border-color: rgba(246, 245, 241, 0.45);
+    background: transparent;
+    color: var(--bp-paper);
+  }
+
+  .bp-badge--gold-solid {
+    border-color: var(--bp-gold);
+    background: var(--bp-gold);
+    color: var(--bp-deep);
+  }
+
+  /* Chip filter: tetap pill (rounded-full) agar beda dari tombol aksi 10px. */
+  .bp-chip {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--bp-line-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--bp-ink);
+    font-family: var(--font-code);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bp-chip:hover {
+      border-color: var(--bp-gold);
+      background: var(--bp-gold-soft);
+    }
+  }
+
+  .bp-chip[aria-pressed="true"],
+  .bp-chip[aria-current="page"] {
+    border-color: var(--bp-deep);
+    background: var(--bp-deep);
+    color: var(--bp-paper);
+  }
+
+  /* Target sentuh minimum di dalam dashboard/auth. Tetap di layer yang sama
+     dengan `.bp-button--sm` agar pengecilan 36px pada pointer halus menang. */
+  .owner-surface button,
+  .owner-surface summary,
+  .owner-surface select,
+  .owner-surface input:not([type="checkbox"]):not([type="radio"]),
+  .owner-surface textarea {
+    min-height: 44px;
+  }
+
+  .owner-surface label:has(> input[type="checkbox"]),
+  .owner-surface label:has(> input[type="radio"]) {
+    min-height: 44px;
+  }
+
+  /* Pengecilan 36px harus menang atas `.owner-surface button` 44px di atas;
+     keduanya berada di `@layer components` yang sama. */
+  @media (pointer: fine) {
+    .owner-surface .bp-button--sm {
+      min-height: 36px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .owner-surface .bp-button {
+    transition: none;
+  }
+}
+
+.owner-surface {
+  background-color: var(--bp-paper);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 11px,
+    var(--bp-groove) 11px,
+    var(--bp-groove) 12px
+  );
+  color: var(--bp-ink);
+  font-family: var(--font-ui);
+}
+
+.owner-surface .bg-white,
+.owner-surface .bg-neutral-50 {
+  background-color: var(--bp-paper-bright);
+}
+
+.owner-surface .bg-neutral-100,
+.owner-surface .bg-neutral-200 {
+  background-color: var(--bp-stub);
+}
+
+.owner-surface .text-neutral-900,
+.owner-surface .text-neutral-800,
+.owner-surface .text-neutral-700 {
+  color: var(--bp-ink);
+}
+
+.owner-surface .text-neutral-600,
+.owner-surface .text-neutral-500,
+.owner-surface .text-neutral-400 {
+  color: var(--bp-muted);
+}
+
+.owner-surface .border-neutral-200,
+.owner-surface .border-neutral-300 {
+  border-color: var(--bp-line);
+}
+
+.owner-surface .bg-neutral-900 {
+  background-color: var(--bp-teal);
+}
+
+.owner-surface .bg-neutral-900:hover,
+.owner-surface .hover\:bg-neutral-700:hover,
+.owner-surface .hover\:bg-neutral-800:hover {
+  background-color: var(--bp-teal-strong);
+}
+
+.owner-surface .hover\:bg-neutral-100:hover,
+.owner-surface .hover\:bg-neutral-50:hover {
+  background-color: var(--bp-stub);
+}
+
+.owner-surface .text-white {
+  color: var(--bp-paper);
+}
+
+.owner-surface .rounded-2xl,
+.owner-surface .rounded-xl {
+  border-radius: 16px;
+}
+
+.owner-surface .shadow-sm,
+.owner-surface .shadow {
+  box-shadow: none;
+}
+
+.owner-surface input,
+.owner-surface textarea,
+.owner-surface select {
+  border-color: var(--bp-line-strong);
+  background-color: var(--bp-paper-bright);
+  color: var(--bp-ink);
+}
+
+.owner-surface input[readonly],
+.owner-surface textarea[readonly] {
+  background: var(--bp-stub);
+  color: var(--bp-muted);
+}
+
+.owner-surface .bp-field:focus-visible {
+  border-color: var(--bp-teal);
+}
+
+.owner-surface input[type="radio"],
+.owner-surface input[type="checkbox"] {
+  accent-color: var(--bp-deep);
+}
+
+.owner-surface input::placeholder,
+.owner-surface textarea::placeholder {
+  color: var(--bp-muted);
+}
+
+@layer components {
+  .owner-surface h1,
+  .owner-surface h2:not(.bp-label) {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    font-variant-numeric: lining-nums;
+  }
+}
+
+.owner-surface .bp-label {
+  font-family: var(--font-code);
+  letter-spacing: 0.13em;
+}
+
+.owner-surface .tabular-nums,
+.owner-surface table {
+  font-variant-numeric: lining-nums tabular-nums;
+}

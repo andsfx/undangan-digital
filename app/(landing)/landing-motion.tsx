@@ -1,184 +1,90 @@
 "use client";
 
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
+import { useEffect } from "react";
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
-
-const MOTION_OK = "(prefers-reduced-motion: no-preference)";
-const CLEAR_PROPS = "transform,opacity";
-
-type Reveal = {
-  container: Element;
-  timeline: gsap.core.Timeline;
-};
+const REVEAL_SELECTOR = [
+  ".lp-showcase",
+  "#fitur",
+  "#cara-kerja",
+  "#harga",
+  "#faq",
+  ".lp-close",
+].join(",");
 
 /**
  * Gerak landing mengikuti bahasa tiket: kertas masuk pelan, lalu diam.
  * Hero dianimasikan dengan CSS agar sudah mulai sebelum hidrasi.
- * Reveal bawah fold memakai opacity; focusin di dalamnya langsung menuntaskan
- * timeline supaya kontrol tidak pernah terfokus saat masih tak terlihat.
+ * Reveal bawah fold memakai IntersectionObserver + kelas CSS; focusin di
+ * dalam section yang belum muncul langsung mengungkapkannya supaya kontrol
+ * tidak pernah terfokus saat masih tak terlihat.
  */
 export function LandingMotion() {
-  useGSAP(() => {
+  useEffect(() => {
     const root = document.querySelector<HTMLElement>(".lp-page");
     if (!root) return;
 
-    const mm = gsap.matchMedia(root);
+    const sections = Array.from(root.querySelectorAll<HTMLElement>(REVEAL_SELECTOR));
+    if (sections.length === 0) return;
 
-    mm.add(MOTION_OK, () => {
-      const reveals: Reveal[] = [];
+    const onBeforePrint = () => {
+      for (const section of sections) section.classList.add("is-revealed");
+    };
+    window.addEventListener("beforeprint", onBeforePrint);
 
-      const reveal = (
-        container: Element | null,
-        build: (timeline: gsap.core.Timeline) => void,
-        start = "top 85%",
-      ) => {
-        if (!container) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reducedMotion.matches || typeof IntersectionObserver === "undefined") {
+      onBeforePrint();
+      return () => window.removeEventListener("beforeprint", onBeforePrint);
+    }
 
-        // Section yang sudah terlihat saat hidrasi (misalnya karena scroll
-        // dipulihkan browser) dibiarkan apa adanya agar tidak berkedip.
-        if (container.getBoundingClientRect().top <= window.innerHeight) {
-          return;
-        }
-
-        const timeline = gsap.timeline({
-          defaults: {
-            ease: "power3.out",
-            duration: 0.45,
-            clearProps: CLEAR_PROPS,
-          },
-          scrollTrigger: {
-            trigger: container,
-            start,
-            once: true,
-          },
-        });
-
-        build(timeline);
-        reveals.push({ container, timeline });
-      };
-
-      reveal(root.querySelector(".lp-showcase"), (timeline) => {
-        timeline
-          .from(".lp-showcase h2", { y: 16, opacity: 0 })
-          .from(
-            ".lp-showcase-lead",
-            { y: 12, opacity: 0, duration: 0.42 },
-            0.06,
-          )
-          .from(
-            ".lp-showcase-card",
-            { y: 20, opacity: 0, duration: 0.48, stagger: 0.06 },
-            0.26,
-          )
-          .from(
-            ".lp-showcase-cta",
-            { y: 8, opacity: 0, duration: 0.4 },
-            0.6,
-          );
-      });
-
-      reveal(root.querySelector("#fitur"), (timeline) => {
-        timeline
-          .from("#fitur h2", { y: 16, opacity: 0 })
-          .from(
-            "#fitur .lp-feature",
-            { y: 14, opacity: 0, stagger: 0.06 },
-            0.23,
-          );
-      });
-
-      reveal(root.querySelector("#cara-kerja"), (timeline) => {
-        timeline
-          .from("#cara-kerja h2", { y: 16, opacity: 0 })
-          .from(
-            "#cara-kerja .lp-step",
-            { y: 14, opacity: 0, stagger: 0.07 },
-            0.21,
-          );
-      });
-
-      reveal(root.querySelector("#harga"), (timeline) => {
-        timeline
-          .from("#harga h2", { y: 16, opacity: 0 })
-          .from(
-            "#harga .lp-section-lead",
-            { y: 12, opacity: 0, duration: 0.42 },
-            0.06,
-          )
-          .from(
-            "#harga .lp-price-card",
-            { y: 20, opacity: 0, duration: 0.48, stagger: 0.07 },
-            0.26,
-          )
-          .from(
-            "#harga .lp-price-disclaimer",
-            { y: 8, opacity: 0, duration: 0.38 },
-            0.53,
-          );
-      });
-
-      reveal(root.querySelector("#faq"), (timeline) => {
-        timeline
-          .from("#faq h2", { y: 16, opacity: 0 })
-          .from(
-            "#faq .lp-faq-item",
-            { y: 10, opacity: 0, stagger: 0.05 },
-            0.23,
-          );
-      });
-
-      reveal(
-        root.querySelector(".lp-close"),
-        (timeline) => {
-          timeline.from(".lp-close-card", {
-            y: 20,
-            opacity: 0,
-            duration: 0.55,
-          });
-        },
-        "top 85%",
-      );
-
-      const finishReveal = ({ timeline }: Reveal) => {
-        if (timeline.progress() >= 1) return;
-        timeline.scrollTrigger?.kill(false, true);
-        timeline.progress(1);
-      };
-
-      const onFocusIn = (event: FocusEvent) => {
-        const target = event.target;
-        if (!(target instanceof Element)) return;
-
-        for (const item of reveals) {
-          if (item.container.contains(target)) {
-            finishReveal(item);
-          }
-        }
-      };
-
-      root.addEventListener("focusin", onFocusIn, true);
-
-      const faqList = root.querySelector<HTMLElement>(".lp-faq");
-      const refreshOnToggle = () => ScrollTrigger.refresh();
-      faqList?.addEventListener("toggle", refreshOnToggle, true);
-
-      let active = true;
-      if (document.fonts) {
-        document.fonts.ready.then(() => {
-          if (active) ScrollTrigger.refresh();
-        });
+    const pending = new Set<HTMLElement>();
+    const viewportHeight = window.innerHeight;
+    for (const section of sections) {
+      // Section yang sudah di viewport saat mount dibiarkan tampil tanpa kedip.
+      if (section.getBoundingClientRect().top <= viewportHeight) {
+        section.classList.add("is-revealed");
+      } else {
+        pending.add(section);
       }
+    }
 
-      return () => {
-        active = false;
-        root.removeEventListener("focusin", onFocusIn, true);
-        faqList?.removeEventListener("toggle", refreshOnToggle, true);
-      };
-    });
-  });
+    root.dataset.reveal = "ready";
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const section = entry.target as HTMLElement;
+          observer.unobserve(section);
+          pending.delete(section);
+          section.classList.add("is-revealed");
+        }
+      },
+      { rootMargin: "0px 0px -15% 0px" },
+    );
+
+    for (const section of pending) observer.observe(section);
+
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      for (const section of pending) {
+        if (!section.contains(target)) continue;
+        observer.unobserve(section);
+        pending.delete(section);
+        section.classList.add("is-revealed");
+      }
+    };
+
+    root.addEventListener("focusin", onFocusIn, true);
+
+    return () => {
+      observer.disconnect();
+      root.removeEventListener("focusin", onFocusIn, true);
+      window.removeEventListener("beforeprint", onBeforePrint);
+    };
+  }, []);
 
   return null;
 }

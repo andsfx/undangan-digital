@@ -70,8 +70,8 @@ components:
     backgroundColor: "{colors.deep-field}"
     textColor: "{colors.paper-bright}"
     rounded: "{rounded.md}"
-    padding: "0 18px"
-    height: "44px"
+    padding: "0.625rem 1.15rem"
+    minHeight: "44px"
   button-primary-hover:
     backgroundColor: "{colors.stamp-teal-deep}"
     textColor: "{colors.paper-bright}"
@@ -169,7 +169,7 @@ The guest invitation resolves its colours from the theme preset stored in `invit
 First Class is the canonical cover: navy head bar, champagne 2px rule, ivory stub. `components/invitation/theme.tsx` derives `--bw-*` tokens and `lib/invitation/contrast.ts` guarantees AA text contrast and a 3:1 field boundary for custom colour overrides as well.
 
 ### Named Rules
-**The Champagne Line Rule.** Champagne gold is a line and a highlight, never a wash. It draws the 2px rule under navy header bars, the focus ring on dark surfaces, the top edge of the complete package card, and the brand dot. For text on light surfaces use `--bp-gold-text` (`#7d5e29`), never `--bp-gold`.
+**The Champagne Line Rule.** Champagne gold is a line and a highlight, never a wash. It draws the 2px rule under navy header bars, the focus ring on dark surfaces, the full border of the complete package card (`.lp-price-card--full`: `1px solid --bp-gold`, not a `border-top: 3px`), and the brand dot. For text on light surfaces use `--bp-gold-text` (`#7d5e29`), never `--bp-gold`.
 
 **The Paper Rule.** Every surface that carries reading content is paper or paper-bright. Deep navy belongs to the field around the document, not behind long text.
 
@@ -239,8 +239,8 @@ Borders are 1px rules; a card may pair a hairline border with the short card lif
 ## Components
 
 ### Buttons
-- **Shape:** 10px rectangle, 44px minimum height (36px for `.bp-button--sm` on fine pointers).
-- **Primary** (`.bp-button`): navy `#0f1e36` ground with white text; hover `#1b3154`.
+- **Shape:** 10px rectangle, 44px minimum height (`min-height: 44px`; 36px for `.bp-button--sm` on fine pointers), padding `0.625rem 1.15rem`.
+- **Primary** (`.bp-button`): navy `#0f1e36` ground with white text, padding `0.625rem 1.15rem`; hover `#1b3154`.
 - **Ghost** (`.bp-button--ghost`): transparent ground, `--bp-line-strong` stroke, ink text; hover `--bp-gold-soft` fill with `--bp-gold` border.
 - **Gold** (`.bp-button--gold`): `#b8965a` ground with `#0f1e36` text, for the single highlight action on navy.
 - **Light** (`.bp-button--light`): ivory ground with ink text, used on navy hero and close cards.
@@ -277,7 +277,7 @@ Borders are 1px rules; a card may pair a hairline border with the short card lif
 - **Error / Disabled:** error copy uses `--bp-danger` / `--bp-danger-strong` on `--bp-danger-soft`; read-only fields use the Stub ground and Muted text.
 
 ### Navigation
-- **Landing:** mono uppercase links on navy; the "Coba gratis" link is a 10px champagne-outlined button whose hover fills `#b8965a` with navy text. The header sits on a champagne hairline. Below 900px secondary links collapse; below 620px the header keeps the wordmark `Vowed.` and the CTA.
+- **Landing:** mono uppercase links on navy; the "Coba gratis" link is a 10px champagne-outlined button whose hover fills `#b8965a` with navy text. The header sits on a champagne hairline. Below 900px secondary links collapse and a horizontal section nav bar (`.lp-subnav`, scrollable, mono uppercase) appears beneath the header; below 620px the header keeps the wordmark `Vowed.` and the CTA.
 - **Auth:** wordmark `Vowed.` in Cormorant Garamond 600 with a champagne dot; the form sits in a boarding-ticket card whose navy head strip reads "Undangan pribadi / Akses pemilik"; footer link is sage on navy.
 - **Owner header:** wordmark `Vowed.` in Cormorant, "Undangan saya" and "Vendor" in Plus Jakarta Sans, 44px hit areas; sign-out is a ghost button on navy.
 - **Invitation tabs:** horizontally scrollable strip with mono group labels on desktop (hidden on mobile), active tab as a navy pill; the active tab is scrolled into view.
@@ -285,7 +285,7 @@ Borders are 1px rules; a card may pair a hairline border with the short card lif
 
 ## Motion
 
-Motion is expressed through CSS custom properties and short transitions; the landing uses GSAP + ScrollTrigger (`app/(landing)/landing-motion.tsx`) only for opacity reveals below the fold, and `app/(public)/invitation.css` uses GSAP for the cover tear and boarding pass. Timing tokens: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`; state changes 140–200ms; entrance 400–650ms. Every animation is gated by `prefers-reduced-motion: reduce` — transitions collapse to none and transforms are disabled. No `framer-motion` dependency is used.
+Motion is expressed through CSS custom properties and short transitions. The landing (`app/(landing)/landing-motion.tsx`) now uses `IntersectionObserver` plus lightweight CSS transitions for below-the-fold reveals — no GSAP. GSAP remains in `app/(public)` for the cover tear and boarding pass animations (`app/(public)/invitation.css`). Timing tokens: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`; state changes 140–200ms; entrance 400–650ms. Every animation is gated by `prefers-reduced-motion: reduce` — transitions collapse to none and transforms are disabled. No `framer-motion` dependency is used.
 
 ## Do's and Don'ts
 
