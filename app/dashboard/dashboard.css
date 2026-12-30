@@ -11,9 +11,8 @@
   cursor: not-allowed;
 }
 
-.owner-surface :where(button, a[href]):active {
+.owner-surface :where(a[href]:not(.bp-button):not(.bp-chip):not(.bp-seg-btn)):active {
   text-decoration-thickness: 2px;
-  filter: brightness(0.9);
 }
 
 @layer components {
@@ -152,7 +151,13 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     text-decoration: none;
-    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    transition: transform 150ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bp-chip:active:not(:disabled) {
+      transform: scale(0.97);
+    }
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -193,8 +198,46 @@
   }
 }
 
+.bp-dialog {
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: center;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+.bp-dialog::backdrop {
+  opacity: 1;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.bp-sticky-bar {
+  opacity: 1;
+  transform: translateY(0);
+  transition: transform 220ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+
+@starting-style {
+  .bp-dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  .bp-dialog[open]::backdrop {
+    opacity: 0;
+  }
+
+  .bp-sticky-bar {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .owner-surface .bp-button {
+  .owner-surface .bp-button,
+  .owner-surface .bp-chip,
+  .bp-dialog,
+  .bp-dialog::backdrop,
+  .bp-sticky-bar {
     transition: none;
   }
 }
@@ -243,15 +286,17 @@
   background-color: var(--bp-teal);
 }
 
-.owner-surface .bg-neutral-900:hover,
-.owner-surface .hover\:bg-neutral-700:hover,
-.owner-surface .hover\:bg-neutral-800:hover {
-  background-color: var(--bp-teal-strong);
-}
+@media (hover: hover) and (pointer: fine) {
+  .owner-surface .bg-neutral-900:hover,
+  .owner-surface .hover\:bg-neutral-700:hover,
+  .owner-surface .hover\:bg-neutral-800:hover {
+    background-color: var(--bp-teal-strong);
+  }
 
-.owner-surface .hover\:bg-neutral-100:hover,
-.owner-surface .hover\:bg-neutral-50:hover {
-  background-color: var(--bp-stub);
+  .owner-surface .hover\:bg-neutral-100:hover,
+  .owner-surface .hover\:bg-neutral-50:hover {
+    background-color: var(--bp-stub);
+  }
 }
 
 .owner-surface .text-white {

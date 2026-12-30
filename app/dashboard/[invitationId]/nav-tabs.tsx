@@ -138,7 +138,7 @@ export function InvitationTabs({
                     key={tab.label}
                     href={href}
                     aria-label={tabAriaLabel}
-                    className="inline-flex min-h-11 items-center rounded-[10px] px-3 text-[var(--bp-muted)] transition hover:bg-[var(--bp-stub)] hover:text-[var(--bp-ink)]"
+                    className="inline-flex min-h-11 items-center rounded-[10px] px-3 text-[var(--bp-muted)] transition-colors duration-150 hover:bg-[var(--bp-stub)] hover:text-[var(--bp-ink)]"
                   >
                     {tab.label}
                     {badge}

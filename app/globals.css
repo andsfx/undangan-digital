@@ -53,6 +53,8 @@
 html {
   background: var(--bp-deep);
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -78,6 +80,25 @@ body {
   :where(a, button, input, textarea, select, summary):focus-visible {
     outline: 2px solid var(--bp-teal);
     outline-offset: 3px;
+  }
+
+  :where(button, a[href], [role="button"], summary) {
+    touch-action: manipulation;
+  }
+
+  :where(button, [role="button"], summary, .bp-chip, .bp-seg-btn) {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  @media (pointer: coarse) {
+    .bp-field,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
 }
 
@@ -125,7 +146,7 @@ body {
   padding: 0.625rem 1.15rem;
   line-height: 1.25;
   text-decoration: none;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  transition: transform 150ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -258,6 +279,17 @@ body {
   color: var(--bp-muted);
 }
 
+/* Cegah auto-zoom iOS Safari: harus di layer yang sama dengan `.bp-field`
+   agar menang atas `font-size: 0.875rem` di atas. */
+@media (pointer: coarse) {
+  .bp-field,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 .bp-rule {
   border: 0;
   border-top: 1px solid var(--bp-line);
@@ -373,7 +405,7 @@ body {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition: transform 150ms var(--ease-out), background-color 160ms ease, color 160ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -389,10 +421,22 @@ body {
   background: var(--bp-deep);
   color: var(--bp-paper);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bp-button:active:not(:disabled),
+  .bp-seg-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .bp-button,
+  .bp-seg-btn {
+    transition: none;
   }
 }

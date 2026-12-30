@@ -154,7 +154,7 @@ export function FileDropzone({
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         className={[
-          "mt-1 rounded-[12px] border border-dashed p-3 transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--bp-deep)]",
+          "mt-1 rounded-[12px] border border-dashed p-3 transition-colors duration-150 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--bp-deep)]",
           error
             ? "border-[var(--bp-danger)] bg-[var(--bp-danger-soft)]"
             : dragging

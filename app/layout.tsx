@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
@@ -41,6 +41,14 @@ const caveat = localFont({
 });
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: "#0f1e36",
+};
 
 export const metadata: Metadata = {
   ...(baseUrl ? { metadataBase: new URL(baseUrl) } : {}),

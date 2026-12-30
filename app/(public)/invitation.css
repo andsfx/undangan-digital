@@ -600,6 +600,14 @@ html:has(.inv-lightbox[open]),
   border-bottom: 1px solid var(--bw-border);
 }
 
+.inv-shell:not(.is-contained) .bw-nav {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.inv-shell:not(.is-contained) .bw-quick-nav {
+  top: calc(57px + env(safe-area-inset-top, 0px));
+}
+
 .bw-nav-inner {
   max-width: var(--bw-max, 980px);
   margin: 0 auto;
@@ -648,9 +656,11 @@ html:has(.inv-lightbox[open]),
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-.bw-nav-pill:hover {
-  color: var(--bw-ink);
-  background: var(--bw-accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .bw-nav-pill:hover {
+    color: var(--bw-ink);
+    background: var(--bw-accent-soft);
+  }
 }
 
 .bw-nav-pill.is-active {
@@ -694,11 +704,13 @@ html:has(.inv-lightbox[open]),
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
+  transition: transform 150ms var(--ease-out), background-color 0.18s ease, border-color 0.18s ease;
 }
 
-.bw-cover-btn:hover {
-  border-color: var(--bw-accent);
+@media (hover: hover) and (pointer: fine) {
+  .bw-cover-btn:hover {
+    border-color: var(--bw-accent);
+  }
 }
 
 .bw-quick-nav {
@@ -759,6 +771,7 @@ html:has(.inv-lightbox[open]),
   border: 1px solid var(--bw-border);
   border-radius: 16px;
   box-shadow: var(--bw-shadow);
+  transform-origin: top right;
 }
 
 .bw-controls-stack.is-open .bw-controls-list {
@@ -783,6 +796,7 @@ html:has(.inv-lightbox[open]),
   color: var(--bw-on-fill);
   border: 1px solid var(--bw-accent-text);
   cursor: pointer;
+  transition: transform 150ms var(--ease-out);
 }
 
 .bw-ctrl-btn--dark {
@@ -899,11 +913,7 @@ html:has(.inv-lightbox[open]),
   line-height: 1.25;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .bw-btn:active { transform: scale(0.98); }
+  transition: transform 150ms var(--ease-out), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
 }
 
 .bw-btn:disabled {
@@ -924,9 +934,11 @@ html:has(.inv-lightbox[open]),
   border-color: var(--bw-border-strong);
 }
 
-.bw-btn--outline:hover:not(:disabled) {
-  background: var(--bw-accent-soft);
-  border-color: var(--bw-accent);
+@media (hover: hover) and (pointer: fine) {
+  .bw-btn--outline:hover:not(:disabled) {
+    background: var(--bw-accent-soft);
+    border-color: var(--bw-accent);
+  }
 }
 
 .bw-btn--gold,
@@ -976,7 +988,7 @@ html:has(.inv-lightbox[open]),
   font-size: 10.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: transform 150ms var(--ease-out), background-color 0.18s ease, color 0.18s ease;
 }
 
 .bw-seg-btn.is-active {
@@ -1678,7 +1690,7 @@ html:has(.inv-lightbox[open]),
   justify-content: center;
   gap: 10px;
   cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 160ms var(--ease-out), border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .bw-visa-stamp-wrap {
@@ -1841,7 +1853,7 @@ html:has(.inv-lightbox[open]),
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .inv-gallery__image {
-    transition: transform 0.2s ease-out;
+    transition: transform 200ms var(--ease-out);
   }
 
   .inv-gallery__trigger:hover .inv-gallery__image {
@@ -2133,12 +2145,14 @@ html:has(.inv-lightbox[open]),
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: filter 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+  transition: transform 150ms var(--ease-out), filter 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 }
 
-.bw-cargo-card .inv-gift__copy:hover:not(:disabled) {
-  background: var(--bw-accent-soft);
-  border-color: var(--bw-accent);
+@media (hover: hover) and (pointer: fine) {
+  .bw-cargo-card .inv-gift__copy:hover:not(:disabled) {
+    background: var(--bw-accent-soft);
+    border-color: var(--bw-accent);
+  }
 }
 
 .bw-metallic-foot .inv-field {
@@ -2310,7 +2324,7 @@ html:has(.inv-lightbox[open]),
   font-weight: 600;
   cursor: pointer;
   text-align: center;
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition: transform 150ms var(--ease-out), background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
 .inv-choice input {
@@ -2371,6 +2385,7 @@ html:has(.inv-lightbox[open]),
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 150ms var(--ease-out);
 }
 
 .inv-stepper__button:disabled {
@@ -2481,9 +2496,8 @@ html:has(.inv-lightbox[open]),
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: filter 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+  transition: transform 150ms var(--ease-out), filter 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 }
-
 
 .inv-button--ghost {
   background: transparent;
@@ -2491,10 +2505,12 @@ html:has(.inv-lightbox[open]),
   border-color: var(--bw-border-strong);
 }
 
-.inv-button--ghost:hover:not(:disabled) {
-  background: var(--bw-accent-soft);
-  border-color: var(--bw-accent);
-  filter: none;
+@media (hover: hover) and (pointer: fine) {
+  .inv-button--ghost:hover:not(:disabled) {
+    background: var(--bw-accent-soft);
+    border-color: var(--bw-accent);
+    filter: none;
+  }
 }
 
 
@@ -2563,6 +2579,7 @@ html:has(.inv-lightbox[open]),
   gap: 10px;
   max-height: 460px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .bw-wish-item {
@@ -3045,6 +3062,23 @@ html:has(.inv-lightbox[open]),
   .bw-kpi-label { letter-spacing: 0.08em; }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .bw-btn:active:not(:disabled),
+  .inv-button:active:not(:disabled),
+  .inv-gift__copy:active:not(:disabled),
+  .bw-ctrl-btn:active:not(:disabled),
+  .bw-cover-btn:active:not(:disabled),
+  .inv-stepper__button:active:not(:disabled),
+  .bw-stamp-btn:active:not(:disabled),
+  .bw-seg-btn:active:not(:disabled),
+  .inv-choice:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .inv-root :is(a, button, .inv-choice) { transition: none; }
+  .inv-root :is(.bw-btn, .inv-button, .inv-gift__copy, .bw-ctrl-btn, .bw-cover-btn, .inv-stepper__button, .bw-stamp-btn, .bw-seg-btn, .inv-choice):active {
+    transform: none;
+  }
 }

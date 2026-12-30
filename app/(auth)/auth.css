@@ -21,7 +21,8 @@
   margin-inline: auto;
   flex-direction: column;
   justify-content: center;
-  padding-block: 2.5rem;
+  padding-top: calc(2.5rem + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .auth-brand {
@@ -133,14 +134,17 @@
   text-underline-offset: 0.3em;
 }
 
-.auth-link:hover {
-  color: var(--bp-ink);
+@media (hover: hover) and (pointer: fine) {
+  .auth-link:hover {
+    color: var(--bp-ink);
+  }
 }
 
 @media (max-width: 420px) {
   .auth-wrap {
     width: min(100% - 1.5rem, 28rem);
-    padding-block: 1.25rem;
+    padding-top: calc(1.25rem + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   }
 
   .auth-panel {

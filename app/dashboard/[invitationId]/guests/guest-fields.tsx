@@ -89,6 +89,8 @@ export function GuestFieldset({
             id={`${prefix}-phone`}
             name="phone"
             type="tel"
+            inputMode="tel"
+            autoComplete="tel"
             defaultValue={draftText("phone", guest?.phone ?? "")}
             placeholder="0812…"
             aria-invalid={errors.phone ? true : undefined}
@@ -128,6 +130,7 @@ export function GuestFieldset({
             id={`${prefix}-seats`}
             name="seats"
             type="number"
+            inputMode="numeric"
             min={1}
             max={20}
             step={1}

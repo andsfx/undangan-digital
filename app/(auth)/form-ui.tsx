@@ -40,6 +40,9 @@ export function Field({
         name={id}
         type={type}
         autoComplete={autoComplete}
+        autoCapitalize={type === "email" ? "none" : undefined}
+        autoCorrect={type === "email" ? "off" : undefined}
+        spellCheck={type === "email" ? false : undefined}
         required
         minLength={minLength}
         className={FIELD_CLASS}

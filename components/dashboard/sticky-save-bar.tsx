@@ -26,7 +26,7 @@ export function StickySaveBar({
     <div
       role="region"
       aria-label="Simpan perubahan"
-      className="bp-on-dark fixed inset-x-0 bottom-0 z-40 border-t-2 border-[var(--bp-gold)] bg-[var(--bp-deep)] px-3 py-3 shadow-[0_-10px_30px_rgba(10,18,32,0.32)] sm:px-5"
+      className="bp-sticky-bar bp-on-dark fixed inset-x-0 bottom-0 z-40 border-t-2 border-[var(--bp-gold)] bg-[var(--bp-deep)] pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] shadow-[0_-10px_30px_rgba(10,18,32,0.32)] sm:pl-[max(1.25rem,env(safe-area-inset-left,0px))] sm:pr-[max(1.25rem,env(safe-area-inset-right,0px))]"
     >
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm text-[var(--bp-paper)]" aria-live="polite">

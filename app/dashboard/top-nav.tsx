@@ -57,7 +57,7 @@ export function TopNav({ superadmin }: { superadmin: boolean }) {
               <Link
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-1.5 text-xs font-medium transition sm:px-2 sm:text-sm ${
+                className={`relative inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-1.5 text-xs font-medium transition-colors duration-150 sm:px-2 sm:text-sm ${
                   active
                     ? "text-[var(--bp-paper)]"
                     : "text-[rgba(246,245,241,0.78)] hover:text-[var(--bp-paper)]"
@@ -71,7 +71,7 @@ export function TopNav({ superadmin }: { superadmin: boolean }) {
                 ) : null}
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-x-1.5 bottom-1 h-0.5 rounded-full transition sm:inset-x-2 ${
+                  className={`absolute inset-x-1.5 bottom-1 h-0.5 rounded-full transition-colors duration-150 sm:inset-x-2 ${
                     active ? "bg-[var(--bp-gold)]" : "bg-transparent"
                   }`}
                 />
