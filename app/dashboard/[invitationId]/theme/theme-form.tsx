@@ -7,7 +7,7 @@ import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
 import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import { GUEST_TITLES } from "@/lib/dashboard/guest-utils";
 import { themeContrastIssues } from "@/lib/invitation/contrast";
-import { samePalette, THEME_PRESETS, themePreset, type ThemeColors } from "@/lib/invitation/themes";
+import { samePalette, themePreset, type ThemeColors } from "@/lib/invitation/themes";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FileDropzone } from "@/components/dashboard/file-dropzone";
 import { StickySaveBar } from "@/components/dashboard/sticky-save-bar";
@@ -117,7 +117,7 @@ export function ThemeForm({
     INITIAL_ACTION_STATE,
   );
 
-  const [themeKey, setThemeKey] = useState(initialThemeKey);
+  const selectedPreset = themePreset(initialThemeKey);
   const [colors, setColors] = useState<ThemeColors>(initialColors);
   const [order, setOrder] = useState<string[]>(initialOrder);
   const [visibility, setVisibility] = useState<Record<string, boolean>>(initialVisibility);
@@ -138,7 +138,6 @@ export function ThemeForm({
   function discardChanges() {
     dirtyRef.current = false;
     setIsDirty(false);
-    setThemeKey(initialThemeKey);
     setColors(initialColors);
     setOrder(initialOrder);
     setVisibility(initialVisibility);
@@ -186,7 +185,6 @@ export function ThemeForm({
 
   const errors = settingsState.fieldErrors ?? {};
   const sectionsByKey = new Map(sections.map((section) => [section.key, section]));
-  const selectedPreset = themePreset(themeKey);
   const presetMatches = samePalette(colors, selectedPreset.colors);
   const contrastIssues = themeContrastIssues(colors);
 
@@ -283,57 +281,41 @@ export function ThemeForm({
         <section className="bp-panel p-6 sm:p-8">
           <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">Tema</h2>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
-            Pilih preset sebagai titik awal, lalu sesuaikan warnanya.
+            Undangan memakai tema {selectedPreset.label} sebagai dasar; Anda tetap bisa menyesuaikan warnanya di bawah.
           </p>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {THEME_PRESETS.map((preset) => {
-              const active = themeKey === preset.key;
-              return (
-                <label
-                  key={preset.key}
-                  className={
-                    active
-                      ? "cursor-pointer rounded-xl border-2 border-[var(--bp-deep)] p-3"
-                      : "cursor-pointer rounded-xl border border-[var(--bp-line)] p-3 hover:border-[var(--bp-line-strong)]"
-                  }
-                >
-                  <span className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name="theme_key"
-                      value={preset.key}
-                      checked={active}
-                      onChange={() => {
-                        setThemeKey(preset.key);
-                        setColors({ ...preset.colors });
-                      }}
-                      onClick={() => {
-                        setThemeKey(preset.key);
-                        setColors({ ...preset.colors });
-                      }}
-                      className="h-4 w-4"
-                    />
-                    <span className="text-sm font-medium">{preset.label}</span>
-                  </span>
-                  <span className="mt-2 flex gap-1" aria-hidden="true">
-                    {Object.values(preset.colors).map((color) => (
-                      <span
-                        key={color}
-                        className="h-5 w-5 rounded-full border border-black/10"
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </span>
-                </label>
-              );
-            })}
+          <input type="hidden" name="theme_key" value={selectedPreset.key} />
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-[var(--bp-deep)] bg-[var(--bp-paper)]/60 p-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-semibold text-[var(--bp-ink)]">{selectedPreset.label}</span>
+              <span className="bp-badge bp-badge--gold">Tema aktif</span>
+              <span className="flex gap-1.5" aria-hidden="true">
+                {Object.values(selectedPreset.colors).map((color) => (
+                  <span
+                    key={color}
+                    className="h-5 w-5 rounded-full border border-black/10"
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </span>
+            </div>
+            {presetMatches ? null : (
+              <button
+                type="button"
+                onClick={() => {
+                  setColors({ ...selectedPreset.colors });
+                  markDirty();
+                }}
+                className="bp-button bp-button--ghost bp-button--sm"
+              >
+                Reset ke {selectedPreset.label}
+              </button>
+            )}
           </div>
           <FieldError id="theme_key" message={errors.theme_key} />
           {presetMatches ? null : (
             <p className="mt-2 text-xs text-[var(--bp-muted)]">
-              Warna tersimpan berbeda dari preset {selectedPreset.label}. Pilih preset itu untuk
-              menerapkan palet barunya.
+              Warna tersimpan berbeda dari palet standar {selectedPreset.label}.
             </p>
           )}
 

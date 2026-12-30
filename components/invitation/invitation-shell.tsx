@@ -142,7 +142,6 @@ export function InvitationShell({
   quickNav,
   desktopNav,
   isDemo = false,
-  initialThemeKey = "editorial-ivory",
   contained = false,
   initialOpen = false,
   initialSection,
@@ -417,7 +416,7 @@ export function InvitationShell({
 
   return (
     <div ref={shellRef} className={`inv-shell${covered ? "" : ` is-${phase}`}${contained ? " is-contained" : ""}`}>
-      {isDemo ? <div inert={!opened}><DemoThemeBar initialThemeKey={initialThemeKey} /></div> : null}
+      {isDemo ? <div inert={!opened}><DemoThemeBar /></div> : null}
       {!opened ? (
         <CoverGate
           {...cover}

@@ -144,7 +144,7 @@ export function buildReadinessChecklist(input: ReadinessInput): ReadinessCheckli
       label: "Tema, galeri & hadiah",
       detail: hasAppearance
         ? "Tampilan undangan sudah dipersonalisasi."
-        : "Pilih tema, unggah galeri, atau tambahkan info hadiah.",
+        : "Sesuaikan warna tampilan, unggah galeri, atau tambahkan info hadiah.",
       href: "/theme",
       done: hasAppearance,
     },

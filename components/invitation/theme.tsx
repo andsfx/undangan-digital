@@ -24,7 +24,7 @@ export function buildBoardingThemeVars(
   themeKey: string,
 ): Record<string, string> {
   const resolved = resolveThemeColors(themeKey, colors);
-  const firstClass = themeKey === "editorial-ivory" && samePalette(resolved, THEME_PRESETS[0].colors);
+  const firstClass = samePalette(resolved, THEME_PRESETS[0].colors);
   const dark = isDarkHex(resolved.bg);
   const accent = firstClass ? "#B8965A" : resolved.accent;
   const accentText = readableAccent(resolved);

@@ -141,7 +141,7 @@
         "name": "Landing Specimen Ticket",
         "kind": "custom",
         "refersTo": "ticket",
-        "description": "Hero specimen with theme switcher over First Class, Deep Teal, Stub Sand, and Midnight; defaults to First Class.",
+        "description": "Hero specimen in the First Class theme.",
         "html": "<article class=\"lp-ticket\"><div class=\"lp-ticket-head\"><span>Boarding pass</span><span>Undangan pribadi</span></div><div class=\"lp-route\"><p>Rangga</p><div class=\"lp-route-mid\"><span>&amp;</span></div><p>Ayu</p></div><div class=\"lp-stub\"><a class=\"bp-button\">Buka undangan</a></div></article>",
         "css": ".lp-ticket { --lt-bg: #f6f5f1; --lt-surface: #ffffff; --lt-text: #0f1e36; --lt-muted: #58657a; --lt-accent: #7d5e29; --lt-fill: #0f1e36; --lt-on-fill: #ffffff; --lt-border: #76808f; --lt-head-bg: #0f1e36; --lt-head-fg: #ffffff; --lt-head-accent: #b8965a; border-radius: 18px; background: var(--lt-surface); box-shadow: var(--bp-shadow); } .lp-ticket-head { display: flex; justify-content: space-between; padding: 0.85rem 1.25rem; background: var(--lt-head-bg); border-bottom: 2px solid var(--lt-head-accent); color: var(--lt-head-fg); font: 700 0.6875rem/1.5 var(--font-code); letter-spacing: 0.16em; text-transform: uppercase; }"
       },
@@ -173,7 +173,7 @@
   },
   "narrative": {
     "northStar": "The Personal Boarding Pass — First-Class Rimowa",
-    "overview": "A wedding invitation as one personal travel document per guest, in one First-Class Rimowa world across Landing, Auth, Dashboard, and Public Invitation. Deep navy #0f1e36 is the travel hall; Rimowa ivory #f6f5f1 with a 12px groove is the paper; champagne gold #b8965a is the single accent line and #7d5e29 the AA text gold on light surfaces. The couple issues the ticket, the guest recognises their name and the way in, and the owner reads the same data as a manifest. Airline branding, QR check-in, and invented classes are explicitly out of scope; Deep Teal survives only as one of the four guest theme presets.",
+    "overview": "A wedding invitation as one personal travel document per guest, in one First-Class Rimowa world across Landing, Auth, Dashboard, and Public Invitation. Deep navy #0f1e36 is the travel hall; Rimowa ivory #f6f5f1 with a 12px groove is the paper; champagne gold #b8965a is the single accent line and #7d5e29 the AA text gold on light surfaces. The couple issues the ticket, the guest recognises their name and the way in, and the owner reads the same data as a manifest. Airline branding, QR check-in, and invented classes are explicitly out of scope.",
     "keyCharacteristics": [
       "Paper ticket on a deep navy field, with a navy head bar, 2px champagne rule, perforated stub, and notches.",
       "Cormorant Garamond 600 names and titles, Plus Jakarta Sans reading, JetBrains Mono data, Caveat one annotation per band.",

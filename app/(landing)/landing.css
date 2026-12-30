@@ -216,10 +216,6 @@
     animation-delay: 380ms;
   }
 
-  .lp-page .lp-theme-switcher {
-    animation: lp-hero-fade 250ms var(--ease-out) 340ms backwards;
-  }
-
   .lp-page .lp-ticket {
     animation: lp-ticket-in 650ms var(--ease-out) 350ms backwards;
   }
@@ -318,75 +314,6 @@
   gap: 0.85rem;
   width: min(100%, 27rem);
   margin-left: auto;
-}
-
-.lp-theme-switcher {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.45rem;
-}
-
-.lp-theme-pill {
-  display: inline-flex;
-  min-height: 44px;
-  min-width: 44px;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  border: 1px solid var(--bp-line-light);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--bp-light);
-  cursor: pointer;
-  font-family: var(--font-code);
-  font-size: 0.6875rem;
-  letter-spacing: 0.07em;
-  padding: 0.45rem 0.7rem;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition:
-    transform 140ms var(--ease-out),
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .lp-theme-pill:hover {
-    border-color: var(--bp-sage);
-    color: var(--bp-paper);
-  }
-}
-
-.lp-theme-pill.is-active {
-  border-color: var(--bp-sage);
-  background: var(--bp-deep-2);
-  color: var(--bp-paper);
-}
-
-.lp-theme-pill:focus-visible {
-  outline-color: var(--bp-gold);
-}
-
-.lp-theme-pill:active {
-  transform: scale(0.97);
-}
-
-.lp-theme-swatch {
-  position: relative;
-  display: inline-block;
-  flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-  border: 2px solid;
-  border-radius: 50%;
-}
-
-.lp-theme-swatch span {
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
 }
 
 .lp-ticket {
@@ -1416,35 +1343,6 @@
 
 /* --- Responsif --- */
 
-/* Desktop: empat pill tema harus muat satu baris penuh di kolom specimen
-   (27rem) agar bagian bawah tiket tidak terdorong keluar layar 1280×720. */
-@media (min-width: 901px) {
-  .lp-theme-pill {
-    gap: 0.3rem;
-    font-size: 0.625rem;
-    letter-spacing: 0.04em;
-    padding: 0.35rem 0.55rem;
-  }
-
-  .lp-theme-swatch {
-    width: 12px;
-    height: 12px;
-  }
-
-  .lp-theme-swatch span {
-    inset: 2px;
-  }
-}
-
-/* Baris penuh tanpa membungkus hanya saat kolom benar-benar cukup lebar;
-   di 901–1119px pill tetap boleh turun baris alih-alih overflow. */
-@media (min-width: 1120px) {
-  .lp-theme-switcher {
-    flex-wrap: nowrap;
-    gap: 0.3rem;
-  }
-}
-
 @media (max-width: 900px) {
   .lp-nav .lp-nav-secondary {
     display: none;
@@ -1465,10 +1363,6 @@
   .lp-specimen {
     margin-left: 0;
     width: min(100%, 30rem);
-  }
-
-  .lp-theme-switcher {
-    justify-content: flex-start;
   }
 
   .lp-steps {
@@ -1550,14 +1444,6 @@
   .lp-stub {
     padding-inline: 1rem;
   }
-
-  .lp-theme-switcher {
-    gap: 0.4rem;
-  }
-
-  .lp-theme-pill {
-    padding: 0.4rem 0.6rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1567,7 +1453,6 @@
 
   .lp-page .bp-button,
   .lp-nav .lp-nav-cta,
-  .lp-theme-pill,
   .lp-ticket,
   .lp-ticket-head,
   .lp-route-mid,
@@ -1581,8 +1466,7 @@
   }
 
   .lp-page .bp-button:active,
-  .lp-nav .lp-nav-cta:active,
-  .lp-theme-pill:active {
+  .lp-nav .lp-nav-cta:active {
     transform: none;
   }
 }

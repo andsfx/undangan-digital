@@ -20,7 +20,7 @@ const PRICING = {
     features: [
       "Menyusun undangan",
       "Mengatur acara",
-      "Mencoba 4 tema",
+      "Mencoba tema & warna",
       "Mengecek alur dashboard",
     ],
     ctaLabel: "Coba buat gratis",
@@ -32,7 +32,7 @@ const PRICING = {
     priceNote: "sekali bayar",
     note: "Aktif selamanya.",
     features: [
-      "Semua 4 tema",
+      "Tema First Class & warna kustom",
       "Tamu & impor CSV",
       "RSVP multi-acara",
       "Amplop digital & QRIS",
@@ -81,8 +81,8 @@ const features = [
 
 const steps = [
   {
-    title: "Buat draf & pilih tema",
-    body: "Isi nama mempelai, tanggal, dan acara. Pilih satu dari empat tema, lalu simpan sebagai draf sampai Anda siap.",
+    title: "Buat draf & atur tampilan",
+    body: "Isi nama mempelai, tanggal, dan acara. Sesuaikan tampilan dan warna undangan, lalu simpan sebagai draf sampai Anda siap.",
   },
   {
     title: "Masukkan daftar tamu",

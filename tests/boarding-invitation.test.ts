@@ -292,4 +292,20 @@ describe("Palet Boarding Wedding", () => {
     assert.equal(custom["--bw-fill"], "#993300");
     assert.ok((contrastRatio(custom["--bw-on-fill"], custom["--bw-fill"]) ?? 0) >= 4.5);
   });
+
+  it("mengalihkan preset pensiun (Deep Teal, Stub Sand, Midnight) ke First Class", () => {
+    assert.deepEqual(
+      THEME_PRESETS.map((preset) => preset.key),
+      ["editorial-ivory"],
+    );
+    const retired = [
+      ["forest-sage", { bg: "#0b2b2b", surface: "#103a39", text: "#f8f2e7", muted: "#b9d3c6", accent: "#b9d3c6" }],
+      ["terracotta-sunset", { bg: "#efe6d6", surface: "#fffdf8", text: "#2e1d15", muted: "#6f5142", accent: "#a8481f" }],
+      ["midnight-ink", { bg: "#101418", surface: "#171d23", text: "#eef2f5", muted: "#a9b8c3", accent: "#c9a86a" }],
+    ] as const;
+    for (const [legacyKey, legacyColors] of retired) {
+      assert.deepEqual(resolveThemeColors(legacyKey, legacyColors), defaultDesignTokens.colors);
+      assert.equal(buildBoardingThemeVars(legacyColors, legacyKey)["--bw-accent"], "#B8965A");
+    }
+  });
 });

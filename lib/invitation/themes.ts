@@ -24,39 +24,6 @@ export const THEME_PRESETS = [
       accent: "#7d5e29",
     },
   },
-  {
-    key: "forest-sage",
-    label: "Deep Teal",
-    colors: {
-      bg: "#0b2b2b",
-      surface: "#103a39",
-      text: "#f8f2e7",
-      muted: "#b9d3c6",
-      accent: "#b9d3c6",
-    },
-  },
-  {
-    key: "terracotta-sunset",
-    label: "Stub Sand",
-    colors: {
-      bg: "#efe6d6",
-      surface: "#fffdf8",
-      text: "#2e1d15",
-      muted: "#6f5142",
-      accent: "#a8481f",
-    },
-  },
-  {
-    key: "midnight-ink",
-    label: "Midnight",
-    colors: {
-      bg: "#101418",
-      surface: "#171d23",
-      text: "#eef2f5",
-      muted: "#a9b8c3",
-      accent: "#c9a86a",
-    },
-  },
 ] as const satisfies readonly ThemePreset[];
 
 export type ThemeKey = (typeof THEME_PRESETS)[number]["key"];
@@ -67,14 +34,29 @@ export function samePalette(colors: ThemeColors, preset: ThemeColors) {
   );
 }
 
-// Dua versi Paper Teal pernah disimpan, termasuk versi data demo sebelum koreksi kontras.
+// Palet preset lama yang sudah pensiun; undangan lama yang masih menyimpan
+// warna default preset tersebut otomatis dialihkan ke First Class, sedangkan
+// warna kustom yang diubah pemilik tetap dihormati.
 const paperTeal = {
   bg: "#f3ede2", surface: "#fffcf6", text: "#1d2a2d", muted: "#656b66", accent: "#1f5a60",
 };
 const paperTealDemo = { ...paperTeal, muted: "#7d827e" };
+const retiredPresets: Record<string, readonly ThemeColors[]> = {
+  "editorial-ivory": [paperTeal, paperTealDemo],
+  "forest-sage": [{
+    bg: "#0b2b2b", surface: "#103a39", text: "#f8f2e7", muted: "#b9d3c6", accent: "#b9d3c6",
+  }],
+  "terracotta-sunset": [{
+    bg: "#efe6d6", surface: "#fffdf8", text: "#2e1d15", muted: "#6f5142", accent: "#a8481f",
+  }],
+  "midnight-ink": [{
+    bg: "#101418", surface: "#171d23", text: "#eef2f5", muted: "#a9b8c3", accent: "#c9a86a",
+  }],
+};
 
 export function resolveThemeColors(key: string, colors: ThemeColors): ThemeColors {
-  if (key === "editorial-ivory" && (samePalette(colors, paperTeal) || samePalette(colors, paperTealDemo))) {
+  const retired = retiredPresets[key];
+  if (retired?.some((palette) => samePalette(colors, palette))) {
     return THEME_PRESETS[0].colors;
   }
   return colors;

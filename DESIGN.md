@@ -154,19 +154,19 @@ The palette is a physical scene: a dark travel hall, a warm ivory document, and 
 - **Light** (`rgba(246, 245, 241, 0.8)`, token `--bp-light`) and **Rule Light** (`rgba(246, 245, 241, 0.18)`, token `--bp-line-light`): secondary copy and dividers on navy.
 - **Error** (`#b42318`, token `--bp-danger`): form error borders and text; `--bp-danger-soft` (`#fdf4f3`) tints the message background.
 
-### Invitation theme presets
+### Invitation theme preset
 
-The guest invitation resolves its colours from the theme preset stored in `invitation_settings.design_tokens`. Four presets ship in `lib/invitation/themes.ts`: **First Class** (`editorial-ivory`), **Deep Teal** (`forest-sage`), **Stub Sand** (`terracotta-sunset`), and **Midnight** (`midnight-ink`). Deep Teal remains one of the four guest choices even though the product chrome no longer uses teal.
+The guest invitation resolves its colours from the theme preset stored in `invitation_settings.design_tokens`. One preset ships in `lib/invitation/themes.ts`: **First Class** (`editorial-ivory`). Retired legacy presets (`forest-sage`, `terracotta-sunset`, `midnight-ink`, and older Paper Teal defaults) automatically resolve to First Class unless the owner customized their colours.
 
-| Role | First Class | Deep Teal | Stub Sand | Midnight |
-| --- | --- | --- | --- | --- |
-| Page background | `#f6f5f1` | `#0b2b2b` | `#efe6d6` | `#101418` |
-| Surface | `#ffffff` | `#103a39` | `#fffdf8` | `#171d23` |
-| Text | `#0f1e36` | `#f8f2e7` | `#2e1d15` | `#eef2f5` |
-| Muted | `#58657a` | `#b9d3c6` | `#6f5142` | `#a9b8c3` |
-| Accent | `#7d5e29` | `#b9d3c6` | `#a8481f` | `#c9a86a` |
+| Role | First Class |
+| --- | --- |
+| Page background | `#f6f5f1` |
+| Surface | `#ffffff` |
+| Text | `#0f1e36` |
+| Muted | `#58657a` |
+| Accent | `#7d5e29` |
 
-The First Class preset is the reference cover: navy head bar, champagne 2px rule, ivory stub. `components/invitation/theme.tsx` derives `--bw-*` tokens and `lib/invitation/contrast.ts` guarantees AA text contrast and a 3:1 field boundary for every preset, including legacy rows.
+First Class is the canonical cover: navy head bar, champagne 2px rule, ivory stub. `components/invitation/theme.tsx` derives `--bw-*` tokens and `lib/invitation/contrast.ts` guarantees AA text contrast and a 3:1 field boundary for custom colour overrides as well.
 
 ### Named Rules
 **The Champagne Line Rule.** Champagne gold is a line and a highlight, never a wash. It draws the 2px rule under navy header bars, the focus ring on dark surfaces, the top edge of the complete package card, and the brand dot. For text on light surfaces use `--bp-gold-text` (`#7d5e29`), never `--bp-gold`.
@@ -232,7 +232,7 @@ Depth is physical, not ambient. The cover ticket and landing specimen are the on
 
 ## Shapes
 
-Tickets have 18px corners on desktop and 14px on small screens; cards and panels use 16px. Inputs and small surfaces use 8–10px. **Action buttons are 10px rectangles** (`.bp-button`, matching `.bw-btn` in the public invitation); **status badges and filter chips are 999px pills** (`.bp-badge`, `.bp-chip`, `.lp-theme-pill`) so the eye separates an action from a status. The perforation is a dashed rule with two 9–12.5px circles cut out of the paper edge, so the field or photo behind shows through; the cut is a background gradient or mask, not a border trick. The two names are joined by an italic ampersand over a dotted route line.
+Tickets have 18px corners on desktop and 14px on small screens; cards and panels use 16px. Inputs and small surfaces use 8–10px. **Action buttons are 10px rectangles** (`.bp-button`, matching `.bw-btn` in the public invitation); **status badges and filter chips are 999px pills** (`.bp-badge`, `.bp-chip`) so the eye separates an action from a status. The perforation is a dashed rule with two 9–12.5px circles cut out of the paper edge, so the field or photo behind shows through; the cut is a background gradient or mask, not a border trick. The two names are joined by an italic ampersand over a dotted route line.
 
 Borders are 1px rules; a card may pair a hairline border with the short card lift, never with the wide page lift. Radii stay in the 8–18px range except for pill status controls. There are no geometric masks or decorative clip paths.
 
@@ -256,7 +256,7 @@ Borders are 1px rules; a card may pair a hairline border with the short card lif
 
 ### Tickets
 - **Cover ticket:** a 370px paper ticket centred on the cover photo or navy field: navy head bar with mono labels and a 2px champagne rule, mono "Mempelai" labels over two names, a dotted route line with the italic ampersand, one script annotation, guest block, and four data fields (date, time, venue, seats/event). The stub repeats the dashed perforation, a deterministic barcode, a booking code, the sole "Buka Undangan" action, and one hint line.
-- **Landing specimen** (`.lp-ticket`): same grammar with a theme switcher over the four presets; `--lt-*` defaults match First Class (`#f6f5f1`, `#ffffff`, `#0f1e36`, `#58657a`, `#7d5e29`, `#0f1e36`). The head strip uses the preset's ink ground and accent rule.
+- **Landing specimen** (`.lp-ticket`): same First Class grammar (`#f6f5f1`, `#ffffff`, `#0f1e36`, `#58657a`, `#7d5e29`, `#0f1e36`) with elevated navy head bar (`#172b4a`) and champagne accent rule (`#b8965a`).
 - **Event ticket:** each event is one card split into a body and an 84px stub. The body carries the flight number micro-label, title, date, time, venue, address, and two actions (map, calendar). The stub carries an event glyph, gate, seats, and a compact barcode.
 - **Opened document:** the same paper logic becomes a 430px column with a mono document head and section bands separated by hairlines.
 - **Notches:** two 10–12.5px circles cut out of the paper edge at the stub seam; the surface behind shows through.
@@ -302,7 +302,7 @@ Motion is expressed through CSS custom properties and short transitions; the lan
 
 ### Don't:
 - **Don't** use airline logos, flight numbers, QR check-in, seat numbers, or fake classes; the ticket is a wedding document.
-- **Don't** reintroduce the old teal field (`#0b2b2b`, `#1f5f58`, `#f8f2e7`) in Landing, Auth, Dashboard, or 404/error pages. Deep Teal lives only inside the guest theme preset.
+- **Don't** reintroduce the old teal field (`#0b2b2b`, `#1f5f58`, `#f8f2e7`) in Landing, Auth, Dashboard, Public Invitation, or 404/error pages.
 - **Don't** add a second kicker above a heading, and never place one above a card title.
 - **Don't** decorate owner surfaces with gradient text, glass, nested cards, or a hero metric panel.
 - **Don't** use JetBrains Mono for paragraphs or long copy; button labels are the one mono exception.
