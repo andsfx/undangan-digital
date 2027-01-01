@@ -1,0 +1,13 @@
+node_modules/
+state/
+session/
+sessions/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.token
+*.pem
+*.log
+.env
+.env.*
+!.env.example

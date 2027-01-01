@@ -5,6 +5,7 @@ import { InvitationWorkspaceShell } from "./workspace-shell";
 
 interface WorkspaceInvitationRow {
   id: string;
+  owner_id: string;
   slug: string;
   status: string;
   groom_nickname: string;
@@ -21,13 +22,13 @@ export default async function InvitationDashboardLayout({
   params: Promise<{ invitationId: string }>;
 }) {
   const { invitationId } = await params;
-  const { role } = await requireMembership(invitationId);
+  const { role, user } = await requireMembership(invitationId);
 
   const supabase = await createServerClient();
   const [invitationResult, wishesResult, eventsResult] = await Promise.all([
     supabase
       .from("invitations")
-      .select("id, slug, status, groom_nickname, bride_nickname, activated_at, deleted_at")
+      .select("id, owner_id, slug, status, groom_nickname, bride_nickname, activated_at, deleted_at")
       .eq("id", invitationId)
       .maybeSingle(),
     supabase
@@ -51,6 +52,7 @@ export default async function InvitationDashboardLayout({
     <InvitationWorkspaceShell
       invitationId={invitationId}
       role={role}
+      actualOwner={invitation.owner_id === user.id}
       context={{
         couple: `${invitation.groom_nickname} & ${invitation.bride_nickname}`,
         slug: invitation.slug,

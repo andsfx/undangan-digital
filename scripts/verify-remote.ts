@@ -16,6 +16,7 @@
  * updated_at harus melompat ke waktu transaksi.
  */
 import "dotenv/config";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -55,6 +56,15 @@ const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
 const C = "33333333-3333-4333-8333-333333333333";
 
+const WA_TABLES = [
+  "wa_attempts",
+  "wa_audit",
+  "wa_jobs",
+  "wa_recipients",
+  "wa_sessions",
+  "wa_unresolved_stops",
+];
+
 const EXPECTED_TABLES = [
   "events",
   "gifts",
@@ -71,6 +81,7 @@ const EXPECTED_TABLES = [
   "rsvp",
   "vendor_contacts",
   "vendors",
+  ...WA_TABLES,
   "wishes",
 ];
 
@@ -87,6 +98,8 @@ const TOUCH_TABLES = [
 const RUN_ID = Date.now().toString(36);
 const MAIN_SLUG = `verify-remote-${RUN_ID}`;
 const TOUCH_SLUG = `verify-remote-touch-${RUN_ID}`;
+const WA_SLUG = `verify-remote-wa-${RUN_ID}`;
+const WA_SITE_URL = "https://example.test";
 
 let db: Client;
 
@@ -107,7 +120,7 @@ function changed(result: { rowCount: number | null }): number {
 }
 
 /** Ganti identitas sesi secara lokal transaksi (otomatis kembali saat ROLLBACK). */
-async function actAs(uid: string | null, role: "authenticated" | "service_role") {
+async function actAs(uid: string | null, role: "anon" | "authenticated" | "service_role") {
   await q("RESET ROLE");
   await q("SELECT set_config('request.jwt.claim.sub', $1, true)", [uid ?? ""]);
   await q("SELECT set_config('request.jwt.claims', $1, true)", [
@@ -164,8 +177,8 @@ async function checkStructure() {
     )
   ).rows.map((row) => row.table_name);
 
-  eq("16 tabel public", tables.length, EXPECTED_TABLES.length);
-  eq("nama 16 tabel sesuai dokumen", tables.join(","), EXPECTED_TABLES.join(","));
+  eq(`${EXPECTED_TABLES.length} tabel public`, tables.length, EXPECTED_TABLES.length);
+  eq(`nama ${EXPECTED_TABLES.length} tabel sesuai dokumen`, tables.join(","), EXPECTED_TABLES.join(","));
 
   eq(
     "13 enum public",
@@ -191,12 +204,13 @@ async function checkStructure() {
     (table) => !rlsRows.some((row) => row.relname === table && row.relrowsecurity),
   );
   record(
-    "RLS aktif 16/16 tabel",
+    `RLS aktif ${EXPECTED_TABLES.length}/${EXPECTED_TABLES.length} tabel`,
     rlsOff.length === 0,
-    `actual=${EXPECTED_TABLES.length - rlsOff.length}/16 expected=16/16${
+    `actual=${EXPECTED_TABLES.length - rlsOff.length}/${EXPECTED_TABLES.length} expected=${EXPECTED_TABLES.length}/${EXPECTED_TABLES.length}${
       rlsOff.length > 0 ? ` off=${rlsOff.join(",")}` : ""
     }`,
   );
+  await checkWhatsAppStructure();
 
   eq(
     "platform_admins tanpa policy",
@@ -323,7 +337,397 @@ async function checkStructure() {
   eq(`${expectedMigrations} migrasi tercatat sukses`, applied, expectedMigrations);
 }
 
+async function checkWhatsAppStructure() {
+  eq(
+    "WA: enam policy SELECT memakai pemilik aktual",
+    await count(
+      `select count(*)::int as n from pg_policies
+        where schemaname = 'public' and tablename = any($1::text[])
+          and policyname = 'wa_actual_owner_read' and cmd = 'SELECT'
+          and roles = array['authenticated']::name[]
+          and position('owner_id = auth.uid()' in qual) > 0
+          and position('invitation_id' in qual) > 0
+          and position('invitations' in qual) > 0`,
+      [WA_TABLES],
+    ),
+    WA_TABLES.length,
+  );
+  eq(
+    "WA: tidak ada policy tulis browser",
+    await count(
+      `select count(*)::int as n from pg_policies
+        where schemaname = 'public' and tablename = any($1::text[])
+          and cmd in ('ALL', 'INSERT', 'UPDATE', 'DELETE')`,
+      [WA_TABLES],
+    ),
+    0,
+  );
+  const tableGrants = (
+    await q<{ role: string; table_name: string }>(
+      `select r.role, c.relname as table_name
+         from pg_class c join pg_namespace n on n.oid = c.relnamespace
+         cross join (values ('anon'), ('authenticated'), ('service_role')) r(role)
+        where n.nspname = 'public' and c.relname = any($1::text[])
+          and (has_table_privilege(r.role, c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+            or has_any_column_privilege(r.role, c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))`,
+      [WA_TABLES],
+    )
+  ).rows;
+  record(
+    "WA: anon, authenticated, service_role tanpa akses tabel langsung",
+    tableGrants.length === 0,
+    `actual=${tableGrants.map((row) => `${row.role}:${row.table_name}`).join(',') || 'none'} expected=none`,
+  );
+
+  const entrypoints = (
+    await q<{ signature: string; exists: boolean; prosecdef: boolean | null; proconfig: string[] | null }>(
+      `select e.signature, p.oid is not null as exists, p.prosecdef, p.proconfig
+         from (values ('public.wa_owner(uuid,uuid,text,jsonb)'),
+                      ('public.wa_worker(text,uuid,text,jsonb)')) e(signature)
+         left join pg_proc p on p.oid = to_regprocedure(e.signature)`,
+    )
+  ).rows;
+  for (const entry of entrypoints) {
+    record(
+      `WA: ${entry.signature} SECURITY DEFINER dengan search_path kosong`,
+      entry.exists && entry.prosecdef === true && Boolean(
+        entry.proconfig?.some((setting) => setting === 'search_path=""' || setting === 'search_path='),
+      ),
+    );
+  }
+  eq(
+    "WA: helper normalisasi tersedia dengan signature yang sesuai",
+    await count(
+      `select count(*)::int as n from pg_proc
+        where oid = to_regprocedure('public.wa_normalize_phone(text)') and provolatile = 'i'`,
+    ),
+    1,
+  );
+  const rpcGrants = (
+    await q<{ signature: string; role: string }>(
+      `select p.oid::regprocedure::text as signature, r.role
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+         cross join (values ('anon'), ('authenticated'), ('service_role')) r(role)
+        where n.nspname = 'public' and left(p.proname, 3) = 'wa_'
+          and has_function_privilege(r.role, p.oid, 'EXECUTE') is distinct from
+            case when p.oid in (to_regprocedure('public.wa_owner(uuid,uuid,text,jsonb)'),
+                               to_regprocedure('public.wa_worker(text,uuid,text,jsonb)'))
+                   then r.role = 'service_role'
+                 when p.oid = to_regprocedure('public.wa_normalize_phone(text)')
+                   then r.role in ('authenticated', 'service_role')
+                 else false end`,
+    )
+  ).rows;
+  record(
+    "WA: izin RPC server dan helper privat sesuai kontrak",
+    rpcGrants.length === 0,
+    `actual=${rpcGrants.map((row) => `${row.role}:${row.signature}`).join(',') || 'sesuai'} expected=sesuai`,
+  );
+}
+
 // ---------------------------------------------------------------- perilaku
+
+type WaSession = {
+  id: string;
+  state: string;
+  queue_state: string;
+  command_version: number;
+  logout_at: string | null;
+  cleanup_at: string | null;
+};
+
+type WaAttempt = {
+  id: string;
+  message_id: string;
+  phone: string;
+  text: string;
+  status: string;
+  sent_at: string | null;
+  delivered_at: string | null;
+  read_at: string | null;
+  confirmed_at: string | null;
+};
+
+type WaJob = {
+  id: string;
+  guest_id: string;
+  phone: string;
+  state: string;
+  text: string;
+  attempts: WaAttempt[];
+};
+
+type WaGuest = {
+  id: string;
+  consent_state: string;
+  fingerprint: string;
+  text: string;
+  blockers: string[];
+};
+
+type WaReply = {
+  ok: boolean;
+  code?: string;
+  session?: WaSession;
+  jobs?: WaJob[];
+  guests?: WaGuest[];
+  job_ids?: string[];
+  attempt?: null;
+  attempt_id?: string;
+  job_id?: string;
+  message_id?: string;
+  phone?: string;
+  text?: string;
+  termination?: {
+    session_id: string;
+    command_version: number;
+    logout: boolean;
+    cleanup: boolean;
+  };
+};
+
+function waOk(name: string, reply: WaReply): WaReply {
+  record(name, reply.ok, reply.code ? "actual=" + reply.code + " expected=ok" : undefined);
+  if (!reply.ok) throw new Error(name + ": " + (reply.code ?? "unknown"));
+  return reply;
+}
+
+function waCode(name: string, reply: WaReply, code: string) {
+  record(name, !reply.ok && reply.code === code,
+    "actual=" + (reply.ok ? "ok" : reply.code ?? "unknown") + " expected=" + code);
+}
+
+function waGuest(reply: WaReply, id: string): WaGuest {
+  const guest = reply.guests?.find((row) => row.id === id);
+  if (!guest) throw new Error("WA: guest fixture tidak ditemukan");
+  return guest;
+}
+
+function waJob(reply: WaReply, id: string): WaJob {
+  const job = reply.jobs?.find((row) => row.id === id);
+  if (!job) throw new Error("WA: job fixture tidak ditemukan");
+  return job;
+}
+
+/** Dipanggil di dalam transaksi checkBehavior; fixture WA tidak dihapus manual. */
+async function checkWhatsAppBehavior() {
+  await actAs(A, "authenticated");
+  await q(
+    "insert into invitations (owner_id,slug,groom_nickname,bride_nickname,status) " +
+      "values ($1,$2,'Andi','Nama','draft')", [A, WA_SLUG],
+  );
+  // SELECT terpisah menunggu AFTER INSERT membuat membership pemilik.
+  const invId = (await q<{ id: string }>(
+    "select id from invitations where slug=$1", [WA_SLUG],
+  )).rows[0].id;
+  await actAs(null, "service_role");
+  await q("update invitations set activated_at=now() where id=$1", [invId]);
+  await actAs(A, "authenticated");
+  await q("update invitations set status='active' where id=$1", [invId]);
+  await q(
+    "insert into invitation_members (invitation_id,user_id,role) " +
+      "values ($1,$2,'viewer'),($1,$3,'editor')", [invId, B, C],
+  );
+  const guests = (await q<{ id: string; name: string; phone: string }>(
+    "insert into guests (invitation_id,name,slug,phone) values " +
+      "($1,'Budi WA','budi-wa','628123450001')," +
+      "($1,'Ani WA','ani-wa','628123450002')," +
+      "($1,'Citra WA','citra-wa','628123450003') returning id,name,phone", [invId],
+  )).rows;
+  const tokenHash = randomBytes(32).toString("hex");
+  const runId = randomUUID();
+  const owner = async (action: string, input: Record<string, unknown> = {}, ownerId = A) =>
+    (await q<{ result: WaReply }>(
+      "select public.wa_owner($1::uuid,$2::uuid,$3::text,$4::jsonb) as result",
+      [ownerId, invId, action, JSON.stringify({ site_url: WA_SITE_URL, ...input })],
+    )).rows[0].result;
+  const worker = async (
+    action: string, input: Record<string, unknown> = {}, hash = tokenHash, run = runId,
+  ) => (await q<{ result: WaReply }>(
+    "select public.wa_worker($1::text,$2::uuid,$3::text,$4::jsonb) as result",
+    [hash, run, action, JSON.stringify(input)],
+  )).rows[0].result;
+
+  for (const table of WA_TABLES) {
+    await expectDenied("WA: browser owner tidak membaca langsung " + table,
+      () => q("select * from public." + table + " limit 1"));
+  }
+  await expectDenied("WA: authenticated tidak memanggil RPC owner", () => owner("status"));
+  await expectDenied("WA: authenticated tidak memanggil RPC worker", () => worker("poll"));
+  for (const phone of ["08123450001", "+62 812-345-0001"]) {
+    eq("WA: normalisasi nomor " + phone, (await q<{ phone: string }>(
+      "select public.wa_normalize_phone($1) as phone", [phone],
+    )).rows[0].phone, "628123450001");
+  }
+  await actAs(null, "anon");
+  await expectDenied("WA: anon tidak memanggil RPC owner", () => owner("status"));
+  await expectDenied("WA: anon tidak memanggil RPC worker", () => worker("poll"));
+
+  await actAs(null, "service_role");
+  for (const table of WA_TABLES) {
+    await expectDenied("WA: service_role tanpa akses langsung " + table,
+      () => q("select * from public." + table + " limit 1"));
+  }
+  waCode("WA: viewer bukan pemilik pengirim", await owner("status", {}, B), "forbidden");
+  waCode("WA: editor bukan pemilik pengirim", await owner("status", {}, C), "forbidden");
+  const connected = waOk("WA: owner membuat sesi", await owner("connect", { token_hash: tokenHash }));
+  if (!connected.session) throw new Error("WA: session fixture tidak terbentuk");
+  const sessionId = connected.session.id;
+  eq("WA: sesi baru dimulai dengan antrean jeda", connected.session.queue_state, "paused");
+  let status = waOk("WA: owner membaca status", await owner("status"));
+  record("WA: status tidak membocorkan token_hash", !JSON.stringify(status).includes(tokenHash));
+  eq("WA: seluruh tamu baru berstatus persetujuan belum tercatat",
+    status.guests?.filter((guest) => guest.consent_state === "unknown" && guest.blockers.includes("consent_missing")).length, 3);
+  const budi = guests.find((guest) => guest.name === "Budi WA");
+  if (!budi) throw new Error("WA: Budi fixture tidak terbentuk");
+  const budiPreview = waGuest(status, budi.id);
+  record("WA: pratinjau berisi nama dan tautan pribadi", budiPreview.text.includes("Budi WA") &&
+    budiPreview.text.includes(WA_SITE_URL + "/" + WA_SLUG + "/budi-wa"));
+  waCode("WA: daftar tamu saja tidak memberi izin kirim", await owner("enqueue", {
+    request_id: randomUUID(), guest_ids: [budi.id], fingerprints: { [budi.id]: budiPreview.fingerprint },
+  }), "consent_missing");
+  waCode("WA: resume memerlukan pengirim siap", await owner("resume"), "sender_not_ready");
+  waCode("WA: token worker salah ditolak", await worker("poll", {}, "0".repeat(64)), "unauthorized");
+  waOk("WA: worker memperoleh lease", await worker("poll"));
+  waCode("WA: lease mencegah worker kedua", await worker("poll", {}, tokenHash, randomUUID()), "worker_busy");
+  waOk("WA: worker melaporkan koneksi siap", await worker("heartbeat", {
+    connection: "open", phone: "081311111111", offline_ready: true,
+  }));
+  waOk("WA: owner memverifikasi nomor pengirim", await owner("verify_sender", {
+    session_id: sessionId, phone: "6281311111111",
+  }));
+
+  const grantedAt = (await q<{ granted_at: string }>(
+    "select (now()-interval '1 hour')::text as granted_at",
+  )).rows[0].granted_at;
+  for (const guest of guests) {
+    waOk("WA: catat izin yang diperoleh untuk " + guest.name, await owner("consent", {
+      guest_id: guest.id, source: "Izin fixture verifier", granted_at: grantedAt,
+    }));
+  }
+  status = waOk("WA: pratinjau setelah persetujuan", await owner("status"));
+  const guestIds = guests.map((guest) => guest.id);
+  const fingerprints = Object.fromEntries(guests.map((guest) => [guest.id, waGuest(status, guest.id).fingerprint]));
+  waCode("WA: satu pratinjau usang menolak seluruh batch", await owner("enqueue", {
+    request_id: randomUUID(), guest_ids: guestIds, fingerprints: { ...fingerprints, [budi.id]: "stale" },
+  }), "preview_changed");
+  eq("WA: batch ditolak tidak meninggalkan job", (await owner("status")).jobs?.length, 0);
+  const requestId = randomUUID();
+  const enqueueInput = { request_id: requestId, guest_ids: guestIds, fingerprints };
+  const queued = waOk("WA: antrekan tiga penerima", await owner("enqueue", enqueueInput));
+  const replayed = waOk("WA: pengulangan request enqueue idempoten", await owner("enqueue", enqueueInput));
+  eq("WA: pengulangan memakai job yang sama", [...(replayed.job_ids ?? [])].sort().join(","),
+    [...(queued.job_ids ?? [])].sort().join(","));
+  eq("WA: pengulangan tidak menambah job", (await owner("status")).jobs?.length, 3);
+  waCode("WA: tujuan yang sudah antre tidak masuk dua kali", await owner("enqueue", {
+    ...enqueueInput, request_id: randomUUID(),
+  }), "already_queued");
+  waOk("WA: owner melanjutkan antrean", await owner("resume"));
+  const first = waOk("WA: worker claim pesan pertama", await worker("claim"));
+  if (!first.job_id || !first.attempt_id || !first.message_id || !first.phone || !first.text) {
+    throw new Error("WA: claim pertama tidak berisi attempt lengkap");
+  }
+  status = waOk("WA: status sesudah claim", await owner("status"));
+  const firstJob = waJob(status, first.job_id);
+  const firstAttempt = firstJob.attempts[0];
+  eq("WA: claim menandai job dispatching", firstJob.state, "dispatching");
+  record("WA: attempt disimpan sebelum kirim", firstJob.attempts.length === 1 &&
+    firstAttempt.id === first.attempt_id && firstAttempt.message_id === first.message_id &&
+    firstAttempt.phone === first.phone && firstAttempt.text === first.text);
+  eq("WA: hanya satu pesan boleh sedang dikirim", (await worker("claim")).attempt, null);
+  waCode("WA: bukti nomor berbeda ditolak", await worker("evidence", {
+    attempt_id: first.attempt_id, message_id: first.message_id, phone: "628199999999", status: "read",
+  }), "evidence_mismatch");
+  waCode("WA: bukti message ID berbeda ditolak", await worker("evidence", {
+    attempt_id: first.attempt_id, message_id: "unrelated", phone: first.phone, status: "read",
+  }), "attempt_mismatch");
+  waOk("WA: bukti dibaca dicatat", await worker("evidence", {
+    attempt_id: first.attempt_id, message_id: first.message_id, phone: first.phone, status: "read",
+  }));
+  waOk("WA: bukti terkirim terlambat diterima", await worker("evidence", {
+    attempt_id: first.attempt_id, message_id: first.message_id, phone: first.phone, status: "sent",
+  }));
+  const evidenced = waJob(await owner("status"), first.job_id).attempts[0];
+  record("WA: bukti lebih lemah tidak menghapus diterima/dibaca",
+    Boolean(evidenced.sent_at && evidenced.delivered_at && evidenced.read_at));
+
+  const second = waOk("WA: worker claim pesan kedua", await worker("claim"));
+  if (!second.job_id || !second.attempt_id || !second.message_id) {
+    throw new Error("WA: claim kedua tidak berisi attempt lengkap");
+  }
+  waOk("WA: hasil ambigu dicatat", await worker("result", {
+    attempt_id: second.attempt_id, message_id: second.message_id,
+    outcome: "unknown", reason: "Fixture timeout setelah dispatch",
+  }));
+  status = waOk("WA: status setelah hasil ambigu", await owner("status"));
+  eq("WA: hasil ambigu menjeda antrean", status.session?.queue_state, "paused");
+  eq("WA: hasil ambigu menahan job tersisa", status.jobs?.filter((job) => job.state === "held").length, 1);
+  eq("WA: attempt ambigu tetap unknown", waJob(status, second.job_id).attempts[0].status, "unknown");
+  waOk("WA: pemilik mengonfirmasi pemeriksaan chat", await owner("confirm", {
+    job_id: second.job_id, reason: "Pemilik memeriksa chat fixture",
+  }));
+  const confirmed = waJob(await owner("status"), second.job_id);
+  eq("WA: konfirmasi pemilik disimpan terpisah", confirmed.state, "confirmed");
+  record("WA: konfirmasi tidak membuat bukti terkirim palsu",
+    Boolean(confirmed.attempts[0].confirmed_at) && confirmed.attempts[0].sent_at === null);
+  const held = status.jobs?.find((job) => job.state === "held");
+  if (!held) throw new Error("WA: job held fixture tidak ditemukan");
+  waOk("WA: STOP mencabut izin nomor", await worker("stop", { phone: held.phone }));
+  eq("WA: STOP membatalkan job tersisa", waJob(await owner("status"), held.id).state, "cancelled");
+  await actAs(A, "authenticated");
+  await q("update guests set deleted_at=now() where id=$1", [held.guest_id]);
+  const reimportedId = (await q<{ id: string }>(
+    "insert into guests (invitation_id,name,slug,phone) values ($1,'Impor Ulang WA','wa-reimport',$2) returning id",
+    [invId, held.phone],
+  )).rows[0].id;
+  await actAs(null, "service_role");
+  eq("WA: impor ulang tidak menghapus STOP", waGuest(await owner("status"), reimportedId).consent_state, "revoked");
+  waCode("WA: persetujuan tidak menimpa STOP", await owner("consent", {
+    guest_id: reimportedId, source: "Percobaan impor ulang", granted_at: grantedAt,
+  }), "consent_revoked");
+  const identity = "verify-remote-" + RUN_ID + "@lid";
+  waOk("WA: STOP identitas belum terpetakan menahan antrean", await worker("stop", {
+    unresolved: true, identity, kind: "stop",
+  }));
+  waCode("WA: STOP belum terpetakan memblokir resume", await owner("resume"), "unresolved_stop");
+  waCode("WA: STOP nyata tidak dapat diabaikan sebagai non-STOP", await worker("stop", {
+    non_stop: true, resolved_identity: identity,
+  }), "stop_resolution_mismatch");
+  waOk("WA: pemetaan identitas STOP ke nomor", await worker("stop", {
+    phone: held.phone, resolved_identity: identity,
+  }));
+  eq("WA: pemetaan STOP mempertahankan pencabutan izin",
+    waGuest(await owner("status"), reimportedId).consent_state, "revoked");
+
+  waOk("WA: pemilik memutus nomor", await owner("disconnect"));
+  waCode("WA: token dicabut tidak boleh claim", await worker("claim"), "revoked");
+  waCode("WA: token dicabut tidak boleh menulis bukti", await worker("evidence", {
+    attempt_id: first.attempt_id, message_id: first.message_id, phone: first.phone, status: "sent",
+  }), "revoked");
+  const terminated = waOk("WA: token dicabut tetap menerima perintah pembersihan", await worker("poll"));
+  if (!terminated.termination) throw new Error("WA: perintah termination tidak terbentuk");
+  const termination = terminated.termination;
+  record("WA: perintah logout dan cleanup terikat sesi", termination.session_id === sessionId &&
+    termination.logout === true && termination.cleanup === true);
+  waCode("WA: ack perintah usang ditolak", await worker("terminate_ack", {
+    session_id: sessionId, command_version: termination.command_version - 1, logout: true, cleanup: true,
+  }), "termination_mismatch");
+  waOk("WA: logout dapat diakui sebelum cleanup", await worker("terminate_ack", {
+    session_id: sessionId, command_version: termination.command_version, logout: true, cleanup: false,
+  }));
+  status = waOk("WA: status pembersihan parsial", await owner("status"));
+  record("WA: logout selesai dan cleanup tertunda ditampilkan terpisah",
+    Boolean(status.session?.logout_at) && status.session?.cleanup_at === null);
+  waCode("WA: sesi pengganti menunggu cleanup", await owner("connect", {
+    token_hash: randomBytes(32).toString("hex"),
+  }), "termination_pending");
+  waOk("WA: cleanup diakui secara terpisah", await worker("terminate_ack", {
+    session_id: sessionId, command_version: termination.command_version, logout: false, cleanup: true,
+  }));
+  status = waOk("WA: status pembersihan selesai", await owner("status"));
+  record("WA: kedua hasil pembersihan tersimpan tanpa mengaktifkan sesi",
+    Boolean(status.session?.logout_at && status.session.cleanup_at) && status.session?.state === "revoked");
+}
 
 async function checkBehavior() {
   let inTransaction = false;
@@ -657,6 +1061,7 @@ async function checkBehavior() {
       await count("select count(*)::int as n from guest_events where guest_id = $1", [guestId]),
       0,
     );
+    await checkWhatsAppBehavior();
   } catch (error) {
     record(
       "blok perilaku selesai tanpa error tak terduga",
@@ -717,6 +1122,10 @@ async function main(): Promise<number> {
   }
 
   const usersBefore = await count("select count(*)::int as n from auth.users");
+  const waRowsBefore = new Map<string, number>();
+  for (const table of WA_TABLES) {
+    waRowsBefore.set(table, await count("select count(*)::int as n from public." + table));
+  }
 
   try {
     await checkStructure();
@@ -733,6 +1142,10 @@ async function main(): Promise<number> {
       await count("select count(*)::int as n from auth.users"),
       usersBefore,
     );
+    for (const table of WA_TABLES) {
+      eq("WA: tidak ada residu fixture " + table,
+        await count("select count(*)::int as n from public." + table), waRowsBefore.get(table));
+    }
   } finally {
     await db.end().catch(() => undefined);
   }

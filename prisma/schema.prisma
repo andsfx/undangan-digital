@@ -159,16 +159,22 @@ model Invitation {
   updated_at       DateTime  @default(now()) @db.Timestamptz(6)
   deleted_at       DateTime? @db.Timestamptz(6)
 
-  owner    Profile             @relation("InvitationOwner", fields: [owner_id], references: [id], onDelete: Restrict)
-  members  InvitationMember[]
-  settings InvitationSettings?
-  events   Event[]
-  guests   Guest[]
-  wishes   Wish[]
-  gifts    Gift[]
-  media    Media[]
-  views    InvitationView[]
-  invites  InvitationInvite[]
+  owner               Profile                  @relation("InvitationOwner", fields: [owner_id], references: [id], onDelete: Restrict)
+  members             InvitationMember[]
+  settings            InvitationSettings?
+  events              Event[]
+  guests              Guest[]
+  wishes              Wish[]
+  gifts               Gift[]
+  media               Media[]
+  views               InvitationView[]
+  invites             InvitationInvite[]
+  wa_sessions         WhatsappSession[]
+  wa_recipients       WhatsappRecipient[]
+  wa_jobs             WhatsappJob[]
+  wa_attempts         WhatsappAttempt[]
+  wa_unresolved_stops WhatsappUnresolvedStop[]
+  wa_audit            WhatsappAudit[]
 
   // Index parsial (owner_id, status) where deleted_at is null ada di SQL.
   @@map("invitations")
@@ -231,7 +237,7 @@ model InvitationInvite {
   token         String      @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   created_by    String?     @db.Uuid
   created_at    DateTime    @default(now()) @db.Timestamptz(6)
-  accepted_at   DateTime?    @db.Timestamptz(6)
+  accepted_at   DateTime?   @db.Timestamptz(6)
   expires_at    DateTime    @default(dbgenerated("(now() + interval '14 days')")) @db.Timestamptz(6)
 
   invitation Invitation @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
@@ -431,4 +437,152 @@ model VendorContact {
 
   @@index([vendor_id, contacted_at(sort: Desc)])
   @@map("vendor_contacts")
+}
+
+// Pilot WhatsApp: mutasi hanya melalui RPC SQL. Riwayat sengaja tidak memiliki
+// relasi Guest agar hapus/impor ulang tidak menghapus bukti atau pencabutan izin.
+model WhatsappSession {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitation_id   String    @db.Uuid
+  owner_id        String    @db.Uuid
+  token_hash      String    @unique
+  site_url        String
+  state           String    @default("active")
+  queue_state     String    @default("paused")
+  connection      String    @default("closed")
+  phone           String?
+  verified_phone  String?
+  offline_ready   Boolean   @default(false)
+  qr              String?
+  qr_expires_at   DateTime? @db.Timestamptz(6)
+  heartbeat_at    DateTime? @db.Timestamptz(6)
+  first_polled_at DateTime? @db.Timestamptz(6)
+  lease_run       String?   @db.Uuid
+  lease_until     DateTime? @db.Timestamptz(6)
+  command_version Int       @default(1)
+  revoked_at      DateTime? @db.Timestamptz(6)
+  logout_at       DateTime? @db.Timestamptz(6)
+  cleanup_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  invitation       Invitation               @relation(fields: [invitation_id], references: [id], onDelete: Restrict)
+  jobs             WhatsappJob[]
+  attempts         WhatsappAttempt[]
+  unresolved_stops WhatsappUnresolvedStop[]
+
+  // Unique satu sesi aktif per undangan adalah index parsial di SQL.
+  @@index([invitation_id, created_at], map: "wa_sessions_invitation")
+  @@map("wa_sessions")
+}
+
+model WhatsappRecipient {
+  invitation_id       String    @db.Uuid
+  phone               String
+  consent_source      String?
+  consent_granted_at  DateTime? @db.Timestamptz(6)
+  consent_recorded_by String?   @db.Uuid
+  revoked_at          DateTime? @db.Timestamptz(6)
+  revoked_reason      String?
+  revoked_by          String?   @db.Uuid
+  selected_guest_id   String?   @db.Uuid
+  conflict_signature  String?
+
+  invitation Invitation @relation(fields: [invitation_id], references: [id], onDelete: Restrict)
+
+  @@id([invitation_id, phone])
+  @@map("wa_recipients")
+}
+
+model WhatsappJob {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitation_id   String    @db.Uuid
+  guest_id        String    @db.Uuid
+  phone           String
+  owner_id        String    @db.Uuid
+  session_id      String    @db.Uuid
+  state           String
+  reason          String?
+  text            String
+  snapshot        Json
+  fingerprint     String
+  request_id      String    @db.Uuid
+  prior_job_id    String?   @db.Uuid
+  explicit_resend Boolean   @default(false)
+  reviewed_at     DateTime? @db.Timestamptz(6)
+  reviewed_by     String?   @db.Uuid
+  confirmed_at    DateTime? @db.Timestamptz(6)
+  confirmed_by    String?   @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  invitation Invitation       @relation(fields: [invitation_id], references: [id], onDelete: Restrict)
+  session    WhatsappSession  @relation(fields: [session_id], references: [id], onDelete: Restrict)
+  prior_job  WhatsappJob?     @relation("WhatsappResend", fields: [prior_job_id], references: [id], onDelete: Restrict)
+  resends    WhatsappJob[]    @relation("WhatsappResend")
+  attempt    WhatsappAttempt?
+
+  // Unique tujuan menunggu/ditahan/sedang dikirim adalah index parsial di SQL.
+  @@unique([invitation_id, request_id, guest_id])
+  @@index([session_id, state, created_at], map: "wa_jobs_claim")
+  @@index([invitation_id, phone], map: "wa_jobs_history")
+  @@map("wa_jobs")
+}
+
+model WhatsappAttempt {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitation_id String    @db.Uuid
+  job_id        String    @unique @db.Uuid
+  session_id    String    @db.Uuid
+  sender_phone  String
+  phone         String
+  text          String
+  message_id    String
+  status        String    @default("dispatching")
+  reason        String?
+  sent_at       DateTime? @db.Timestamptz(6)
+  delivered_at  DateTime? @db.Timestamptz(6)
+  read_at       DateTime? @db.Timestamptz(6)
+  confirmed_at  DateTime? @db.Timestamptz(6)
+  confirmed_by  String?   @db.Uuid
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+
+  invitation Invitation      @relation(fields: [invitation_id], references: [id], onDelete: Restrict)
+  job        WhatsappJob     @relation(fields: [job_id], references: [id], onDelete: Restrict)
+  session    WhatsappSession @relation(fields: [session_id], references: [id], onDelete: Restrict)
+
+  @@unique([session_id, message_id])
+  @@map("wa_attempts")
+}
+
+model WhatsappUnresolvedStop {
+  session_id     String    @db.Uuid
+  invitation_id  String    @db.Uuid
+  identity       String
+  kind           String    @default("stop")
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  resolved_at    DateTime? @db.Timestamptz(6)
+  resolved_phone String?
+
+  session    WhatsappSession @relation(fields: [session_id], references: [id], onDelete: Restrict)
+  invitation Invitation      @relation(fields: [invitation_id], references: [id], onDelete: Restrict)
+
+  @@id([session_id, identity])
+  @@map("wa_unresolved_stops")
+}
+
+model WhatsappAudit {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitation_id String   @db.Uuid
+  session_id    String?  @db.Uuid
+  job_id        String?  @db.Uuid
+  actor_id      String?  @db.Uuid
+  action        String
+  reason        String?
+  details       Json     @default("{}")
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  invitation Invitation @relation(fields: [invitation_id], references: [id], onDelete: Restrict)
+
+  @@index([invitation_id, created_at], map: "wa_audit_invitation")
+  @@map("wa_audit")
 }

@@ -1,0 +1,322 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { randomBytes, randomUUID } from "node:crypto";
+import { resolve } from "node:path";
+import { it } from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+
+interface Session { id: string; state: string; queue_state: string; verified_phone: string | null }
+interface Attempt { id: string; session_id: string; sender_phone: string; text: string; status: string; sent_at: string | null; delivered_at: string | null; read_at: string | null; confirmed_at: string | null }
+interface Job { id: string; guest_id: string; session_id: string; state: string; reason: string | null; explicit_resend: boolean; prior_job_id: string | null; attempts: Attempt[] }
+interface Guest { id: string; canonical_phone: string | null; consent_state: string; conflict: boolean; text: string | null; fingerprint: string | null }
+interface Result { ok: boolean; code?: string; session?: Session; job_id?: string; job_ids?: string[]; attempt?: null; attempt_id?: string; message_id?: string; phone?: string; text?: string; termination?: { session_id: string; command_version: number; logout: boolean; cleanup: boolean } }
+interface Status extends Result { session: Session; jobs: Job[]; guests: Guest[]; site_url_available: boolean; unresolved_stops: { identity: string; kind: string; session_id: string }[] }
+
+it("menjaga kontrak database pilot WhatsApp", async (t) => {
+  const db = new PGlite();
+  const owner = randomUUID(), editor = randomUUID(), viewer = randomUUID(), admin = randomUUID(), outsider = randomUUID();
+  const system = () => db.exec("reset role");
+  const role = async (user?: string) => {
+    await system();
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user ?? ""]);
+    await db.exec(user ? "set role authenticated" : "set role service_role");
+  };
+  const migrate = (name: string) => db.exec(readFileSync(resolve(`prisma/migrations/${name}/migration.sql`), "utf8"));
+  const fixture = async () => {
+    const invitation = randomUUID(), guest = randomUUID(), second = randomUUID(), run = randomUUID();
+    const hash = randomBytes(32).toString("hex");
+    await system();
+    await db.query("insert into invitations(id,owner_id,slug,groom_nickname,bride_nickname,status) values ($1,$2,$3,'Satu','Dua','active')", [invitation, owner, randomUUID()]);
+    await db.query("insert into invitation_members(invitation_id,user_id,role) values ($1,$2,'editor'),($1,$3,'viewer')", [invitation, editor, viewer]);
+    const addGuest = async (phone = "081234567890", id = randomUUID()) => {
+      await system();
+      await db.query("insert into guests(id,invitation_id,name,slug,phone) values ($1,$2,'Tamu',$3,$4)", [id, invitation, randomUUID(), phone]);
+      return id;
+    };
+    await addGuest("081234567890", guest);
+    await addGuest("081298765432", second);
+    const ownerCall = async <T = Result>(action: string, input: object = {}, caller = owner): Promise<T> => {
+      await role();
+      return (await db.query<{ result: T }>("select public.wa_owner($1,$2,$3,$4) as result", [caller, invitation, action, JSON.stringify({ site_url: "https://example.test", ...input })])).rows[0].result;
+    };
+    const workerCall = async (action: string, input: object = {}, workerRun = run, token = hash): Promise<Result> => {
+      await role();
+      return (await db.query<{ result: Result }>("select public.wa_worker($1,$2,$3,$4) as result", [token, workerRun, action, JSON.stringify(input)])).rows[0].result;
+    };
+    assert.equal((await ownerCall("connect", { token_hash: hash })).ok, true);
+    const status = () => ownerCall<Status>("status");
+    const consent = (id = guest) => ownerCall("consent", { guest_id: id, source: "Pemilik mencatat izin percakapan sebelumnya", granted_at: "2026-12-01T00:00:00Z" });
+    const preview = async (id: string = guest) => {
+      const value = (await status()).guests.find((g) => g.id === id)?.fingerprint;
+      assert.ok(value);
+      return value;
+    };
+    const enqueue = async (ids = [guest], request = randomUUID(), supplied?: Record<string, string>) => {
+      const fingerprints: Record<string, string> = supplied ?? {};
+      if (!supplied) for (const id of ids) fingerprints[id] = await preview(id);
+      return ownerCall("enqueue", { guest_ids: ids, request_id: request, fingerprints });
+    };
+    const ready = async (token = hash, workerRun = run) => {
+      assert.equal((await workerCall("poll", {}, workerRun, token)).ok, true);
+      assert.equal((await workerCall("heartbeat", { connection: "open", phone: "081311111111", offline_ready: true }, workerRun, token)).ok, true);
+      assert.equal((await ownerCall("verify_sender", { session_id: (await status()).session.id, phone: "081311111111" })).ok, true);
+    };
+    const claim = async () => {
+      assert.equal((await ownerCall("resume")).ok, true);
+      const value = await workerCall("claim");
+      assert.ok(value.attempt_id); assert.ok(value.message_id); assert.ok(value.phone);
+      return { attempt_id: value.attempt_id, message_id: value.message_id, phone: value.phone };
+    };
+    const review = async (job: Job) => ownerCall("review", { job_id: job.id, reason: "Meninjau ulang data terbaru", fingerprint: await preview(job.guest_id) });
+    const terminate = async () => {
+      const value = await workerCall("poll");
+      assert.ok(value.termination);
+      assert.equal((await workerCall("terminate_ack", value.termination)).ok, true);
+    };
+    return { invitation, guest, second, hash, run, addGuest, ownerCall, workerCall, status, consent, preview, enqueue, ready, claim, review, terminate };
+  };
+  try {
+    await db.exec(`
+      create schema auth;
+      create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}');
+      create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+      create role authenticated nologin; create role anon nologin; create role service_role nologin bypassrls;
+    `);
+    await migrate("20261027000000_init");
+    await db.exec(`grant usage on schema public,auth to authenticated,anon,service_role;
+      alter default privileges in schema public grant select,insert,update,delete on tables to authenticated,service_role;
+      grant select,insert,update,delete on all tables in schema public to authenticated,service_role;`);
+    for (const name of ["20261210090100_whatsapp_templates", "20261211010000_invitation_lifecycle", "20261224000000_platform_admins", "20270101010000_guest_state_consistency", "20270101020000_whatsapp_pilot"]) await migrate(name);
+    await db.query("insert into auth.users(id) values ($1),($2),($3),($4),($5)", [owner, editor, viewer, admin, outsider]);
+    await db.query("insert into platform_admins(user_id) values ($1)", [admin]);
+
+    await t.test("RPC hanya menerima pemilik yang diverifikasi API; tabel dan helper tertutup", async () => {
+      const f = await fixture();
+      for (const user of [editor, viewer, admin, outsider]) assert.equal((await f.ownerCall("status", {}, user)).code, "forbidden");
+      await role(owner);
+      await assert.rejects(db.query("select public.wa_owner($1,$2,'status','{}')", [owner, f.invitation]), /permission denied/);
+      await assert.rejects(db.query("select public.wa_worker($1,$2,'poll','{}')", [f.hash, f.run]), /permission denied/);
+      await assert.rejects(db.query("select * from public.wa_sessions"), /permission denied/);
+      await role();
+      await assert.rejects(db.query("select * from public.wa_jobs"), /permission denied/);
+      await assert.rejects(db.query("select public.wa_status($1)", [f.invitation]), /permission denied/);
+      for (const phone of ["081234567890", "6281234567890", "+62 812-3456-7890", "‎+62(812)3456.7890⁩"]) {
+        assert.equal((await db.query<{ phone: string }>("select public.wa_normalize_phone($1) as phone", [phone])).rows[0].phone, "6281234567890");
+      }
+      for (const phone of ["+62081234567890", "62081234567890", "+12025550123", "++6281234567890", "０８１２３４５６７８９０", "0812/34567890"]) {
+        assert.equal((await db.query<{ phone: null }>("select public.wa_normalize_phone($1) as phone", [phone])).rows[0].phone, null);
+      }
+      const state = await f.status();
+      assert.equal(state.guests.find((g) => g.id === f.guest)?.consent_state, "unknown");
+      assert.equal(JSON.stringify(state).includes(f.hash), false);
+    });
+
+    await t.test("enqueue atomik, pratinjau terbaru wajib, dan request yang sama idempoten", async () => {
+      const f = await fixture();
+      assert.equal((await f.enqueue()).code, "consent_missing");
+      await f.consent();
+      assert.equal((await f.enqueue([f.guest, f.second])).code, "consent_missing");
+      assert.equal((await f.status()).jobs.length, 0);
+      await f.consent(f.second);
+      const stale = await f.preview();
+      await system(); await db.query("update guests set name='Nama terbaru' where id=$1", [f.guest]);
+      assert.equal((await f.enqueue([f.guest], randomUUID(), { [f.guest]: stale })).code, "preview_changed");
+      const request = randomUUID();
+      const first = await f.enqueue([f.guest, f.second], request);
+      assert.equal(first.ok, true);
+      assert.deepEqual((await f.enqueue([f.guest, f.second], request)).job_ids, first.job_ids);
+      assert.equal((await f.status()).jobs.length, 2);
+      assert.equal((await f.enqueue()).code, "already_queued");
+      assert.equal((await f.status()).session.queue_state, "paused");
+    });
+
+    await t.test("alias baru dan alias dihapus membatalkan persetujuan konflik lama", async () => {
+      const f = await fixture(); await f.consent(); await f.enqueue();
+      const alias = await f.addGuest("+62 812-3456-7890");
+      let job = (await f.status()).jobs[0];
+      assert.equal(job.state, "held"); assert.equal(job.reason, "phone_conflict");
+      assert.equal((await f.enqueue([f.guest, alias])).code, "phone_conflict");
+      assert.equal((await f.ownerCall("resolve_conflict", { guest_id: f.guest, reason: "Satu tujuan disepakati" })).ok, true);
+      assert.equal((await f.review(job)).ok, true);
+      await system(); await db.query("update guests set deleted_at=now() where id=$1", [alias]);
+      job = (await f.status()).jobs[0];
+      assert.equal(job.state, "held"); assert.equal(job.reason, "phone_conflict");
+      assert.equal((await f.status()).guests.find((g) => g.id === f.guest)?.conflict, true);
+    });
+
+    await t.test("satu lease dan satu percobaan aktif; crash menghasilkan status tidak pasti", async () => {
+      const f = await fixture(); await f.consent(); await f.enqueue();
+      assert.equal((await f.ownerCall("resume")).code, "sender_not_ready");
+      assert.equal((await f.workerCall("heartbeat", { connection: "open" })).code, "lease_required");
+      await f.workerCall("poll");
+      assert.equal((await f.workerCall("poll", {}, randomUUID())).code, "worker_busy");
+      await f.workerCall("heartbeat", { connection: "open", phone: "081311111111", offline_ready: false });
+      assert.equal((await f.ownerCall("verify_sender", { session_id: (await f.status()).session.id, phone: "081322222222" })).code, "sender_mismatch");
+      await f.ready();
+      assert.equal((await f.review((await f.status()).jobs[0])).ok, true);
+      await f.claim();
+      assert.equal((await f.workerCall("claim")).attempt, null);
+      await system(); await db.query("update wa_sessions set lease_until=now()-interval '1 second' where invitation_id=$1", [f.invitation]);
+      const state = await f.status();
+      assert.equal(state.jobs[0].state, "unknown"); assert.equal(state.jobs[0].attempts[0].status, "unknown");
+      assert.equal(state.session.queue_state, "paused");
+      assert.equal((await f.workerCall("poll", {}, randomUUID())).ok, true);
+      assert.equal((await f.review(state.jobs[0])).code, "explicit_resend_required");
+    });
+
+    await t.test("bukti terikat percobaan dan tujuan; bukti lebih kuat tidak dapat turun", async () => {
+      const f = await fixture(); await f.ready(); await f.consent(); await f.enqueue();
+      const claim = await f.claim();
+      const initial = (await f.status()).jobs[0].attempts[0];
+      assert.equal(initial.sent_at, null); assert.equal(initial.sender_phone, "6281311111111");
+      assert.equal((await f.workerCall("evidence", { ...claim, phone: "081298765432", status: "read" })).code, "evidence_mismatch");
+      assert.equal((await f.workerCall("evidence", { ...claim, attempt_id: randomUUID(), status: "read" })).code, "attempt_mismatch");
+      await f.workerCall("result", { ...claim, outcome: "unknown" });
+      assert.equal((await f.status()).session.queue_state, "paused");
+      assert.equal((await f.workerCall("evidence", { ...claim, status: "read" })).ok, true);
+      await f.workerCall("result", { ...claim, outcome: "failed" });
+      await f.workerCall("evidence", { ...claim, status: "sent" });
+      let state = await f.status();
+      assert.equal(state.jobs[0].state, "sent");
+      assert.ok(state.jobs[0].attempts[0].sent_at); assert.ok(state.jobs[0].attempts[0].delivered_at); assert.ok(state.jobs[0].attempts[0].read_at);
+      assert.equal((await f.ownerCall("confirm", { job_id: state.jobs[0].id, reason: "Pemilik memeriksa chat" })).ok, true);
+      await f.workerCall("heartbeat", { connection: "open", phone: "081322222222", offline_ready: true });
+      state = await f.status();
+      assert.equal(state.session.verified_phone, null);
+      assert.equal(state.jobs[0].attempts[0].sender_phone, initial.sender_phone);
+      assert.equal(state.jobs[0].attempts[0].session_id, initial.session_id);
+      assert.equal(state.jobs[0].attempts[0].text, initial.text);
+      assert.ok(state.jobs[0].attempts[0].confirmed_at);
+    });
+
+    await t.test("riwayat manual tidak menjadi bukti WA dan hanya dikirim ulang secara eksplisit", async () => {
+      const f = await fixture(); await f.consent();
+      await system(); await db.query("update guests set delivery='terkirim',sent_at=now() where id=$1", [f.guest]);
+      await f.enqueue();
+      const old = (await f.status()).jobs[0];
+      assert.equal(old.state, "held"); assert.equal(old.reason, "legacy_review"); assert.deepEqual(old.attempts, []);
+      assert.equal((await f.review(old)).code, "explicit_resend_required");
+      assert.equal((await f.ownerCall("confirm", { job_id: old.id, reason: "Sudah diperiksa pemilik" })).ok, true);
+      const input = { job_id: old.id, reason: "Pemilik meminta kirim ulang", request_id: randomUUID(), fingerprint: await f.preview() };
+      const resend = await f.ownerCall("resend", input);
+      assert.equal(resend.ok, true); assert.equal((await f.ownerCall("resend", input)).job_id, resend.job_id);
+      const state = await f.status();
+      assert.equal(state.jobs.length, 2);
+      assert.equal(state.jobs.find((j) => j.id === resend.job_id)?.prior_job_id, old.id);
+      assert.equal(state.jobs.find((j) => j.id === resend.job_id)?.explicit_resend, true);
+      assert.deepEqual(state.jobs.find((j) => j.id === old.id)?.attempts, []);
+    });
+
+    await t.test("perubahan data, template, acara dan origin menahan pesan sampai tinjauan baru", async () => {
+      const f = await fixture(); await f.consent(); await f.enqueue();
+      const held = async () => { const job = (await f.status()).jobs[0]; assert.equal(job.state, "held"); assert.equal((await f.review(job)).ok, true); };
+      await system(); await db.query("update guests set seats=2 where id=$1", [f.guest]); await held();
+      await system(); await db.query("update invitation_settings set whatsapp_templates=$2 where invitation_id=$1", [f.invitation, JSON.stringify({ bodies: { "formal-keluarga": "Halo {nama}, {link}" } })]); await held();
+      const event = randomUUID();
+      await system(); await db.query("insert into events(id,invitation_id,title,starts_at) values($1,$2,'Resepsi',now())", [event, f.invitation]);
+      await db.query("insert into guest_events(guest_id,event_id) values($1,$2)", [f.guest, event]); await held();
+      await system(); await db.query("update events set title='Acara terbaru' where id=$1", [event]); await held();
+      await system(); await db.query("delete from guest_events where guest_id=$1 and event_id=$2", [f.guest, event]); await held();
+      const changed = await f.ownerCall<Status>("status", { site_url: "https://new.example.test" });
+      assert.equal(changed.jobs[0].reason, "base_url_changed");
+      assert.ok(changed.guests.find((g) => g.id === f.guest)?.text?.includes("https://new.example.test/"));
+      const invalid = await f.ownerCall<Status>("status", { site_url: "" });
+      assert.equal(invalid.site_url_available, false); assert.equal(invalid.guests[0].fingerprint, null); assert.equal(invalid.guests[0].text, null);
+      assert.equal((await f.ownerCall("resume", { site_url: "" })).code, "site_url_unavailable");
+      assert.equal((await f.ownerCall("pause", { site_url: "" })).ok, true);
+      await system(); await db.query("update guests set deleted_at=now() where id=$1", [f.guest]);
+      assert.equal((await f.status()).jobs[0].state, "cancelled");
+    });
+
+    await t.test("STOP bertahan setelah hapus, impor ulang dan penggantian sesi", async () => {
+      const f = await fixture(); await f.ready(); await f.consent(); await f.enqueue();
+      assert.equal((await f.workerCall("stop", { phone: "+62 812-3456-7890" })).ok, true);
+      assert.equal((await f.status()).jobs[0].state, "cancelled");
+      await system(); await db.query("delete from guests where id=$1", [f.guest]);
+      const reimported = await f.addGuest();
+      assert.equal((await f.consent(reimported)).code, "consent_revoked");
+      await f.ownerCall("disconnect"); await f.terminate();
+      assert.equal((await f.ownerCall("connect", { token_hash: randomBytes(32).toString("hex") })).ok, true);
+      assert.equal((await f.status()).guests.find((g) => g.id === reimported)?.consent_state, "revoked");
+      assert.equal((await f.enqueue([reimported])).code, "consent_revoked");
+    });
+
+    await t.test("identitas STOP diselesaikan satu per satu; ciphertext tidak dapat menurunkan STOP", async () => {
+      const f = await fixture(); await f.ready();
+      await f.workerCall("stop", { unresolved: true, identity: "lid-one", kind: "stop" });
+      await f.workerCall("stop", { unresolved: true, identity: "lid-two", kind: "ciphertext" });
+      assert.equal((await f.status()).unresolved_stops.length, 2);
+      assert.equal((await f.ownerCall("resume")).code, "unresolved_stop");
+      assert.equal((await f.workerCall("stop", { resolved_identity: "lid-one", non_stop: true })).code, "stop_resolution_mismatch");
+      assert.equal((await f.workerCall("stop", { resolved_identity: "lid-two", non_stop: true })).ok, true);
+      assert.equal((await f.status()).unresolved_stops.length, 1);
+      await f.workerCall("stop", { unresolved: true, identity: "lid-two", kind: "stop" });
+      await f.workerCall("stop", { unresolved: true, identity: "lid-two", kind: "ciphertext" });
+      assert.equal((await f.status()).unresolved_stops.find((s) => s.identity === "lid-two")?.kind, "stop");
+      await f.workerCall("stop", { resolved_identity: "lid-one", phone: "081234567890" });
+      assert.equal((await f.status()).unresolved_stops.length, 1);
+      await f.workerCall("stop", { resolved_identity: "lid-two", phone: "081298765432" });
+      const state = await f.status(); assert.equal(state.unresolved_stops.length, 0); assert.equal(state.session.queue_state, "paused");
+      assert.ok(state.guests.every((g) => g.consent_state === "revoked"));
+    });
+
+    await t.test("STOP belum terpetakan dari sesi lama tetap menahan sesi pengganti", async () => {
+      const f = await fixture(); await f.ready();
+      const original = (await f.status()).session.id;
+      assert.equal((await f.workerCall("stop", { unresolved: true, identity: "old-session-lid", kind: "stop" })).ok, true);
+      await f.ownerCall("disconnect"); await f.terminate();
+      assert.equal((await f.workerCall("stop", { resolved_identity: "old-session-lid", phone: "081234567890" })).code, "revoked");
+      const nextToken = randomBytes(32).toString("hex"), nextRun = randomUUID();
+      assert.equal((await f.ownerCall("connect", { token_hash: nextToken })).ok, true);
+      await f.ready(nextToken, nextRun);
+      assert.equal((await f.workerCall("stop", { resolved_identity: "old-session-lid", non_stop: true }, nextRun, nextToken)).code, "stop_resolution_mismatch");
+      assert.equal((await f.workerCall("stop", { resolved_identity: "old-session-lid", phone: "081234567890" }, nextRun, nextToken)).ok, true);
+      const state = await f.status();
+      assert.equal(state.unresolved_stops.length, 1); assert.equal(state.unresolved_stops[0].session_id, original);
+      assert.equal((await f.ownerCall("resume")).code, "unresolved_stop");
+    });
+
+    await t.test("token dicabut hanya untuk terminasi; logout dan pembersihan diakui terpisah", async () => {
+      const f = await fixture(); await f.ready(); await f.consent(); await f.enqueue(); const claim = await f.claim();
+      const original = (await f.status()).session.id;
+      await f.ownerCall("disconnect");
+      const poll = await f.workerCall("poll", { site_url: "" });
+      assert.deepEqual(Object.keys(poll).sort(), ["ok", "termination"]); assert.ok(poll.termination);
+      assert.equal((await f.workerCall("evidence", { ...claim, status: "sent" })).code, "revoked");
+      assert.equal((await f.workerCall("claim")).code, "revoked");
+      assert.equal((await f.workerCall("terminate_ack", { ...poll.termination, command_version: 999 })).code, "termination_mismatch");
+      const next = randomBytes(32).toString("hex");
+      assert.equal((await f.ownerCall("connect", { token_hash: next })).code, "termination_pending");
+      await f.workerCall("terminate_ack", { ...poll.termination, cleanup: false });
+      assert.equal((await f.ownerCall("connect", { token_hash: next })).code, "termination_pending");
+      await f.workerCall("terminate_ack", { ...poll.termination, logout: false });
+      assert.equal((await f.ownerCall("connect", { token_hash: next })).ok, true);
+      assert.equal((await f.workerCall("terminate_ack", poll.termination)).ok, true);
+      const old = (await f.status()).jobs[0]; assert.equal(old.state, "unknown"); assert.equal(old.attempts[0].session_id, original);
+      assert.equal((await f.review(old)).code, "explicit_resend_required");
+      await system(); await db.query("update wa_sessions set revoked_at=now()-interval '16 minutes' where id=$1", [original]);
+      assert.equal((await f.workerCall("poll")).code, "termination_expired");
+    });
+
+    await t.test("hanya job tanpa percobaan dapat ditinjau ke sesi baru; akhiri membatalkan sisanya", async () => {
+      const f = await fixture(); await f.consent(); await f.enqueue(); await f.workerCall("poll");
+      const original = (await f.status()).jobs[0];
+      await f.ownerCall("disconnect"); await f.terminate();
+      const newSession = await f.ownerCall("connect", { token_hash: randomBytes(32).toString("hex") });
+      assert.equal((await f.review(original)).ok, true);
+      const state = await f.status(); assert.equal(state.jobs[0].session_id, newSession.session?.id); assert.deepEqual(state.jobs[0].attempts, []);
+      assert.equal(state.session.queue_state, "paused");
+      await f.ownerCall("end");
+      assert.equal((await f.status()).jobs[0].state, "cancelled"); assert.equal((await f.status()).session.queue_state, "ended");
+    });
+
+    await t.test("peralihan pemilik mencabut sesi dan akses pemilik lama", async () => {
+      const f = await fixture(); await f.consent(); await f.enqueue();
+      await system(); await db.query("update invitations set owner_id=$2 where id=$1", [f.invitation, outsider]);
+      assert.equal((await f.status()).code, "forbidden");
+      const state = await f.ownerCall<Status>("status", {}, outsider);
+      assert.equal(state.session.state, "revoked"); assert.equal(state.jobs[0].state, "held");
+      assert.ok((await f.workerCall("poll")).termination);
+    });
+  } finally { await db.close(); }
+});

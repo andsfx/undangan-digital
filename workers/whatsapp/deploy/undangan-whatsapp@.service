@@ -1,0 +1,39 @@
+[Unit]
+Description=Undangan WhatsApp pilot worker (%i)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=undangan-wa
+Group=undangan-wa
+WorkingDirectory=/opt/undangan-digital/workers/whatsapp
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/undangan-whatsapp/%i.env
+ExecStart=/usr/bin/node --max-old-space-size=256 /opt/undangan-digital/workers/whatsapp/src/index.mjs
+Restart=on-failure
+RestartSec=30
+KillSignal=SIGTERM
+TimeoutStopSec=60
+UMask=0077
+StateDirectory=undangan-whatsapp
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/undangan-whatsapp
+MemoryAccounting=yes
+MemoryHigh=320M
+MemoryMax=384M
+TasksMax=64
+LimitNOFILE=1024
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

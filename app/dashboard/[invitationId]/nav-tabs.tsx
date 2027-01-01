@@ -7,7 +7,7 @@ import type { MemberRole } from "@/lib/dashboard/guard";
 
 const TAB_GROUPS: {
   label: string;
-  tabs: { segment: string; label: string; ownerOnly?: boolean }[];
+  tabs: { segment: string; label: string; ownerOnly?: boolean; actualOwnerOnly?: boolean }[];
 }[] = [
   {
     label: "Undangan",
@@ -30,6 +30,7 @@ const TAB_GROUPS: {
     label: "Tamu",
     tabs: [
       { segment: "/guests", label: "Tamu" },
+      { segment: "/whatsapp", label: "WhatsApp", actualOwnerOnly: true },
       { segment: "/rsvp", label: "RSVP" },
       { segment: "/wishes", label: "Ucapan" },
     ],
@@ -39,10 +40,12 @@ const TAB_GROUPS: {
 export function InvitationTabs({
   invitationId,
   role,
+  actualOwner,
   pendingWishes = 0,
 }: {
   invitationId: string;
   role: MemberRole;
+  actualOwner: boolean;
   pendingWishes?: number;
 }) {
   const pathname = usePathname();
@@ -55,7 +58,10 @@ export function InvitationTabs({
   // Tab Tim mengelola akses antar-akun, jadi hanya pemilik yang melihatnya.
   const groups = TAB_GROUPS.map((group) => ({
     ...group,
-    tabs: group.tabs.filter((tab) => tab.ownerOnly !== true || role === "owner"),
+    tabs: group.tabs.filter((tab) =>
+      (tab.ownerOnly !== true || role === "owner") &&
+      (tab.actualOwnerOnly !== true || actualOwner),
+    ),
   })).filter((group) => group.tabs.length > 0);
 
   const updateOverflow = useCallback(() => {

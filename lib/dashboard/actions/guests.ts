@@ -12,6 +12,7 @@ import {
   slugifyGuestName,
 } from "@/lib/dashboard/guest-utils";
 import { createServerClient, type ServerSupabaseClient } from "@/lib/supabase/server";
+import { normalizeWhatsappPhone, WHATSAPP_PHONE_ERROR } from "@/lib/whatsapp/phone";
 import {
   authorize,
   EVENT_KINDS,
@@ -50,8 +51,9 @@ function parseGuestForm(formData: FormData): {
   const title = field(formData, "title") || "tanpa_gelar";
   if (GUEST_TITLE_VALUES[title] !== true) fieldErrors.title = "Gelar tidak valid.";
 
-  const phone = toNullable(field(formData, "phone"));
-  if (phone && phone.length > 40) fieldErrors.phone = "Maksimal 40 karakter.";
+  const phoneRaw = toNullable(field(formData, "phone"));
+  const phone = phoneRaw ? normalizeWhatsappPhone(phoneRaw) : null;
+  if (phoneRaw && !phone) fieldErrors.phone = WHATSAPP_PHONE_ERROR;
 
   const category = field(formData, "category") || "lainnya";
   if (GUEST_CATEGORY_VALUES[category] !== true) fieldErrors.category = "Kategori tidak valid.";
@@ -426,7 +428,8 @@ export async function importGuestsCsv(
       messages.push("kursi harus bilangan bulat 1–20");
     }
 
-    if (phoneRaw.length > 40) messages.push("telepon maksimal 40 karakter");
+    const phone = phoneRaw ? normalizeWhatsappPhone(phoneRaw) : null;
+    if (phoneRaw && !phone) messages.push(WHATSAPP_PHONE_ERROR);
 
     let eventIds: string[] = [];
     if (!eventsRaw) {
@@ -467,7 +470,7 @@ export async function importGuestsCsv(
     entries.push({
       name,
       title,
-      phone: phoneRaw || null,
+      phone,
       category,
       seats,
       eventIds,

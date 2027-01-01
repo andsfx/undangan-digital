@@ -60,11 +60,13 @@ function writePreviewPreference(
 export function InvitationWorkspaceShell({
   invitationId,
   role,
+  actualOwner,
   context,
   children,
 }: {
   invitationId: string;
   role: MemberRole;
+  actualOwner: boolean;
   context: WorkspaceInvitationContext;
   children: ReactNode;
 }) {
@@ -296,6 +298,7 @@ export function InvitationWorkspaceShell({
       <InvitationTabs
         invitationId={invitationId}
         role={role}
+        actualOwner={actualOwner}
         pendingWishes={context.pendingWishes}
       />
 
