@@ -1,24 +1,8 @@
 import type { ChangeEventHandler, ReactNode } from "react";
-import type { ActionState } from "@/lib/dashboard/form-state";
+export { FormAlert } from "./form-alert";
 
 export const INPUT_CLASS =
   "bp-field mt-1 read-only:bg-[var(--bp-stub)] read-only:text-[var(--bp-muted)]";
-
-export function FormAlert({ state }: { state: ActionState }) {
-  if (!state.message) return null;
-  return (
-    <p
-      role={state.ok ? "status" : "alert"}
-      className={
-        state.ok
-          ? "rounded-[10px] border border-[rgba(184,150,90,0.55)] bg-[var(--bp-gold-soft)] px-3 py-2 text-sm text-[var(--bp-ink)]"
-          : "rounded-[10px] border border-[var(--bp-danger)] bg-[var(--bp-danger-soft)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]"
-      }
-    >
-      {state.message}
-    </p>
-  );
-}
 
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -76,10 +60,10 @@ export function TextField({
         placeholder={placeholder}
         maxLength={maxLength}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={[hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined}
         className={INPUT_CLASS}
       />
-      {hint ? <p className="mt-1 text-xs text-[var(--bp-muted)]">{hint}</p> : null}
+      {hint ? <p id={`${id}-hint`} className="mt-1 text-xs text-[var(--bp-muted)]">{hint}</p> : null}
       <FieldError id={id} message={error} />
     </div>
   );
@@ -126,10 +110,10 @@ export function TextAreaField({
         placeholder={placeholder}
         maxLength={maxLength}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={[hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined}
         className={INPUT_CLASS}
       />
-      {hint ? <p className="mt-1 text-xs text-[var(--bp-muted)]">{hint}</p> : null}
+      {hint ? <p id={`${id}-hint`} className="mt-1 text-xs text-[var(--bp-muted)]">{hint}</p> : null}
       <FieldError id={id} message={error} />
     </div>
   );

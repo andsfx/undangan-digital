@@ -155,7 +155,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .bp-chip:active:not(:disabled) {
+    .bp-chip:active:not(:disabled):not(:focus-visible) {
       transform: scale(0.97);
     }
   }
@@ -210,10 +210,19 @@
   transition: opacity 200ms var(--ease-out);
 }
 
+/* Fixed bars must not inherit spacing from their form's space-y utilities. */
 .bp-sticky-bar {
-  opacity: 1;
-  transform: translateY(0);
-  transition: transform 220ms var(--ease-out), opacity 180ms var(--ease-out);
+  margin: 0;
+}
+
+.bp-save-spacer {
+  height: calc(8rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  .bp-save-spacer {
+    height: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @starting-style {
@@ -226,20 +235,51 @@
     opacity: 0;
   }
 
-  .bp-sticky-bar {
-    opacity: 0;
-    transform: translateY(100%);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .owner-surface .bp-button,
-  .owner-surface .bp-chip,
-  .bp-dialog,
-  .bp-dialog::backdrop,
-  .bp-sticky-bar {
-    transition: none;
+  .owner-surface .bp-chip {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
   }
+
+  .bp-dialog,
+  .bp-dialog[open] {
+    transform: none;
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  @starting-style {
+    .bp-dialog[open] {
+      transform: none;
+    }
+  }
+}
+
+/* Keyboard actions keep focus and content in place immediately. */
+.bp-dialog:has(:focus-visible),
+.bp-dialog:has(:focus-visible)::backdrop {
+  transition: none;
+  transform: none;
+}
+
+.bp-skip-link {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top, 0px));
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  z-index: 60;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: var(--bp-paper-bright);
+  color: var(--bp-ink);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.bp-skip-link:focus-visible {
+  transform: none;
+  outline: 2px solid var(--bp-gold);
+  outline-offset: 3px;
 }
 
 .owner-surface {
@@ -329,6 +369,20 @@
 
 .owner-surface .bp-field:focus-visible {
   border-color: var(--bp-teal);
+}
+
+.owner-surface :is(input, textarea, select)[aria-invalid="true"] {
+  border-color: var(--bp-danger);
+}
+
+.owner-surface :is(input, textarea, select)[aria-invalid="true"]:focus-visible {
+  outline-color: var(--bp-danger);
+}
+
+.owner-surface :is(input, textarea, select):disabled {
+  background-color: var(--bp-stub);
+  color: var(--bp-muted);
+  opacity: 1;
 }
 
 .owner-surface input[type="radio"],

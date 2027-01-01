@@ -42,15 +42,16 @@ export function EventsManager({
   const [restoreVersion, setRestoreVersion] = useState(0);
   const [mapDraft, setMapDraft] = useState({ url: "", lat: "", lng: "" });
   const formRef = useRef<HTMLFormElement>(null);
-  const pendingScrollRef = useRef(false);
+  const pendingFocusRef = useRef(false);
 
-  // Form Ubah dirender di atas daftar; gulir ke form setelah ter-mount agar
-  // tombol Ubah pada acara di bawah tidak membuka form di luar layar.
+  // Pindahkan konteks ke form baru tanpa animasi agar alur keyboard dan
+  // penyuntingan berulang tetap langsung.
   useEffect(() => {
-    if (editing === null || !pendingScrollRef.current) return;
-    pendingScrollRef.current = false;
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [editing]);
+    if (editing === null || !pendingFocusRef.current) return;
+    pendingFocusRef.current = false;
+    formRef.current?.querySelector<HTMLSelectElement>("[name='kind']")?.focus({ preventScroll: true });
+    formRef.current?.scrollIntoView({ behavior: "instant", block: "nearest" });
+  }, [editing, restoreVersion]);
 
   const [upsertState, upsertAction, upsertPending] = useActionState(
     upsertEvent,
@@ -62,7 +63,7 @@ export function EventsManager({
   );
 
   useEffect(() => {
-    if (!upsertState.message) return;
+    if (!upsertState.message && !upsertState.ok && !Object.keys(upsertState.fieldErrors ?? {}).length) return;
     setNotice(upsertState);
     if (upsertState.ok) {
       setEditing(null);
@@ -77,7 +78,7 @@ export function EventsManager({
   }, [upsertState, router]);
 
   useEffect(() => {
-    if (!deleteState.message) return;
+    if (!deleteState.message && !deleteState.ok && !Object.keys(deleteState.fieldErrors ?? {}).length) return;
     setNotice(deleteState);
     if (deleteState.ok) {
       router.refresh();
@@ -87,6 +88,9 @@ export function EventsManager({
 
   const current = editing === "new" ? null : editing;
   const formKey = `${editing === "new" ? "new" : (current?.id ?? "closed")}-${restoreVersion}`;
+  const busy = upsertPending || deletePending;
+  const formNotice = notice && notice === upsertState && !notice.ok ? notice : null;
+  const errors = formNotice?.fieldErrors ?? {};
   const hasMapsUrl = Boolean(mapDraft.url.trim());
   const urlCoordinates = resolveEventLocation({ mapsUrl: mapDraft.url }).coordinates;
 
@@ -94,6 +98,19 @@ export function EventsManager({
     if (!draft) return fallback;
     const value = draft.get(name);
     return typeof value === "string" ? value : fallback;
+  }
+
+  function openEditor(event: EventRecord | "new") {
+    setNotice(null);
+    setDraft(null);
+    setRestoreVersion((version) => version + 1);
+    setMapDraft(event === "new" ? { url: "", lat: "", lng: "" } : {
+      url: event.maps_url ?? "",
+      lat: event.maps_lat === null ? "" : String(event.maps_lat),
+      lng: event.maps_lng === null ? "" : String(event.maps_lng),
+    });
+    pendingFocusRef.current = true;
+    setEditing(event);
   }
 
   return (
@@ -110,15 +127,8 @@ export function EventsManager({
         </div>
         <button
           type="button"
-          disabled={!canEdit}
-          onClick={() => {
-            setNotice(null);
-            setDraft(null);
-            setRestoreVersion(0);
-            setMapDraft({ url: "", lat: "", lng: "" });
-            pendingScrollRef.current = true;
-            setEditing("new");
-          }}
+          disabled={!canEdit || busy}
+          onClick={() => openEditor("new")}
           className="bp-button"
         >
           Tambah acara
@@ -131,14 +141,18 @@ export function EventsManager({
         </p>
       ) : null}
 
-      {notice ? <FormAlert state={notice} /> : null}
+      {notice && !formNotice ? <FormAlert state={notice} /> : null}
 
       {canEdit && editing !== null ? (
         <form
           ref={formRef}
           key={formKey}
           action={upsertAction}
-          onSubmit={(event) => setDraft(new FormData(event.currentTarget))}
+          onSubmit={(event) => {
+            setDraft(new FormData(event.currentTarget));
+            setNotice(null);
+          }}
+          aria-busy={busy}
           className="bp-panel scroll-mt-6 p-6"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
@@ -147,7 +161,9 @@ export function EventsManager({
           <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
             {current ? "Ubah acara" : "Tambah acara"}
           </h2>
+          {formNotice ? <div className="mt-4"><FormAlert state={formNotice} /></div> : null}
 
+          <fieldset disabled={busy} className="min-w-0">
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="kind" className="bp-label block">
@@ -158,21 +174,21 @@ export function EventsManager({
                 name="kind"
                 defaultValue={draftValue("kind", current?.kind ?? "resepsi")}
                 className={`${INPUT_CLASS} mt-1`}
-                aria-invalid={upsertState.fieldErrors?.kind ? true : undefined}
-                aria-describedby={upsertState.fieldErrors?.kind ? "kind-error" : undefined}
+                aria-invalid={errors.kind ? true : undefined}
+                aria-describedby={errors.kind ? "kind-error" : undefined}
               >
                 <option value="akad">Akad Nikah</option>
                 <option value="resepsi">Resepsi</option>
                 <option value="lainnya">Lainnya</option>
               </select>
-              <FieldError id="kind" message={upsertState.fieldErrors?.kind} />
+              <FieldError id="kind" message={errors.kind} />
             </div>
 
             <TextField
               id="title"
               label="Judul acara"
               defaultValue={draftValue("title", current?.title ?? "")}
-              error={upsertState.fieldErrors?.title}
+              error={errors.title}
               required
             />
 
@@ -184,7 +200,7 @@ export function EventsManager({
                 "starts_at",
                 current ? toJakartaDateTimeLocal(current.starts_at) : "",
               )}
-              error={upsertState.fieldErrors?.starts_at}
+              error={errors.starts_at}
               required
             />
 
@@ -196,14 +212,14 @@ export function EventsManager({
                 "ends_at",
                 current?.ends_at ? toJakartaDateTimeLocal(current.ends_at) : "",
               )}
-              error={upsertState.fieldErrors?.ends_at}
+              error={errors.ends_at}
             />
 
             <TextField
               id="venue_name"
               label="Nama tempat"
               defaultValue={draftValue("venue_name", current?.venue_name ?? "")}
-              error={upsertState.fieldErrors?.venue_name}
+              error={errors.venue_name}
             />
 
             <div className="sm:col-span-2">
@@ -211,7 +227,7 @@ export function EventsManager({
                 id="address"
                 label="Alamat"
                 defaultValue={draftValue("address", current?.address ?? "")}
-                error={upsertState.fieldErrors?.address}
+                error={errors.address}
                 rows={2}
               />
             </div>
@@ -224,7 +240,7 @@ export function EventsManager({
                 value={mapDraft.url}
                 onChange={(event) => setMapDraft((value) => ({ ...value, url: event.target.value }))}
                 maxLength={4096}
-                error={upsertState.fieldErrors?.maps_url}
+                error={errors.maps_url}
                 hint="Tautan ini menjadi acuan lokasi dan koordinat. Tautan pendek Google Maps diproses saat disimpan. Kosongkan untuk mengisi koordinat secara manual."
               />
             </div>
@@ -234,9 +250,7 @@ export function EventsManager({
           <details
             className="mt-4 rounded-xl border border-[var(--bp-line)] p-3"
             open={Boolean(
-              upsertState.fieldErrors?.maps_lat ||
-                upsertState.fieldErrors?.maps_lng ||
-                upsertState.fieldErrors?.sort_order,
+              errors.maps_lat || errors.maps_lng || errors.sort_order,
             )}
           >
             <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-[var(--bp-ink)]">
@@ -249,7 +263,7 @@ export function EventsManager({
                 type="number"
                 step="1"
                 defaultValue={draftValue("sort_order", String(current?.sort_order ?? 0))}
-                error={upsertState.fieldErrors?.sort_order}
+                error={errors.sort_order}
               />
 
               <TextField
@@ -261,7 +275,7 @@ export function EventsManager({
                 onChange={(event) => setMapDraft((value) => ({ ...value, lat: event.target.value }))}
                 readOnly={hasMapsUrl}
                 hint={hasMapsUrl ? "Mengikuti URL Google Maps. Jika belum terbaca, koordinat diperiksa saat disimpan." : undefined}
-                error={upsertState.fieldErrors?.maps_lat}
+                error={errors.maps_lat}
               />
 
               <TextField
@@ -272,7 +286,7 @@ export function EventsManager({
                 value={hasMapsUrl ? (urlCoordinates ? String(urlCoordinates.lng) : "") : mapDraft.lng}
                 onChange={(event) => setMapDraft((value) => ({ ...value, lng: event.target.value }))}
                 readOnly={hasMapsUrl}
-                error={upsertState.fieldErrors?.maps_lng}
+                error={errors.maps_lng}
               />
             </div>
           </details>
@@ -288,20 +302,23 @@ export function EventsManager({
           </label>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={upsertPending || !canEdit} className="bp-button">
+            <button type="submit" disabled={busy || !canEdit} className="bp-button">
               {upsertPending ? "Menyimpan…" : "Simpan acara"}
             </button>
             <button
               type="button"
+              disabled={busy}
               onClick={() => {
                 setEditing(null);
                 setDraft(null);
+                setNotice(null);
               }}
               className="bp-button bp-button--ghost"
             >
               Batal
             </button>
           </div>
+          </fieldset>
         </form>
       ) : null}
 
@@ -354,18 +371,8 @@ export function EventsManager({
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          setNotice(null);
-                          setDraft(null);
-                          setRestoreVersion(0);
-                          setMapDraft({
-                            url: event.maps_url ?? "",
-                            lat: event.maps_lat === null ? "" : String(event.maps_lat),
-                            lng: event.maps_lng === null ? "" : String(event.maps_lng),
-                          });
-                          pendingScrollRef.current = true;
-                          setEditing(event);
-                        }}
+                        disabled={busy}
+                        onClick={() => openEditor(event)}
                         className="bp-button bp-button--ghost"
                       >
                         Ubah
@@ -376,7 +383,7 @@ export function EventsManager({
                         <ConfirmSubmit
                           title="Hapus acara?"
                           message="RSVP dan jadwal tamu untuk acara ini ikut terhapus. Tindakan ini tidak bisa dibatalkan."
-                          disabled={deletePending}
+                          disabled={busy}
                           className="bp-button bp-button--danger"
                         >
                           Hapus

@@ -1,32 +1,43 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { updatePassword } from "@/lib/auth/actions";
 import type { AuthFormState } from "@/lib/auth/form-state";
-import { Field, FormMessage, SubmitButton } from "../form-ui";
+import { AuthForm, Field, SubmitButton } from "../form-ui";
 
 const initialState: AuthFormState = {};
 
 export function UpdatePasswordForm() {
   const [state, formAction, pending] = useActionState(updatePassword, initialState);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
 
   return (
-    <form action={formAction} className="space-y-4">
-      {state.error ? <FormMessage tone="error">{state.error}</FormMessage> : null}
+    <AuthForm action={formAction} state={state} pending={pending}>
       <Field
         id="password"
         label="Password baru"
         type="password"
         autoComplete="new-password"
+        minLength={8}
+        maxLength={72}
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+        readOnly={pending}
+        hint="Gunakan 8–72 karakter."
       />
       <Field
         id="confirm"
         label="Ulangi password baru"
         type="password"
         autoComplete="new-password"
+        minLength={8}
+        maxLength={72}
+        value={confirm}
+        onChange={(event) => setConfirm(event.target.value)}
+        readOnly={pending}
       />
-      <p className="text-xs text-[var(--bp-muted)]">Minimal 8 karakter, maksimal 72.</p>
       <SubmitButton pending={pending}>Simpan password baru</SubmitButton>
-    </form>
+    </AuthForm>
   );
 }

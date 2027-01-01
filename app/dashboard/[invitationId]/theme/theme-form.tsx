@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { removeMusic, updateSettings, uploadMusic } from "@/lib/dashboard/actions/settings";
-import { INITIAL_ACTION_STATE } from "@/lib/dashboard/form-state";
+import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
 import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import { GUEST_TITLES } from "@/lib/dashboard/guest-utils";
 import { themeContrastIssues } from "@/lib/invitation/contrast";
@@ -51,11 +51,12 @@ function Toggle({
         type="checkbox"
         checked={checked}
         onChange={(event) => onCheckedChange(event.target.checked)}
+        aria-describedby={hint ? `${id}-hint` : undefined}
         className="mt-0.5 h-4 w-4 rounded border-[var(--bp-line-strong)]"
       />
       <span>
         {label}
-        {hint ? <span className="block text-xs text-[var(--bp-muted)]">{hint}</span> : null}
+        {hint ? <span id={`${id}-hint`} className="block text-xs text-[var(--bp-muted)]">{hint}</span> : null}
       </span>
     </label>
   );
@@ -147,11 +148,14 @@ export function ThemeForm({
   const submittedSettingsRef = useRef(initialSettings);
   const [isDirty, setIsDirty] = useState(false);
   const [musicResetKey, setMusicResetKey] = useState(0);
+  const [dismissedSettingsState, setDismissedSettingsState] = useState<ActionState | null>(null);
+  const [musicFeedback, setMusicFeedback] = useState<"upload" | "remove" | null>(null);
   const dirtyRef = useRef(false);
 
   function markDirty() {
     dirtyRef.current = true;
     setIsDirty(true);
+    if (settingsState.ok) setDismissedSettingsState(settingsState);
   }
 
   // Baseline terakhir diterima server tetap tersedia selama refresh berjalan.
@@ -159,6 +163,7 @@ export function ThemeForm({
     const saved = savedSettingsRef.current;
     dirtyRef.current = false;
     setIsDirty(false);
+    setDismissedSettingsState(settingsState);
     setColors(saved.colors);
     setOrder(saved.order);
     setVisibility(saved.visibility);
@@ -190,6 +195,9 @@ export function ThemeForm({
   }, [settingsState, router]);
 
   useEffect(() => {
+    if (uploadState.message || uploadState.ok || Object.keys(uploadState.fieldErrors ?? {}).length) {
+      setMusicFeedback("upload");
+    }
     if (uploadState.ok) {
       setMusicResetKey((key) => key + 1);
       router.refresh();
@@ -198,13 +206,18 @@ export function ThemeForm({
   }, [uploadState, router]);
 
   useEffect(() => {
+    if (removeState.message || removeState.ok || Object.keys(removeState.fieldErrors ?? {}).length) {
+      setMusicFeedback("remove");
+    }
     if (removeState.ok) {
       router.refresh();
       notifyPreviewRefresh();
     }
   }, [removeState, router]);
 
-  const errors = settingsState.fieldErrors ?? {};
+  const settingsFeedback = dismissedSettingsState === settingsState ? INITIAL_ACTION_STATE : settingsState;
+  const errors = settingsFeedback.fieldErrors ?? {};
+  const musicPending = uploadPending || removePending;
   const sectionsByKey = new Map(sections.map((section) => [section.key, section]));
   const presetMatches = samePalette(colors, selectedPreset.colors);
   const contrastIssues = themeContrastIssues(colors);
@@ -290,19 +303,26 @@ export function ThemeForm({
         action={settingsAction}
         onSubmit={() => {
           submittedSettingsRef.current = { colors, order, visibility, dressColors, inputs: settingsInputs };
+          setDismissedSettingsState(settingsState);
         }}
         className="space-y-6"
         onChange={markDirty}
+        aria-busy={settingsPending}
       >
         <input type="hidden" name="invitationId" value={invitationId} />
-        <FormAlert state={settingsState} />
+        <FormAlert state={settingsFeedback} />
         <p className="text-xs text-[var(--bp-muted)]">
           Semua bagian disimpan bersama. Pengaturan lanjutan bisa dibuka satu per satu.
         </p>
 
-        <fieldset disabled={!canEdit || settingsPending} className="space-y-6">
+        <fieldset disabled={!canEdit || settingsPending} className="min-w-0 space-y-6">
         <section className="bp-panel p-6 sm:p-8">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">Tema</h2>
+          <h2
+            id="theme_key"
+            tabIndex={-1}
+            aria-describedby={errors.theme_key ? "theme_key-error" : undefined}
+            className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]"
+          >Tema</h2>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
             Undangan memakai tema {selectedPreset.label} sebagai dasar; Anda tetap bisa menyesuaikan warnanya di bawah.
           </p>
@@ -460,7 +480,12 @@ export function ThemeForm({
         <h2 className="bp-label pt-2">Pengaturan tambahan</h2>
 
         <details className="bp-panel">
-          <summary className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
+          <summary
+            id="section_order"
+            aria-invalid={errors.section_order ? true : undefined}
+            aria-describedby={errors.section_order ? "section_order-error" : undefined}
+            className="min-h-11 cursor-pointer p-6 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]"
+          >
             Urutan &amp; visibilitas section
           </summary>
           <div className="px-6 pb-6">
@@ -548,6 +573,8 @@ export function ThemeForm({
               maxLength={300}
               value={settingsInputs.dressCodeText}
               onChange={(event) => setSettingsInputs((previous) => ({ ...previous, dressCodeText: event.target.value }))}
+              aria-invalid={errors.dress_code_text ? true : undefined}
+              aria-describedby={errors.dress_code_text ? "dress_code_text-error" : undefined}
               className={INPUT_CLASS}
             />
             <FieldError id="dress_code_text" message={errors.dress_code_text} />
@@ -585,10 +612,13 @@ export function ThemeForm({
             </div>
             <div className="mt-2 flex items-center gap-2">
               <input
+                id="dress_code_colors"
                 type="color"
                 aria-label="Warna dress code baru"
                 value={dressColorDraft}
                 onChange={(changeEvent) => setDressColorDraft(changeEvent.target.value)}
+                aria-invalid={errors.dress_code_colors ? true : undefined}
+                aria-describedby={errors.dress_code_colors ? "dress_code_colors-error" : undefined}
                 className="h-11 w-12 cursor-pointer rounded border border-[var(--bp-line-strong)]"
               />
               <button
@@ -655,10 +685,10 @@ export function ThemeForm({
                 value={settingsInputs.rsvpDeadline}
                 onChange={(event) => setSettingsInputs((previous) => ({ ...previous, rsvpDeadline: event.target.value }))}
                 aria-invalid={errors.rsvp_deadline ? true : undefined}
-                aria-describedby={errors.rsvp_deadline ? "rsvp_deadline-error" : undefined}
+                aria-describedby={`rsvp_deadline-hint${errors.rsvp_deadline ? " rsvp_deadline-error" : ""}`}
                 className={INPUT_CLASS}
               />
-              <p className="mt-1 text-xs text-[var(--bp-muted)]">
+              <p id="rsvp_deadline-hint" className="mt-1 text-xs text-[var(--bp-muted)]">
                 Kosongkan bila tidak ada batas. Berlaku sampai akhir hari (WIB).
               </p>
               <FieldError id="rsvp_deadline" message={errors.rsvp_deadline} />
@@ -673,6 +703,8 @@ export function ThemeForm({
                 name="guest_title_default"
                 value={settingsInputs.guestTitleDefault}
                 onChange={(event) => setSettingsInputs((previous) => ({ ...previous, guestTitleDefault: event.target.value }))}
+                aria-invalid={errors.guest_title_default ? true : undefined}
+                aria-describedby={errors.guest_title_default ? "guest_title_default-error" : undefined}
                 className={INPUT_CLASS}
               >
                 {GUEST_TITLES.map((title) => (
@@ -731,7 +763,7 @@ export function ThemeForm({
           onDiscard={discardChanges}
           submitLabel="Simpan pengaturan"
         />
-        {canEdit && isDirty ? <div aria-hidden="true" className="h-20" /> : null}
+        {canEdit && isDirty ? <div aria-hidden="true" className="bp-save-spacer" /> : null}
       </form>
 
       <section className="bp-panel p-6 sm:p-8">
@@ -748,23 +780,29 @@ export function ThemeForm({
         </p>
 
         {canEdit ? (
-        <form action={uploadAction} className="mt-4 space-y-3">
+        <form
+          action={uploadAction}
+          onSubmit={() => setMusicFeedback(null)}
+          aria-busy={musicPending}
+          className="mt-4 space-y-3"
+        >
           <input type="hidden" name="invitationId" value={invitationId} />
-          <FormAlert state={uploadState} />
+          <FormAlert state={musicFeedback === "upload" ? uploadState : INITIAL_ACTION_STATE} />
           <FileDropzone
             id="music-file"
             name="file"
             accept="audio/*"
             required
-            disabled={uploadPending}
+            disabled={musicPending}
             label="Unggah berkas audio"
             emptyLabel="Klik untuk memilih atau tarik berkas audio ke sini."
             hint="Maksimal 4 MB, hanya audio/*."
+            onFilesChange={() => setMusicFeedback(null)}
             resetKey={musicResetKey}
           />
           <button
             type="submit"
-            disabled={uploadPending}
+            disabled={musicPending}
             className="bp-button"
           >
             {uploadPending ? "Mengunggah…" : "Unggah musik"}
@@ -775,14 +813,16 @@ export function ThemeForm({
         {canEdit ? (
         <form
           action={removeAction}
+          onSubmit={() => setMusicFeedback(null)}
+          aria-busy={musicPending}
           className="mt-4 space-y-2 border-t border-[var(--bp-line)] pt-4"
         >
           <input type="hidden" name="invitationId" value={invitationId} />
-          <FormAlert state={removeState} />
+          <FormAlert state={musicFeedback === "remove" ? removeState : INITIAL_ACTION_STATE} />
           <ConfirmSubmit
             title="Hapus musik?"
             message="Berkas musik dilepas dari undangan. Unggah ulang bila ingin memakainya lagi."
-            disabled={removePending || !musicTrackPath}
+            disabled={musicPending || !musicTrackPath}
             className="bp-button bp-button--danger"
           >
             {removePending ? "Menghapus…" : "Hapus musik"}

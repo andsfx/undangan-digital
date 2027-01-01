@@ -128,15 +128,72 @@
 }
 
 .auth-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  vertical-align: middle;
   color: var(--bp-gold-text);
   text-decoration: underline;
   text-decoration-color: var(--bp-line-strong);
   text-underline-offset: 0.3em;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.auth-password-field {
+  position: relative;
+}
+
+.auth-password-field .bp-field {
+  padding-inline-end: 7rem;
+}
+
+.auth-password-toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  padding-inline: 0.75rem;
+  background: transparent;
+  color: var(--bp-gold-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.auth-password-toggle:focus-visible {
+  outline-offset: -4px;
+}
+
+.auth-password-toggle:disabled {
+  color: var(--bp-muted);
+  cursor: wait;
+}
+
+.auth-feedback {
+  overflow-wrap: anywhere;
+}
+
+.auth-feedback:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .auth-link:hover {
     color: var(--bp-ink);
+  }
+
+  .auth-password-toggle:hover:enabled {
+    color: var(--bp-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 }
 

@@ -275,7 +275,7 @@ export default function Home() {
                   </div>
                   <div className="lp-mock-event">
                     <p className="lp-mock-event-title">Akad Nikah</p>
-                    <p className="lp-mock-meta">12 Des 2026 · 09.00 · Masjid Al-Azhar</p>
+                    <p className="lp-mock-meta">29 Jan 2027 · 09.00 · Masjid Al-Azhar</p>
                     <div className="lp-mock-chips">
                       <span className="is-selected">Hadir</span>
                       <span>Tidak hadir</span>
@@ -283,7 +283,7 @@ export default function Home() {
                   </div>
                   <div className="lp-mock-event">
                     <p className="lp-mock-event-title">Resepsi</p>
-                    <p className="lp-mock-meta">12 Des 2026 · 11.00 · Balai Kartini</p>
+                    <p className="lp-mock-meta">29 Jan 2027 · 11.00 · Balai Kartini</p>
                     <div className="lp-mock-chips">
                       <span className="is-selected">Hadir</span>
                       <span>Tidak hadir</span>
@@ -345,7 +345,7 @@ export default function Home() {
                   <div className="lp-mock-grid">
                     <div>
                       <span className="lp-mock-meta">Tanggal</span>
-                      <strong>12 Des 2026</strong>
+                      <strong>29 Jan 2027</strong>
                     </div>
                     <div>
                       <span className="lp-mock-meta">Kursi</span>

@@ -27,7 +27,7 @@ html:has(.inv-shell:not(.is-contained)) {
   touch-action: manipulation;
 }
 
-.inv-root :is(a, button, input, textarea, [tabindex="0"]):focus-visible {
+.inv-root :is(a, button, input, textarea, [tabindex]):focus-visible {
   outline: 3px solid var(--bw-ink);
   outline-offset: 2px;
 }
@@ -2306,7 +2306,7 @@ html:has(.inv-lightbox[open]),
 
 .inv-choice-group {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -2425,6 +2425,12 @@ html:has(.inv-lightbox[open]),
   border-color: var(--bw-ink);
 }
 
+.inv-input[aria-invalid="true"],
+.inv-textarea[aria-invalid="true"],
+.inv-choice:has(input[aria-invalid="true"]) {
+  border-color: color-mix(in srgb, #dc2626 65%, var(--bw-ink));
+}
+
 .inv-choice:has(input:disabled),
 .inv-check:has(input:disabled) {
   cursor: default;
@@ -2503,6 +2509,42 @@ html:has(.inv-lightbox[open]),
   background: transparent;
   color: var(--bw-ink);
   border-color: var(--bw-border-strong);
+}
+
+.inv-button--submit {
+  min-inline-size: min(100%, 10.5rem);
+}
+
+.inv-button--stable {
+  display: inline-grid;
+}
+
+.inv-button__sizer,
+.inv-button__text {
+  grid-area: 1 / 1;
+}
+
+.inv-button__sizer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.inv-button:disabled,
+.inv-gift__copy:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.inv-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -3063,22 +3105,31 @@ html:has(.inv-lightbox[open]),
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .bw-btn:active:not(:disabled),
-  .inv-button:active:not(:disabled),
-  .inv-gift__copy:active:not(:disabled),
-  .bw-ctrl-btn:active:not(:disabled),
-  .bw-cover-btn:active:not(:disabled),
-  .inv-stepper__button:active:not(:disabled),
-  .bw-stamp-btn:active:not(:disabled),
-  .bw-seg-btn:active:not(:disabled),
-  .inv-choice:active:not(:disabled) {
+  .bw-btn:active:not(:disabled):not(:focus-visible),
+  .inv-button:active:not(:disabled):not(:focus-visible),
+  .inv-gift__copy:active:not(:disabled):not(:focus-visible),
+  .bw-ctrl-btn:active:not(:disabled):not(:focus-visible),
+  .bw-cover-btn:active:not(:disabled):not(:focus-visible),
+  .inv-stepper__button:active:not(:disabled):not(:focus-visible),
+  .bw-stamp-btn:active:not(:disabled):not(:focus-visible),
+  .bw-seg-btn:active:not(:disabled):not(:focus-visible),
+  .inv-choice:active:not(:has(input:disabled, input:focus-visible)) {
     transform: scale(0.97);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .inv-root :is(a, button, .inv-choice) { transition: none; }
+  .inv-root :is(a, button, .inv-choice) {
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+  }
   .inv-root :is(.bw-btn, .inv-button, .inv-gift__copy, .bw-ctrl-btn, .bw-cover-btn, .inv-stepper__button, .bw-stamp-btn, .bw-seg-btn, .inv-choice):active {
     transform: none;
   }
+}
+
+.inv-root :is(a, button, input, textarea):focus-visible,
+.inv-root .inv-choice:has(input:focus-visible),
+.inv-root .inv-check:has(input:focus-visible),
+.inv-root .inv-gallery__trigger:focus-visible .inv-gallery__image {
+  transition: none;
 }

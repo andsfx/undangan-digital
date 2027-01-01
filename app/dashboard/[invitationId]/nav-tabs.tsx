@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { MemberRole } from "@/lib/dashboard/guard";
 
 const TAB_GROUPS: {
@@ -46,9 +46,11 @@ export function InvitationTabs({
   pendingWishes?: number;
 }) {
   const pathname = usePathname();
-  const navRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const navId = useId();
   const base = `/dashboard/${invitationId}`;
-  const [overflowRight, setOverflowRight] = useState(false);
+  const [overflow, setOverflow] = useState({ available: false, left: false, right: false });
 
   // Tab Tim mengelola akses antar-akun, jadi hanya pemilik yang melihatnya.
   const groups = TAB_GROUPS.map((group) => ({
@@ -58,37 +60,89 @@ export function InvitationTabs({
 
   const updateOverflow = useCallback(() => {
     const nav = navRef.current;
-    if (!nav) return;
-    setOverflowRight(nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2);
+    const container = containerRef.current;
+    if (!nav || !container) return;
+    const available = nav.scrollWidth > container.clientWidth + 2;
+    const left = available && nav.scrollLeft > 2;
+    const right = available && nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2;
+    setOverflow((current) =>
+      current.available === available && current.left === left && current.right === right
+        ? current
+        : { available, left, right },
+    );
   }, []);
+
+  const revealTab = useCallback((tab: HTMLElement) => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const viewport = nav.getBoundingClientRect();
+    const target = tab.getBoundingClientRect();
+    const inset = 8;
+    if (target.left < viewport.left + inset) {
+      nav.scrollBy({ left: target.left - viewport.left - inset, behavior: "instant" });
+    } else if (target.right > viewport.right - inset) {
+      nav.scrollBy({ left: target.right - viewport.right + inset, behavior: "instant" });
+    }
+  }, []);
+
+  const scrollTabs = (direction: -1 | 1) => {
+    const nav = navRef.current;
+    if (!nav) return;
+    nav.scrollBy({ left: direction * Math.max(160, nav.clientWidth * 0.7), behavior: "instant" });
+    updateOverflow();
+  };
 
   useEffect(() => {
     const nav = navRef.current;
     if (!nav) return;
     updateOverflow();
     nav.addEventListener("scroll", updateOverflow, { passive: true });
-    const observer = new ResizeObserver(updateOverflow);
+    const observer = new ResizeObserver(() => {
+      const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (active) revealTab(active);
+      updateOverflow();
+    });
     observer.observe(nav);
-    window.addEventListener("resize", updateOverflow);
+    if (containerRef.current) observer.observe(containerRef.current);
+    if (nav.firstElementChild) observer.observe(nav.firstElementChild);
     return () => {
       nav.removeEventListener("scroll", updateOverflow);
       observer.disconnect();
-      window.removeEventListener("resize", updateOverflow);
     };
-  }, [updateOverflow]);
+  }, [revealTab, updateOverflow]);
 
   useEffect(() => {
     const active = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    active?.scrollIntoView({ block: "nearest", inline: "center" });
+    if (active) revealTab(active);
     updateOverflow();
-  }, [pathname, updateOverflow]);
+  }, [pathname, revealTab, updateOverflow]);
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="flex min-w-0 items-center border-y border-[var(--bp-line)]">
+      {overflow.available ? (
+        <button
+          type="button"
+          aria-label="Geser navigasi ke kiri"
+          aria-controls={navId}
+          aria-disabled={!overflow.left}
+          onClick={() => {
+            if (overflow.left) scrollTabs(-1);
+          }}
+          className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-[var(--bp-ink)] focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--bp-teal)] ${overflow.left ? "cursor-pointer hover:bg-[var(--bp-stub)]" : "cursor-default opacity-35"}`}
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m14 6-6 6 6 6" />
+          </svg>
+        </button>
+      ) : null}
       <nav
+        id={navId}
         ref={navRef}
         aria-label="Navigasi undangan"
-        className="overflow-x-auto border-y border-[var(--bp-line)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        onFocusCapture={(event) => {
+          if (event.target instanceof HTMLElement) revealTab(event.target);
+        }}
+        className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <div className="flex min-w-max items-stretch gap-0 py-1.5 text-sm">
           {groups.map((group) => (
@@ -149,11 +203,21 @@ export function InvitationTabs({
           ))}
         </div>
       </nav>
-      {overflowRight ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[var(--bp-paper)] via-[var(--bp-paper)]/80 to-transparent"
-        />
+      {overflow.available ? (
+        <button
+          type="button"
+          aria-label="Geser navigasi ke kanan"
+          aria-controls={navId}
+          aria-disabled={!overflow.right}
+          onClick={() => {
+            if (overflow.right) scrollTabs(1);
+          }}
+          className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-[var(--bp-ink)] focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--bp-teal)] ${overflow.right ? "cursor-pointer hover:bg-[var(--bp-stub)]" : "cursor-default opacity-35"}`}
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m10 6 6 6-6 6" />
+          </svg>
+        </button>
       ) : null}
     </div>
   );

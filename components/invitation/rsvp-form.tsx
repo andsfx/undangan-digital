@@ -1,15 +1,9 @@
 "use client";
 
-import { useId, useRef, useState, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
 import { formatEventTime, formatShortDate } from "@/lib/invitation/format";
 import type { EventData, RsvpAnswer } from "@/lib/invitation/types";
-import {
-  CLEAR_PROPS,
-  gsap,
-  prefersReducedMotion,
-  refreshBoardingTriggers,
-  useGSAP,
-} from "./boarding-motion";
+import { refreshBoardingTriggers } from "./boarding-motion";
 
 type Attendance = "hadir" | "tidak_hadir";
 
@@ -65,48 +59,38 @@ export function RsvpForm(props: RsvpFormProps) {
   const { events, initialResponses, closed, preview, onSaved } = props;
   const [editing, setEditing] = useState(false);
   const savedRef = useRef<HTMLDivElement>(null);
-  const hasMountedSaved = useRef(false);
+  const focusSummary = useRef(false);
   const answered = initialResponses.length > 0;
   const showingForm = !closed && (!answered || editing || preview);
 
-  useGSAP(
-    () => {
-      if (showingForm) {
-        hasMountedSaved.current = true;
-        refreshBoardingTriggers();
-        return;
-      }
-      if (!hasMountedSaved.current) {
-        hasMountedSaved.current = true;
-        return;
-      }
-      if (!prefersReducedMotion() && savedRef.current) {
-        gsap.fromTo(
-          savedRef.current,
-          { y: 8, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.28, ease: "power2.out", clearProps: CLEAR_PROPS },
-        );
-      }
-      refreshBoardingTriggers();
-    },
-    { scope: savedRef, dependencies: [showingForm, initialResponses] },
-  );
+  useEffect(() => {
+    refreshBoardingTriggers();
+    if (!showingForm && focusSummary.current) {
+      focusSummary.current = false;
+      savedRef.current?.focus({ preventScroll: true });
+    }
+  }, [showingForm, initialResponses]);
 
   if (showingForm) {
     return (
       <RsvpFields
         {...props}
+        focusOnMount={editing}
         onSaved={(answers) => {
+          focusSummary.current = true;
           onSaved(answers);
           setEditing(false);
         }}
-        onCancel={() => setEditing(false)}
+        onCancel={() => {
+          focusSummary.current = true;
+          setEditing(false);
+        }}
       />
     );
   }
 
   return (
-    <div ref={savedRef} className="inv-rsvp__saved">
+    <div ref={savedRef} className="inv-rsvp__saved" role="group" tabIndex={-1} aria-label="Ringkasan jawaban kehadiran">
       {answered ? (
         <p className="inv-form__success" role="status">Jawaban Anda tersimpan.</p>
       ) : null}
@@ -145,11 +129,22 @@ function RsvpFields({
   allowGuestMessage,
   onSaved,
   onCancel,
-}: RsvpFormProps & { onCancel: () => void }) {
+  focusOnMount,
+}: RsvpFormProps & { onCancel: () => void; focusOnMount: boolean }) {
   const id = useId();
   const seatCap = Math.min(Math.max(seats, 1), 20);
   const eventsRef = useRef<HTMLDivElement>(null);
-  const lastRevealedEventRef = useRef<string | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const requestInFlight = useRef(false);
+  const focusError = useRef(false);
+
+  useEffect(() => {
+    if (focusOnMount) {
+      const firstChoice = eventsRef.current?.querySelector<HTMLInputElement>("input[type=radio]:checked")
+        ?? eventsRef.current?.querySelector<HTMLInputElement>("input[type=radio]");
+      firstChoice?.focus({ preventScroll: true });
+    }
+  }, [focusOnMount]);
 
   const [answers, setAnswers] = useState<Record<string, Answer>>(() =>
     Object.fromEntries(
@@ -184,39 +179,18 @@ function RsvpFields({
     })
     .join("|");
 
-  useGSAP(
-    () => {
-      const eventId = lastRevealedEventRef.current;
-      lastRevealedEventRef.current = null;
-      if (!eventId) return;
+  useEffect(() => {
+    refreshBoardingTriggers();
+  }, [paxKey]);
 
-      if (!prefersReducedMotion() && eventsRef.current) {
-        const paxEl = eventsRef.current.querySelector<HTMLElement>(
-          `[data-pax-event="${CSS.escape(eventId)}"]`,
-        );
-        if (paxEl) {
-          gsap.fromTo(
-            paxEl,
-            { y: 8, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.26, ease: "power2.out", clearProps: CLEAR_PROPS },
-          );
-        }
-      }
-      refreshBoardingTriggers();
-    },
-    { scope: eventsRef, dependencies: [paxKey] },
-  );
+  useEffect(() => {
+    if (!submitting && error && focusError.current) {
+      focusError.current = false;
+      errorRef.current?.focus({ preventScroll: true });
+    }
+  }, [submitting, error]);
 
   function changeAttendance(eventId: string, next: Attendance) {
-    const prev = answers[eventId]?.attendance;
-    const wasShowingPax = prev === "hadir";
-    const willShowPax = next === "hadir";
-    if (!wasShowingPax && willShowPax) {
-      lastRevealedEventRef.current = eventId;
-    } else if (wasShowingPax && !willShowPax) {
-      refreshBoardingTriggers();
-    }
-
     setAnswers((current) => ({
       ...current,
       [eventId]: {
@@ -228,6 +202,7 @@ function RsvpFields({
   }
 
   function stepPax(eventId: string, direction: -1 | 1) {
+    setError(null);
     setAnswers((current) => {
       const previous = current[eventId]?.pax ?? 1;
       const next = Math.min(Math.max(previous + direction, 1), seatCap);
@@ -240,7 +215,7 @@ function RsvpFields({
 
   async function onSubmit(formEvent: SyntheticEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    if (preview || submitting) return;
+    if (preview || requestInFlight.current) return;
 
     const responses: { eventId: string; attendance: Attendance; paxCount: number }[] = [];
     for (const event of events) {
@@ -248,7 +223,9 @@ function RsvpFields({
       const attendance = answer?.attendance;
       if (attendance !== "hadir" && attendance !== "tidak_hadir") {
         setError("Pilih kehadiran untuk setiap acara sebelum mengirim.");
-        formEvent.currentTarget.querySelector<HTMLInputElement>("input:invalid")?.focus();
+        const firstMissing = Array.from(formEvent.currentTarget.querySelectorAll<HTMLInputElement>("input[type=radio]"))
+          .find((input) => input.value === "hadir" && !input.closest("fieldset")?.querySelector("input:checked"));
+        firstMissing?.focus();
         return;
       }
       const pax = singleSeat ? 1 : answer.pax;
@@ -259,6 +236,7 @@ function RsvpFields({
       });
     }
 
+    requestInFlight.current = true;
     setSubmitting(true);
     setError(null);
 
@@ -293,6 +271,8 @@ function RsvpFields({
     } catch {
       setError("Jawaban belum terkirim. Periksa koneksi lalu coba lagi.");
     } finally {
+      requestInFlight.current = false;
+      focusError.current = true;
       setSubmitting(false);
     }
   }
@@ -390,9 +370,14 @@ function RsvpFields({
           maxLength={500}
           value={message}
           readOnly={preview || submitting}
-          onChange={(changeEvent) => setMessage(changeEvent.target.value)}
+          aria-describedby={`${id}-message-hint`}
+          onChange={(changeEvent) => {
+            setMessage(changeEvent.target.value);
+            setError(null);
+          }}
         />
-        <span className="inv-form__counter">{message.length}/500</span>
+        <span id={`${id}-message-hint`} className="inv-field__hint">Maksimal 500 karakter.</span>
+        <span className="inv-form__counter" aria-hidden="true">{message.length}/500</span>
       </label>
 
       {allowGuestMessage ? (
@@ -402,7 +387,10 @@ function RsvpFields({
             type="checkbox"
             checked={shareAsWish}
             disabled={preview || submitting}
-            onChange={(changeEvent) => setShareAsWish(changeEvent.target.checked)}
+            onChange={(changeEvent) => {
+              setShareAsWish(changeEvent.target.checked);
+              setError(null);
+            }}
           />
           <span>Tampilkan juga pesan ini sebagai ucapan setelah mempelai menyetujuinya</span>
         </label>
@@ -413,16 +401,16 @@ function RsvpFields({
   if (preview) return <div className="inv-rsvp-form">{fields}</div>;
 
   return (
-    <form className="inv-rsvp-form" aria-label="Konfirmasi kehadiran" onSubmit={onSubmit} noValidate>
+    <form className="inv-rsvp-form" aria-label="Konfirmasi kehadiran" aria-busy={submitting} onSubmit={onSubmit} noValidate>
       {fields}
       {error ? (
-        <p className="inv-form__error" id={`${id}-error`} role="alert">
+        <p ref={errorRef} className="inv-form__error" id={`${id}-error`} role="alert" tabIndex={-1}>
           {error}
         </p>
       ) : null}
 
       <div className="inv-form__actions">
-        <button className="inv-button" type="submit" disabled={submitting}>
+        <button className="inv-button inv-button--submit" type="submit" disabled={submitting}>
           {submitting ? "Mengirim…" : saved ? "Simpan perubahan" : "Kirim jawaban"}
         </button>
         {saved ? (

@@ -27,7 +27,9 @@ export function LandingMotion() {
     if (sections.length === 0) return;
 
     const onBeforePrint = () => {
-      for (const section of sections) section.classList.add("is-revealed");
+      for (const section of sections) {
+        section.classList.add("is-revealed", "is-revealed-instant");
+      }
     };
     window.addEventListener("beforeprint", onBeforePrint);
 
@@ -69,19 +71,29 @@ export function LandingMotion() {
       const target = event.target;
       if (!(target instanceof Element)) return;
 
-      for (const section of pending) {
-        if (!section.contains(target)) continue;
-        observer.unobserve(section);
-        pending.delete(section);
-        section.classList.add("is-revealed");
-      }
+      const section = target.closest<HTMLElement>(REVEAL_SELECTOR);
+      if (!section || !root.contains(section)) return;
+
+      observer.unobserve(section);
+      pending.delete(section);
+      // Hentikan juga reveal yang sedang berjalan saat fokus keyboard masuk.
+      section.classList.add("is-revealed", "is-revealed-instant");
+    };
+
+    const onMotionPreferenceChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) return;
+      observer.disconnect();
+      pending.clear();
+      onBeforePrint();
     };
 
     root.addEventListener("focusin", onFocusIn, true);
+    reducedMotion.addEventListener("change", onMotionPreferenceChange);
 
     return () => {
       observer.disconnect();
       root.removeEventListener("focusin", onFocusIn, true);
+      reducedMotion.removeEventListener("change", onMotionPreferenceChange);
       window.removeEventListener("beforeprint", onBeforePrint);
     };
   }, []);

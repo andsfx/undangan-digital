@@ -11,6 +11,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="owner-surface min-h-dvh">
+      <a href="#dashboard-main" className="bp-skip-link">
+        Langsung ke konten
+      </a>
       <header className="bp-on-dark border-b-2 border-[var(--bp-gold)] bg-[var(--bp-deep)] bg-[repeating-linear-gradient(90deg,transparent_0px,transparent_11px,rgba(255,255,255,0.025)_11px,rgba(255,255,255,0.025)_12px)] pt-[env(safe-area-inset-top,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] text-[var(--bp-paper)]">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:gap-4 sm:px-5 sm:py-2.5">
           <TopNav superadmin={superadmin} />
@@ -29,7 +32,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-5 sm:py-8">{children}</main>
+      <main id="dashboard-main" tabIndex={-1} className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-5 sm:py-8">{children}</main>
     </div>
   );
 }

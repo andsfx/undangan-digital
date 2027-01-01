@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { gsap, prefersReducedMotion, useGSAP } from "./boarding-motion";
 
 export function CopyButton({ value, label }: { value: string; label: string }) {
   const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [copying, setCopying] = useState(false);
+  const requestInFlight = useRef(false);
+  const manualRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (status !== "copied") return;
@@ -13,36 +14,42 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
     return () => window.clearTimeout(timer);
   }, [status]);
 
-  useGSAP(
-    () => {
-      if (status !== "copied" || prefersReducedMotion() || !buttonRef.current) return;
-      gsap.fromTo(
-        buttonRef.current,
-        { scale: 0.96 },
-        { scale: 1, duration: 0.22, ease: "power2.out", clearProps: "transform", overwrite: true },
-      );
-    },
-    { scope: buttonRef, dependencies: [status] },
-  );
+  useEffect(() => {
+    if (status !== "manual") return;
+    manualRef.current?.focus({ preventScroll: true });
+    manualRef.current?.select();
+  }, [status]);
 
   async function copy() {
+    if (requestInFlight.current) return;
+    requestInFlight.current = true;
+    setCopying(true);
     try {
       await navigator.clipboard.writeText(value);
       setStatus("copied");
     } catch {
       setStatus("manual");
+      if (status === "manual") {
+        manualRef.current?.focus({ preventScroll: true });
+        manualRef.current?.select();
+      }
+    } finally {
+      requestInFlight.current = false;
+      setCopying(false);
     }
   }
 
   return (
     <>
-      <button ref={buttonRef} type="button" className="inv-gift__copy" onClick={copy} aria-live="polite">
-        {status === "copied" ? "Tersalin" : label}
+      <button type="button" className="inv-gift__copy inv-button--stable" onClick={copy} disabled={copying} aria-busy={copying} aria-live="polite" aria-atomic="true">
+        <span className="inv-button__sizer" aria-hidden="true">{label}</span>
+        <span className="inv-button__text">{copying ? "Menyalin…" : status === "copied" ? "Tersalin" : label}</span>
       </button>
       {status === "manual" ? (
         <label className="inv-field">
           <span role="status">Gagal menyalin otomatis. Pilih teks berikut lalu salin secara manual.</span>
           <textarea
+            ref={manualRef}
             className="inv-textarea"
             readOnly
             rows={2}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { MemberRole } from "@/lib/dashboard/guard";
 import { invitationStatusLabel, memberRoleLabel } from "@/lib/dashboard/labels";
 import {
@@ -22,6 +22,7 @@ export interface WorkspaceInvitationContext {
 }
 
 type PreviewCategory = "content" | "ops";
+type CopyState = "idle" | "pending" | "success" | "error";
 const PREVIEW_PREF_PREFIX = "vowed:preview-visible:";
 
 function previewPreferenceKey(invitationId: string, category: PreviewCategory): string {
@@ -74,9 +75,11 @@ export function InvitationWorkspaceShell({
 
   const [desktopVisible, setDesktopVisible] = useState(recommended);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<CopyState>("idle");
+  const previewDialogId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const copyPending = useRef(false);
   const copiedTimer = useRef<number | null>(null);
 
   // Sinkronkan visibilitas desktop dengan tab aktif, kecuali user sudah
@@ -100,8 +103,9 @@ export function InvitationWorkspaceShell({
   );
 
   const closeMobilePreview = useCallback(() => {
-    setMobileOpen(false);
-    triggerRef.current?.focus();
+    const dialog = dialogRef.current;
+    if (dialog?.open) dialog.close();
+    else setMobileOpen(false);
   }, []);
 
   useEffect(() => {
@@ -120,27 +124,41 @@ export function InvitationWorkspaceShell({
   const [groom, bride] = context.couple.split(" & ");
 
   const copyLink = useCallback(async () => {
+    if (copyPending.current) return;
+    copyPending.current = true;
+    if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
+    setCopyState("pending");
     const url = `${window.location.origin}/${context.slug}`;
+    let didCopy = false;
     try {
       await navigator.clipboard.writeText(url);
+      didCopy = true;
     } catch {
+      const previousFocus = document.activeElement;
       const input = document.createElement("input");
       input.value = url;
       input.setAttribute("readonly", "");
+      input.tabIndex = -1;
       input.style.position = "fixed";
       input.style.opacity = "0";
       document.body.appendChild(input);
-      input.select();
       try {
-        document.execCommand("copy");
+        input.select();
+        didCopy = document.execCommand("copy");
       } catch {
-        // Clipboard tidak tersedia; tetap beri umpan balik kegagalan.
+        didCopy = false;
+      } finally {
+        input.remove();
+        if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+          previousFocus.focus({ preventScroll: true });
+        }
       }
-      input.remove();
     }
-    setCopied(true);
-    if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
-    copiedTimer.current = window.setTimeout(() => setCopied(false), 2000);
+    copyPending.current = false;
+    setCopyState(didCopy ? "success" : "error");
+    if (didCopy) {
+      copiedTimer.current = window.setTimeout(() => setCopyState("idle"), 2000);
+    }
   }, [context.slug]);
 
   const previewProps = useMemo(
@@ -196,9 +214,15 @@ export function InvitationWorkspaceShell({
               <button
                 type="button"
                 onClick={copyLink}
-                className="bp-button bp-button--ghost bp-button--sm"
+                aria-busy={copyState === "pending"}
+                aria-disabled={copyState === "pending"}
+                className="bp-button bp-button--ghost bp-button--sm min-w-[7.5rem]"
               >
-                {copied ? "Tersalin" : "Salin tautan"}
+                {copyState === "pending"
+                  ? "Menyalin…"
+                  : copyState === "success"
+                    ? "Tersalin"
+                    : "Salin tautan"}
               </button>
               <Link
                 href={`/${context.slug}`}
@@ -233,6 +257,7 @@ export function InvitationWorkspaceShell({
             ref={triggerRef}
             type="button"
             aria-haspopup="dialog"
+            aria-controls={previewDialogId}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(true)}
             className="bp-button bp-button--ghost bp-button--sm xl:hidden"
@@ -247,6 +272,24 @@ export function InvitationWorkspaceShell({
           >
             {desktopVisible ? "Sembunyikan pratinjau mini" : "Tampilkan pratinjau mini"}
           </button>
+          {isActive ? (
+            <p
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className={
+                copyState === "error"
+                  ? "basis-full text-right text-sm text-[var(--bp-danger)]"
+                  : "sr-only"
+              }
+            >
+              {copyState === "success"
+                ? "Tautan undangan berhasil disalin."
+                : copyState === "error"
+                  ? "Tautan gagal disalin. Buka undangan, lalu salin alamatnya dari browser."
+                  : ""}
+            </p>
+          ) : null}
         </div>
       </section>
 
@@ -275,12 +318,12 @@ export function InvitationWorkspaceShell({
       </div>
 
       <dialog
+        id={previewDialogId}
         ref={dialogRef}
         aria-label="Pratinjau mini undangan"
-        onClose={() => setMobileOpen(false)}
-        onCancel={(event) => {
-          event.preventDefault();
-          closeMobilePreview();
+        onClose={() => {
+          setMobileOpen(false);
+          triggerRef.current?.focus({ preventScroll: true });
         }}
         className="m-auto max-h-[92dvh] w-[min(94vw,26rem)] overflow-y-auto rounded-2xl border border-[var(--bp-line)] bg-[var(--bp-paper-bright)] p-0 text-[var(--bp-ink)] shadow-[var(--bp-shadow)] backdrop:bg-[rgba(15,30,54,0.58)]"
       >

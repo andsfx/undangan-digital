@@ -52,7 +52,7 @@
 
 html {
   background: var(--bp-deep);
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
 }
@@ -423,8 +423,8 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .bp-button:active:not(:disabled),
-  .bp-seg-btn:active:not(:disabled) {
+  .bp-button:active:not(:disabled):not(:focus-visible),
+  .bp-seg-btn:active:not(:disabled):not(:focus-visible) {
     transform: scale(0.97);
   }
 }
@@ -437,6 +437,6 @@ body {
 
   .bp-button,
   .bp-seg-btn {
-    transition: none;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
   }
 }

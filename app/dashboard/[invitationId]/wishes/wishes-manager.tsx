@@ -176,7 +176,7 @@ export function WishesManager({
           {wishes.map((wish) => (
             <li key={wish.id} className="bp-panel p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-1 items-start gap-3">
+                <div className="flex min-w-0 flex-[1_1_16rem] items-start gap-3">
                   {canEdit ? (
                     <label className="-ml-[1.375rem] inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center">
                       <input

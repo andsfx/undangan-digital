@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
 
 interface WishesFormProps {
   invitation: string;
@@ -30,25 +30,48 @@ function errorMessageFor(code: string | null): string {
 export function WishesForm({ invitation, guest, guestName, preview }: WishesFormProps) {
   const id = useId();
   const isGuest = Boolean(guest);
+  const formRef = useRef<HTMLFormElement>(null);
+  const feedbackRef = useRef<HTMLParagraphElement>(null);
+  const requestInFlight = useRef(false);
+  const focusFeedback = useRef(false);
 
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [invalidFields, setInvalidFields] = useState({ name: false, message: false });
+
+  useEffect(() => {
+    if (submitting || !focusFeedback.current) return;
+    focusFeedback.current = false;
+    feedbackRef.current?.focus({ preventScroll: true });
+  }, [submitting, success, error]);
+
+  function clearFeedback(field: "name" | "message") {
+    setError(null);
+    setSuccess(false);
+    setInvalidFields((current) => ({ ...current, [field]: false }));
+  }
 
   async function onSubmit(formEvent: SyntheticEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    if (preview || submitting) return;
+    if (preview || requestInFlight.current) return;
 
     const trimmedMessage = message.trim();
     const trimmedName = name.trim();
-    if (trimmedMessage.length === 0 || (!isGuest && trimmedName.length === 0)) {
+    const invalid = { name: !isGuest && trimmedName.length === 0, message: trimmedMessage.length === 0 };
+    setInvalidFields(invalid);
+    if (invalid.name || invalid.message) {
       setSuccess(false);
-      setError("Periksa kembali nama dan ucapan Anda.");
+      setError(invalid.name && invalid.message
+        ? "Isi nama dan ucapan Anda terlebih dahulu."
+        : invalid.name ? "Isi nama Anda terlebih dahulu." : "Tulis ucapan Anda terlebih dahulu.");
+      formRef.current?.querySelector<HTMLElement>(invalid.name ? "input" : "textarea")?.focus();
       return;
     }
 
+    requestInFlight.current = true;
     setSubmitting(true);
     setSuccess(false);
     setError(null);
@@ -72,12 +95,16 @@ export function WishesForm({ invitation, guest, guestName, preview }: WishesForm
         setMessage("");
       } else {
         setSuccess(false);
-        setError(errorMessageFor(readErrorCode(body)));
+        const code = readErrorCode(body);
+        setInvalidFields({ name: false, message: code === "url" });
+        setError(errorMessageFor(code));
       }
     } catch {
       setSuccess(false);
       setError("Ucapan belum terkirim. Periksa koneksi lalu coba lagi.");
     } finally {
+      requestInFlight.current = false;
+      focusFeedback.current = true;
       setSubmitting(false);
     }
   }
@@ -93,6 +120,7 @@ export function WishesForm({ invitation, guest, guestName, preview }: WishesForm
             type="text"
             value={guestName ?? "Tamu"}
             readOnly
+            aria-describedby={`${id}-name-hint`}
           />
         ) : (
           <input
@@ -104,9 +132,15 @@ export function WishesForm({ invitation, guest, guestName, preview }: WishesForm
             readOnly={preview || submitting}
             required={!preview}
             autoComplete={preview ? "off" : "name"}
-            onChange={(changeEvent) => setName(changeEvent.target.value)}
+            aria-invalid={invalidFields.name || undefined}
+            aria-describedby={invalidFields.name && error ? `${id}-feedback` : undefined}
+            onChange={(changeEvent) => {
+              setName(changeEvent.target.value);
+              clearFeedback("name");
+            }}
           />
         )}
+        {isGuest ? <span id={`${id}-name-hint`} className="inv-field__hint">Nama mengikuti undangan Anda.</span> : null}
       </label>
 
       <label className="inv-field" htmlFor={`${id}-message`}>
@@ -119,12 +153,15 @@ export function WishesForm({ invitation, guest, guestName, preview }: WishesForm
           readOnly={preview || submitting}
           required={!preview}
           value={message}
+          aria-invalid={invalidFields.message || undefined}
+          aria-describedby={`${id}-message-hint${invalidFields.message && error ? ` ${id}-feedback` : ""}`}
           onChange={(changeEvent) => {
             setMessage(changeEvent.target.value);
-            setSuccess(false);
+            clearFeedback("message");
           }}
         />
-        <span className="inv-form__counter">{message.length}/500</span>
+        <span id={`${id}-message-hint`} className="inv-field__hint">Maksimal 500 karakter, tanpa tautan.</span>
+        <span className="inv-form__counter" aria-hidden="true">{message.length}/500</span>
       </label>
     </>
   );
@@ -132,22 +169,22 @@ export function WishesForm({ invitation, guest, guestName, preview }: WishesForm
   if (preview) return <div className="inv-rsvp-form">{fields}</div>;
 
   return (
-    <form className="inv-rsvp-form" aria-label="Kirim ucapan" onSubmit={onSubmit}>
+    <form ref={formRef} className="inv-rsvp-form" aria-label="Kirim ucapan" aria-busy={submitting} onSubmit={onSubmit} noValidate>
       {fields}
       {error ? (
-        <p className="inv-form__error" role="alert">
+        <p ref={feedbackRef} id={`${id}-feedback`} className="inv-form__error" role="alert" tabIndex={-1}>
           {error}
         </p>
       ) : null}
 
       {success ? (
-        <p className="inv-form__success" role="status">
+        <p ref={feedbackRef} id={`${id}-feedback`} className="inv-form__success" role="status" tabIndex={-1}>
           Ucapan terkirim dan menunggu persetujuan mempelai.
         </p>
       ) : null}
 
       <div className="inv-form__actions">
-        <button className="inv-button" type="submit" disabled={submitting}>
+        <button className="inv-button inv-button--submit" type="submit" disabled={submitting}>
           {submitting ? "Mengirim…" : "Kirim ucapan"}
         </button>
       </div>

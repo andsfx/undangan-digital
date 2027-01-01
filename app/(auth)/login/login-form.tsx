@@ -1,24 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { signIn } from "@/lib/auth/actions";
 import type { AuthFormState } from "@/lib/auth/form-state";
-import { Field, FormMessage, SubmitButton } from "../form-ui";
+import { AuthForm, Field, SubmitButton } from "../form-ui";
 
 const initialState: AuthFormState = {};
 
 export function LoginForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(signIn, initialState);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   return (
-    <form action={formAction} className="space-y-4">
+    <AuthForm action={formAction} state={state} pending={pending}>
       <input type="hidden" name="next" value={next} />
-      {state.error ? <FormMessage tone="error">{state.error}</FormMessage> : null}
-      <Field id="email" label="Email" type="email" autoComplete="email" />
-      <Field id="password" label="Password" type="password" autoComplete="current-password" />
+      <Field id="email" label="Email" type="email" autoComplete="email"
+        value={email} onChange={(event) => setEmail(event.target.value)} readOnly={pending} />
+      <Field id="password" label="Password" type="password" autoComplete="current-password"
+        value={password} onChange={(event) => setPassword(event.target.value)} readOnly={pending} />
       <SubmitButton pending={pending}>Masuk</SubmitButton>
-      <p className="flex justify-between text-sm text-[var(--bp-muted)]">
+      <p className="flex flex-wrap justify-between gap-x-4 text-sm text-[var(--bp-muted)]">
         <Link href="/reset-password" className="auth-link">
           Lupa password?
         </Link>
@@ -26,6 +29,6 @@ export function LoginForm({ next }: { next: string }) {
           Buat akun
         </Link>
       </p>
-    </form>
+    </AuthForm>
   );
 }

@@ -241,7 +241,7 @@ describe("Acara utama dan batas waktu", () => {
     const hero = between.split('id="hero"')[1].split("</section>")[0];
     assert.match(hero, /Balai Kartini/);
     assert.match(hero, /20300811T180000Z%2F20300811T200000Z/);
-    assert.match(hero, /Unduh jadwal \(\.ics\) untuk Resepsi/);
+    assert.match(hero, /aria-label="Simpan ke kalender: Resepsi"/);
     assert.match(buildInvitationMetadata(invitation, null).description!, /12 Agustus 2030/);
     t.mock.timers.tick(Date.parse(resepsi.endsAt!) - end);
     const finished = render();

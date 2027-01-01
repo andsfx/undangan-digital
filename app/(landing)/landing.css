@@ -125,7 +125,7 @@
     color 150ms ease;
 }
 
-.lp-nav .lp-nav-cta:active {
+.lp-nav .lp-nav-cta:active:not(:focus-visible) {
   transform: scale(0.97);
 }
 
@@ -1482,11 +1482,14 @@
 
   .lp-page .bp-button,
   .lp-nav .lp-nav-cta {
-    transition: none;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
   }
 
   .lp-page .bp-button:active,
-  .lp-nav .lp-nav-cta:active {
+  .lp-nav .lp-nav-cta:active:not(:focus-visible) {
     transform: none;
   }
 }
@@ -1508,6 +1511,11 @@
 .lp-page[data-reveal="ready"] :is(.lp-showcase.is-revealed > .lp-wrap, .lp-close.is-revealed > .lp-close-card) {
   opacity: 1;
   transform: none;
+}
+
+.lp-page[data-reveal="ready"] :is(#fitur, #cara-kerja, #harga, #faq).is-revealed-instant,
+.lp-page[data-reveal="ready"] :is(.lp-showcase.is-revealed-instant > .lp-wrap, .lp-close.is-revealed-instant > .lp-close-card) {
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

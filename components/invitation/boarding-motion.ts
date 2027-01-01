@@ -192,6 +192,8 @@ export function useBoardingScrollMotion({
               },
             });
             build(tl);
+            // Initialize before another trigger can refresh this once-only timeline.
+            tl.scrollTrigger?.refresh();
             reveals.push({
               container: triggerEl,
               finish: () => {
@@ -438,6 +440,8 @@ export function useBoardingScrollMotion({
                     "-=0.2",
                   );
                 }
+
+                radarTl.scrollTrigger?.refresh();
 
                 if (pulseTween) {
                   ScrollTrigger.create({
