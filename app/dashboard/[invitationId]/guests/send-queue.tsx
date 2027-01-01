@@ -121,8 +121,12 @@ export function SendQueue({
 
     // Buka WA sinkron di dalam gesture klik agar tidak diblokir popup blocker.
     const waWindow = window.open(waUrl, "_blank");
-    if (waWindow) waWindow.opener = null;
-    else setBlockedUrl(waUrl);
+    if (!waWindow) {
+      setBlockedUrl(waUrl);
+      setError("WhatsApp belum terbuka. Izinkan popup lalu coba lagi, atau gunakan tautan di bawah.");
+      return;
+    }
+    waWindow.opener = null;
 
     setBusy(true);
     setError(null);

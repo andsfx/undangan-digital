@@ -223,6 +223,19 @@ Untuk produksi pakai `npm run db:migrate` (`prisma migrate deploy`).
 
 Sebelum merilis API RSVP, terapkan migrasi `20261229000000_save_rsvp` di lingkungan tujuan. Jalankan `npm run db:verify` untuk menguji migrasi secara lokal tanpa terhubung ke Supabase.
 
+Perbaikan review 1 Januari 2027 membutuhkan migrasi `20270101000000_media_path_scope`
+dan `20270101010000_guest_state_consistency` **sebelum aplikasi baru dirilis**.
+Server action tamu memakai RPC `update_guest`, sedangkan tracking dan penandaan
+terkirim bergantung pada trigger penjaga status/waktu. Jalankan `npm run db:migrate`
+di lingkungan tujuan; pengujian lokal tidak menerapkan migrasi ke Supabase.
+
+Migrasi konsistensi membuang RSVP yang acaranya sudah dicabut dari assignment
+eksplisit tamu. Assignment kosong tetap berarti semua acara. Constraint path media
+ditambahkan sebagai `NOT VALID` agar referensi lama tidak menghalangi pemasangan;
+referensi baru langsung diperiksa dan loader mengabaikan path lama yang tidak sah.
+Audit dan perbaiki referensi lama sebelum menjalankan `VALIDATE CONSTRAINT` untuk
+`media_storage_path_scope` dan `invitation_settings_music_path_scope`.
+
 ## Keamanan kredensial
 
 - **Service key pernah terekspos di transkrip.** Rotasi key di Supabase Dashboard

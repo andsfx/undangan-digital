@@ -594,8 +594,8 @@ async function checkBehavior() {
 
     // --- k. cascade delete ---
     await q("insert into gifts (invitation_id, provider) values ($1, 'BCA')", [invId]);
-    await q("insert into media (invitation_id, storage_path) values ($1, 'galeri/foto.webp')", [
-      invId,
+    await q("insert into media (invitation_id, storage_path) values ($1, $2)", [
+      invId, invId + "/gallery/foto.webp",
     ]);
     await q("insert into guest_events (guest_id, event_id) values ($1, $2)", [guestId, eventId]);
 

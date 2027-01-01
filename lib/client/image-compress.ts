@@ -105,109 +105,109 @@ export async function compressImageFile(
 
   const targetBytes = options.maxBytes ?? 1024 * 1024;
   const decoded = await decodeImage(file);
-  const original = imageSize(decoded);
-  if (original.width <= 0 || original.height <= 0) {
-    if (typeof ImageBitmap !== "undefined" && decoded instanceof ImageBitmap) decoded.close();
-    throw new Error("Foto tidak memiliki dimensi yang valid.");
-  }
-
-  const initial = fitWithin(original.width, original.height, options.maxDimension);
-  const needsResize = initial.scale < 1;
-  const needsShrink = file.size > targetBytes;
-  if (!needsResize && !needsShrink) {
-    if (typeof ImageBitmap !== "undefined" && decoded instanceof ImageBitmap) decoded.close();
-    return {
-      file,
-      width: original.width,
-      height: original.height,
-      originalBytes: file.size,
-      compressed: false,
-    };
-  }
-
-  const canvas = document.createElement("canvas");
-  let width = initial.width;
-  let height = initial.height;
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) {
-    if (typeof ImageBitmap !== "undefined" && decoded instanceof ImageBitmap) decoded.close();
-    throw new Error("Browser ini tidak mendukung kompresi foto.");
-  }
-
-  const draw = () => {
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(decoded, 0, 0, canvas.width, canvas.height);
-  };
-
-  draw();
-  if (typeof ImageBitmap !== "undefined" && decoded instanceof ImageBitmap) decoded.close();
-
-  const preferredType = options.lossless ? "image/png" : "image/webp";
-  let quality = options.quality ?? 0.82;
-  let blob = await encodeCanvas(canvas, preferredType, quality);
-
-  if (!blob && preferredType === "image/webp") {
-    // Browser lama tidak bisa encode WebP: JPEG tetap jauh lebih kecil dari foto asli.
-    blob = await encodeCanvas(canvas, "image/jpeg", quality);
-  }
-  if (!blob) {
-    throw new Error("Kompresi foto gagal di browser ini. Coba unggah foto lain.");
-  }
-
-  if (!options.lossless) {
-    while (blob.size > targetBytes && quality > 0.55) {
-      quality = Math.max(0.55, quality - 0.1);
-      const next = await encodeCanvas(canvas, blob.type, quality);
-      if (!next) break;
-      blob = next;
+  try {
+    const original = imageSize(decoded);
+    if (original.width <= 0 || original.height <= 0) {
+      throw new Error("Foto tidak memiliki dimensi yang valid.");
     }
 
-    // Foto sangat besar tetap bisa > target pada kualitas minimum: perkecil.
-    let shrinkScale = 1;
-    while (blob.size > targetBytes && Math.max(width, height) * shrinkScale > 640) {
-      shrinkScale *= 0.8;
-      canvas.width = Math.max(1, Math.round(width * shrinkScale));
-      canvas.height = Math.max(1, Math.round(height * shrinkScale));
-      draw();
-      const next = await encodeCanvas(canvas, blob.type, quality);
-      if (!next) break;
-      blob = next;
+    const initial = fitWithin(original.width, original.height, options.maxDimension);
+    const needsResize = initial.scale < 1;
+    const needsShrink = file.size > targetBytes;
+    if (!needsResize && !needsShrink) {
+      return {
+        file,
+        width: original.width,
+        height: original.height,
+        originalBytes: file.size,
+        compressed: false,
+      };
     }
-    width = canvas.width;
-    height = canvas.height;
-  } else if (blob.size > targetBytes && blob.type === "image/png") {
-    // PNG kebesaran untuk QRIS: WebP kualitas tinggi masih mempertahankan tepi modul.
-    const next = await encodeCanvas(canvas, "image/webp", 0.95);
-    if (next) blob = next;
-  }
 
-  // Hanya kembalikan file asli bila memang tidak perlu di-resize. Foto
-  // 4000 px yang sudah kecil tetap harus dipotong ke batas 1600/1200 px.
-  if (!needsResize && blob.size >= file.size && file.size <= targetBytes) {
-    return {
-      file,
-      width: original.width,
-      height: original.height,
-      originalBytes: file.size,
-      compressed: false,
+    const canvas = document.createElement("canvas");
+    let width = initial.width;
+    let height = initial.height;
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("Browser ini tidak mendukung kompresi foto.");
+    }
+
+    const draw = () => {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(decoded, 0, 0, canvas.width, canvas.height);
     };
+
+    draw();
+
+    const preferredType = options.lossless ? "image/png" : "image/webp";
+    let quality = options.quality ?? 0.82;
+    let blob = await encodeCanvas(canvas, preferredType, quality);
+
+    if (!blob && preferredType === "image/webp") {
+      // Browser lama tidak bisa encode WebP: JPEG tetap jauh lebih kecil dari foto asli.
+      blob = await encodeCanvas(canvas, "image/jpeg", quality);
+    }
+    if (!blob) {
+      throw new Error("Kompresi foto gagal di browser ini. Coba unggah foto lain.");
+    }
+
+    if (!options.lossless) {
+      while (blob.size > targetBytes && quality > 0.55) {
+        quality = Math.max(0.55, quality - 0.1);
+        const next = await encodeCanvas(canvas, blob.type, quality);
+        if (!next) break;
+        blob = next;
+      }
+
+      // Foto sangat besar tetap bisa > target pada kualitas minimum: perkecil.
+      let shrinkScale = 1;
+      while (blob.size > targetBytes && Math.max(width, height) * shrinkScale > 640) {
+        shrinkScale *= 0.8;
+        canvas.width = Math.max(1, Math.round(width * shrinkScale));
+        canvas.height = Math.max(1, Math.round(height * shrinkScale));
+        draw();
+        const next = await encodeCanvas(canvas, blob.type, quality);
+        if (!next) break;
+        blob = next;
+      }
+      width = canvas.width;
+      height = canvas.height;
+    } else if (blob.size > targetBytes && blob.type === "image/png") {
+      // PNG kebesaran untuk QRIS: WebP kualitas tinggi masih mempertahankan tepi modul.
+      const next = await encodeCanvas(canvas, "image/webp", 0.95);
+      if (next) blob = next;
+    }
+
+    // Hanya kembalikan file asli bila memang tidak perlu di-resize. Foto
+    // 4000 px yang sudah kecil tetap harus dipotong ke batas 1600/1200 px.
+    if (!needsResize && blob.size >= file.size && file.size <= targetBytes) {
+      return {
+        file,
+        width: original.width,
+        height: original.height,
+        originalBytes: file.size,
+        compressed: false,
+      };
+    }
+
+    const base = file.name.replace(/\.[^.]+$/, "") || "foto";
+    const compressedFile = new File([blob], `${base}.${extensionForMime(blob.type)}`, {
+      type: blob.type,
+      lastModified: Date.now(),
+    });
+
+    return {
+      file: compressedFile,
+      width,
+      height,
+      originalBytes: file.size,
+      compressed: true,
+    };
+  } finally {
+    if (typeof ImageBitmap !== "undefined" && decoded instanceof ImageBitmap) decoded.close();
   }
-
-  const base = file.name.replace(/\.[^.]+$/, "") || "foto";
-  const compressedFile = new File([blob], `${base}.${extensionForMime(blob.type)}`, {
-    type: blob.type,
-    lastModified: Date.now(),
-  });
-
-  return {
-    file: compressedFile,
-    width,
-    height,
-    originalBytes: file.size,
-    compressed: true,
-  };
 }
 
 export const PHOTO_UPLOAD_OPTIONS: CompressImageOptions = {

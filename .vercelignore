@@ -1,0 +1,27 @@
+# Keep local tooling, credentials, and generated files out of deployments.
+.git/
+.vercel/
+node_modules/
+.next/
+out/
+build/
+coverage/
+.env*
+*.pem
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Local design references and archives are not application inputs.
+.clone-ui/
+docs/previews/
+archive-v2/
+undangan-digital-*/
+/*.zip
+.probe-page.js
+.impeccable/critique/
+.tmp-vercel-env/
+shots/

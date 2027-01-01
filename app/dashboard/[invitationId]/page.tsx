@@ -8,6 +8,7 @@ import { buildReadinessChecklist } from "@/lib/dashboard/workspace-utils";
 import { getIpHashSalt } from "@/lib/http/ip";
 import { formatShortDate } from "@/lib/invitation/format";
 import { createServerClient } from "@/lib/supabase/server";
+import { readAllRows } from "@/lib/supabase/pagination";
 
 interface InvitationRow {
   id: string;
@@ -31,6 +32,7 @@ interface EventRow {
   kind: string;
   starts_at: string;
   is_active: boolean;
+  sort_order: number;
 }
 
 interface RsvpRow {
@@ -90,11 +92,14 @@ export default async function InvitationOverviewPage({
     giftsResult,
     settingsResult,
   ] = await Promise.all([
-    supabase
-      .from("events")
-      .select("id, title, kind, starts_at, is_active")
-      .eq("invitation_id", invitationId)
-      .order("sort_order", { ascending: true }),
+    readAllRows((afterId, pageSize) => {
+      const query = supabase.from("events")
+        .select("id, title, kind, starts_at, is_active, sort_order")
+        .eq("invitation_id", invitationId)
+        .order("id", { ascending: true })
+        .limit(pageSize);
+      return afterId === null ? query : query.gt("id", afterId);
+    }),
     supabase
       .from("guests")
       .select("id", { count: "exact", head: true })
@@ -121,7 +126,8 @@ export default async function InvitationOverviewPage({
       .maybeSingle(),
   ]);
 
-  const events = (eventsResult.data ?? []) as EventRow[];
+  const events = ((eventsResult.data ?? []) as EventRow[])
+    .sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
   const activeEvents = events.filter((event) => event.is_active);
   const guestCount = guestsResult.count ?? 0;
   const pendingWishes = wishesResult.count ?? 0;
@@ -164,21 +170,29 @@ export default async function InvitationOverviewPage({
   let rsvpData: RsvpRow[] = [];
   let rsvpLoadError = false;
   if (eventIds.length) {
-    const filtered = await supabase
-      .from("rsvp")
-      .select("guest_id, attendance, guest:guests!inner(deleted_at)")
-      .in("event_id", eventIds)
-      .is("guest.deleted_at", null);
+    const filtered = await readAllRows((afterId, pageSize) => {
+      const query = supabase.from("rsvp")
+        .select("id, guest_id, attendance, guest:guests!inner(deleted_at)")
+        .in("event_id", eventIds)
+        .is("guest.deleted_at", null)
+        .order("id", { ascending: true })
+        .limit(pageSize);
+      return afterId === null ? query : query.gt("id", afterId);
+    });
     if (!filtered.error) {
       rsvpData = (filtered.data ?? []) as RsvpRow[];
     } else {
       // PostgREST bisa menolak filter embedded; muat ulang tanpa filter lalu
       // saring di memori agar angka tetap akurat, bukan diam-diam 0.
       console.error("[dashboard] filter rsvp soft-delete gagal:", filtered.error.message);
-      const fallback = await supabase
-        .from("rsvp")
-        .select("guest_id, attendance, guest:guests(deleted_at)")
-        .in("event_id", eventIds);
+      const fallback = await readAllRows((afterId, pageSize) => {
+        const query = supabase.from("rsvp")
+          .select("id, guest_id, attendance, guest:guests(deleted_at)")
+          .in("event_id", eventIds)
+          .order("id", { ascending: true })
+          .limit(pageSize);
+        return afterId === null ? query : query.gt("id", afterId);
+      });
       if (fallback.error) {
         console.error("[dashboard] gagal memuat rsvp:", fallback.error.message);
         rsvpLoadError = true;

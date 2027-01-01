@@ -6,7 +6,6 @@ import type {
   GuestImportRowError,
   GuestImportState,
 } from "@/lib/dashboard/form-state";
-import { nextDeliveryAfterMark } from "@/lib/dashboard/delivery-utils";
 import {
   GUEST_CATEGORY_VALUES,
   GUEST_TITLE_VALUES,
@@ -202,79 +201,23 @@ export async function updateGuest(
   }
 
   const supabase = await createServerClient();
-  const eventIds = await resolveEventIds(supabase, invitationId, values.eventIds);
-  if (!eventIds) return { ok: false, fieldErrors: { event_ids: "Acara tidak valid." } };
-
-  const { data: existingData, error: readError } = await supabase
-    .from("guests")
-    .select("id, slug")
-    .eq("id", guestId)
-    .eq("invitation_id", invitationId)
-    .is("deleted_at", null)
-    .maybeSingle();
-
-  const existing = existingData as { id: string; slug: string } | null;
-  if (readError || !existing) return { ok: false, message: "Tamu tidak ditemukan." };
-
-  // Slug sengaja tidak diubah: tautan yang sudah tersebar harus tetap hidup.
-  const { data: updated, error } = await supabase
-    .from("guests")
-    .update({
-      name: values.name,
-      title: values.title,
-      phone: values.phone,
-      category: values.category,
-      seats: values.seats,
-    })
-    .eq("id", guestId)
-    .eq("invitation_id", invitationId)
-    .select("id")
-    .maybeSingle();
+  // Detail, assignment akhir, dan RSVP yang dicabut disimpan dalam satu
+  // transaksi yang mengunci tamu bersama save_rsvp. Slug tetap dipertahankan.
+  const { data: result, error } = await supabase.rpc("update_guest", {
+    p_invitation: invitationId,
+    p_guest: guestId,
+    p_name: values.name,
+    p_title: values.title,
+    p_phone: values.phone,
+    p_category: values.category,
+    p_seats: values.seats,
+    p_event_ids: values.eventIds,
+  });
 
   if (error) return { ok: false, message: "Gagal menyimpan tamu. Coba lagi." };
-  if (!updated) return { ok: false, message: "Tamu tidak ditemukan." };
-
-  const { data: linkData, error: linkReadError } = await supabase
-    .from("guest_events")
-    .select("event_id")
-    .eq("guest_id", guestId);
-
-  if (linkReadError) {
-    revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
-    return { ok: true, message: "Data tamu tersimpan, tetapi tautan acara gagal dibaca." };
-  }
-
-  const current = new Set(
-    ((linkData ?? []) as { event_id: string }[]).map((row) => row.event_id),
-  );
-  const selected = new Set(eventIds);
-  const toAdd = eventIds.filter((eventId) => !current.has(eventId));
-  const toRemove = [...current].filter((eventId) => !selected.has(eventId));
-
-  // Tambah dulu, baru hapus: tamu tidak pernah kehilangan acara yang dipertahankan.
-  if (toAdd.length > 0) {
-    const { error: addError } = await supabase
-      .from("guest_events")
-      .insert(toAdd.map((eventId) => ({ guest_id: guestId, event_id: eventId })));
-
-    if (addError) {
-      revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
-      return { ok: true, message: "Data tamu tersimpan, tetapi acara baru gagal ditautkan." };
-    }
-  }
-
-  if (toRemove.length > 0) {
-    const { error: removeError } = await supabase
-      .from("guest_events")
-      .delete()
-      .eq("guest_id", guestId)
-      .in("event_id", toRemove);
-
-    if (removeError) {
-      revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
-      return { ok: true, message: "Data tamu tersimpan, tetapi acara lama gagal dilepas." };
-    }
-  }
+  if (result === "event") return { ok: false, fieldErrors: { event_ids: "Acara tidak valid." } };
+  if (result === "not_found") return { ok: false, message: "Tamu tidak ditemukan." };
+  if (result !== "ok") return { ok: false, message: "Gagal menyimpan tamu. Coba lagi." };
 
   revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
   return { ok: true, message: "Data tamu diperbarui." };
@@ -322,26 +265,14 @@ export async function markSent(
   if (!UUID_PATTERN.test(guestId)) return { ok: false, message: "Tamu tidak valid." };
 
   const supabase = await createServerClient();
-  const { data: currentData, error: readError } = await supabase
+  // Trigger DB mempertahankan sent_at pertama dan status dibuka berdasarkan
+  // baris yang terkunci, termasuk jika tracking berjalan bersamaan.
+  const { data: updated, error } = await supabase
     .from("guests")
-    .select("delivery, sent_at")
+    .update({ delivery: "terkirim", sent_at: new Date().toISOString() })
     .eq("id", guestId)
     .eq("invitation_id", invitationId)
     .is("deleted_at", null)
-    .maybeSingle();
-
-  const current = currentData as { delivery: string; sent_at: string | null } | null;
-  if (readError || !current) return { ok: false, message: "Tamu tidak ditemukan." };
-
-  // Idempoten: `sent_at` pertama dipertahankan saat tombol diklik lagi.
-  // Status `dibuka` tidak diturunkan menjadi `terkirim`.
-  const sentAt = current.sent_at ?? new Date().toISOString();
-  const delivery = nextDeliveryAfterMark(current.delivery);
-  const { data: updated, error } = await supabase
-    .from("guests")
-    .update({ delivery, sent_at: sentAt })
-    .eq("id", guestId)
-    .eq("invitation_id", invitationId)
     .select("id")
     .maybeSingle();
 
@@ -374,7 +305,7 @@ export async function bulkMarkSent(
   const supabase = await createServerClient();
   const { data: updated, error } = await supabase
     .from("guests")
-    .update({ delivery: "terkirim" })
+    .update({ delivery: "terkirim", sent_at: new Date().toISOString() })
     .in("id", ids)
     .eq("invitation_id", invitationId)
     .eq("delivery", "belum_dikirim")
@@ -382,19 +313,6 @@ export async function bulkMarkSent(
     .select("id");
 
   if (error) return { ok: false, message: "Gagal menandai tamu. Coba lagi." };
-
-  const sentAt = new Date().toISOString();
-  const { error: sentAtError } = await supabase
-    .from("guests")
-    .update({ sent_at: sentAt })
-    .in("id", ids)
-    .eq("invitation_id", invitationId)
-    .is("sent_at", null)
-    .is("deleted_at", null);
-
-  if (sentAtError) {
-    return { ok: false, message: "Tamu ditandai terkirim, tetapi waktu kirim gagal dicatat." };
-  }
 
   revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
   const count = (updated ?? []).length;

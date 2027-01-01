@@ -67,6 +67,8 @@ it("duplikasi atomik memisahkan data tamu, menolak editor, dan rollback saat ase
     await migrate("20261211001000_gift_qris_scope");
     await migrate("20261211010000_invitation_lifecycle");
     await migrate("20261225000000_paket_lengkap_activation");
+    await migrate("20270101000000_media_path_scope");
+    await migrate("20270101010000_guest_state_consistency");
     await db.exec(`
       grant usage on schema public, auth to authenticated, service_role;
       grant select, insert, update, delete on all tables in schema public to authenticated, service_role;

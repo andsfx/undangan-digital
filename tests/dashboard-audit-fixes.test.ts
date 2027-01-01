@@ -103,7 +103,7 @@ describe("transisi status kirim tidak menurunkan dibuka", () => {
     assert.notEqual(start, -1);
     const end = action.indexOf("export async function importGuestsCsv");
     const body = action.slice(start, end);
-    assert.match(body, /\.update\(\{ delivery: "terkirim" \}\)/);
+    assert.match(body, /\.update\(\{ delivery: "terkirim", sent_at:/);
     assert.match(body, /\.eq\("delivery", "belum_dikirim"\)/);
     assert.doesNotMatch(body, /delivery: "dibuka"/);
   });

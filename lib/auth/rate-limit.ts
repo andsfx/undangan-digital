@@ -55,13 +55,13 @@ export function authRateLimitScopes(
 
   return [
     {
-      key: `auth:${kind}:${email}`,
-      limit: limits[kind].email,
+      key: `auth:${kind}:ip:${ipHash}`,
+      limit: limits[kind].ip,
       windowMs: AUTH_RATE_WINDOW_MS,
     },
     {
-      key: `auth:${kind}:ip:${ipHash}`,
-      limit: limits[kind].ip,
+      key: `auth:${kind}:${email}`,
+      limit: limits[kind].email,
       windowMs: AUTH_RATE_WINDOW_MS,
     },
   ];
@@ -73,10 +73,11 @@ export async function checkAuthRateLimits(
   email: string,
   ipHash: string,
 ): Promise<boolean> {
-  const results = await Promise.all(
-    authRateLimitScopes(kind, email, ipHash).map((scope) =>
-      checkRateLimitDistributed(scope),
-    ),
-  );
-  return results.every((result) => result.allowed);
+  // Batas lokal selalu lebih dulu: permintaan yang sudah ditolak tidak boleh
+  // menghabiskan kuota identitas yang juga dipakai pengguna dari IP lain.
+  for (const scope of authRateLimitScopes(kind, email, ipHash)) {
+    const result = await checkRateLimitDistributed(scope);
+    if (!result.allowed) return false;
+  }
+  return true;
 }

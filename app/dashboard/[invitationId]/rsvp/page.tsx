@@ -10,6 +10,7 @@ import {
   parseWhatsappTemplates,
 } from "@/lib/dashboard/whatsapp";
 import { createServerClient } from "@/lib/supabase/server";
+import { readAllRows } from "@/lib/supabase/pagination";
 import {
   RsvpClient,
   type RsvpEventInfo,
@@ -43,18 +44,23 @@ export default async function RsvpDashboardPage({
       .select("id, slug, groom_nickname, bride_nickname, deleted_at")
       .eq("id", invitationId)
       .maybeSingle(),
-    supabase
-      .from("events")
-      .select("id, kind, title, starts_at")
-      .eq("invitation_id", invitationId)
-      .order("sort_order", { ascending: true })
-      .order("starts_at", { ascending: true }),
-    supabase
-      .from("guests")
-      .select("id, name, title, slug, phone, seats, delivery, first_opened_at")
-      .eq("invitation_id", invitationId)
-      .is("deleted_at", null)
-      .order("first_opened_at", { ascending: false }),
+    readAllRows((afterId, pageSize) => {
+      const query = supabase.from("events")
+        .select("id, kind, title, starts_at, sort_order")
+        .eq("invitation_id", invitationId)
+        .order("id", { ascending: true })
+        .limit(pageSize);
+      return afterId === null ? query : query.gt("id", afterId);
+    }),
+    readAllRows((afterId, pageSize) => {
+      const query = supabase.from("guests")
+        .select("id, name, title, slug, phone, seats, delivery, first_opened_at")
+        .eq("invitation_id", invitationId)
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .limit(pageSize);
+      return afterId === null ? query : query.gt("id", afterId);
+    }),
     supabase
       .from("invitation_settings")
       .select("whatsapp_templates")
@@ -75,8 +81,13 @@ export default async function RsvpDashboardPage({
     notFound();
   }
 
-  const events = (eventsResult.data ?? []) as RsvpEventInfo[];
-  const guests = (guestsResult.data ?? []) as RsvpGuestSummaryRow[];
+  const events = ((eventsResult.data ?? []) as (RsvpEventInfo & { sort_order: number })[])
+    .sort((a, b) => a.sort_order - b.sort_order || Date.parse(a.starts_at) - Date.parse(b.starts_at) || a.id.localeCompare(b.id));
+  const guests = ((guestsResult.data ?? []) as RsvpGuestSummaryRow[]).sort((a, b) => {
+    if (a.first_opened_at === null && b.first_opened_at !== null) return -1;
+    if (b.first_opened_at === null && a.first_opened_at !== null) return 1;
+    return Date.parse(b.first_opened_at ?? "") - Date.parse(a.first_opened_at ?? "") || a.id.localeCompare(b.id);
+  });
   const eventIds = events.map((event) => event.id);
   const couple = `${invitation.groom_nickname} & ${invitation.bride_nickname}`;
   const templates = parseWhatsappTemplates(
@@ -84,35 +95,42 @@ export default async function RsvpDashboardPage({
   );
 
   let rows: RsvpTableRow[] = [];
-  let rowsError: string | null = null;
+  let rowsError: string | null = guestsResult.error?.message ?? eventsResult.error?.message ?? null;
 
   if (eventIds.length > 0) {
-    const result = await supabase
-      .from("rsvp")
-      .select(
-        "id, guest_id, event_id, attendance, pax_count, message, updated_at, guest:guests!inner(name, title, deleted_at)",
-      )
-      .in("event_id", eventIds)
-      .is("guest.deleted_at", null)
-      .order("updated_at", { ascending: false });
+    const result = await readAllRows((afterId, pageSize) => {
+      const query = supabase.from("rsvp")
+        .select(
+          "id, guest_id, event_id, attendance, pax_count, message, updated_at, guest:guests!inner(name, title, deleted_at)",
+        )
+        .in("event_id", eventIds)
+        .is("guest.deleted_at", null)
+        .order("id", { ascending: true })
+        .limit(pageSize);
+      return afterId === null ? query : query.gt("id", afterId);
+    });
 
     if (!result.error) {
       rows = activeRsvpRows((result.data ?? []) as unknown as RsvpTableRow[]);
     } else {
       // PostgREST bisa menolak filter embedded; muat ulang tanpa filter lalu
       // saring di memori agar daftar RSVP tetap akurat.
-      const fallback = await supabase
-        .from("rsvp")
-        .select(
-          "id, guest_id, event_id, attendance, pax_count, message, updated_at, guest:guests(name, title, deleted_at)",
-        )
-        .in("event_id", eventIds)
-        .order("updated_at", { ascending: false });
+      const fallback = await readAllRows((afterId, pageSize) => {
+        const query = supabase.from("rsvp")
+          .select(
+            "id, guest_id, event_id, attendance, pax_count, message, updated_at, guest:guests(name, title, deleted_at)",
+          )
+          .in("event_id", eventIds)
+          .order("id", { ascending: true })
+          .limit(pageSize);
+        return afterId === null ? query : query.gt("id", afterId);
+      });
       if (fallback.error) rowsError = result.error.message;
       else rows = activeRsvpRows((fallback.data ?? []) as unknown as RsvpTableRow[]);
     }
   }
 
+  rows.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at) || a.id.localeCompare(b.id));
   const statsByEvent: Record<string, RsvpEventStat> = {};
   for (const event of events) {
     statsByEvent[event.id] = {

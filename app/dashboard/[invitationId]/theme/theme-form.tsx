@@ -33,12 +33,14 @@ function isHexColor(value: string): boolean {
 function Toggle({
   id,
   label,
-  defaultChecked,
+  checked,
+  onCheckedChange,
   hint,
 }: {
   id: string;
   label: string;
-  defaultChecked: boolean;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
   hint?: string;
 }) {
   return (
@@ -47,7 +49,8 @@ function Toggle({
         id={id}
         name={id}
         type="checkbox"
-        defaultChecked={defaultChecked}
+        checked={checked}
+        onChange={(event) => onCheckedChange(event.target.checked)}
         className="mt-0.5 h-4 w-4 rounded border-[var(--bp-line-strong)]"
       />
       <span>
@@ -123,7 +126,25 @@ export function ThemeForm({
   const [visibility, setVisibility] = useState<Record<string, boolean>>(initialVisibility);
   const [dressColors, setDressColors] = useState<string[]>(initialDressColors);
   const [dressColorDraft, setDressColorDraft] = useState("#f2b8a2");
-  const [formVersion, setFormVersion] = useState(0);
+  const [settingsInputs, setSettingsInputs] = useState({
+    dressCodeEnabled,
+    dressCodeText: dressCodeText ?? "",
+    liveStreamEnabled,
+    liveStreamUrl: liveStreamUrl ?? "",
+    rsvpDeadline: rsvpDeadline ?? "",
+    guestTitleDefault,
+    allowGuestMessage,
+    musicEnabled,
+  });
+  const initialSettings = {
+    colors: initialColors,
+    order: initialOrder,
+    visibility: initialVisibility,
+    dressColors: initialDressColors,
+    inputs: settingsInputs,
+  };
+  const savedSettingsRef = useRef(initialSettings);
+  const submittedSettingsRef = useRef(initialSettings);
   const [isDirty, setIsDirty] = useState(false);
   const [musicResetKey, setMusicResetKey] = useState(0);
   const dirtyRef = useRef(false);
@@ -133,17 +154,17 @@ export function ThemeForm({
     setIsDirty(true);
   }
 
-  // "Urungkan" mengembalikan semua state terkontrol ke props awal lalu
-  // me-remount form agar input tak terkontrol ikut kembali ke nilai tersimpan.
+  // Baseline terakhir diterima server tetap tersedia selama refresh berjalan.
   function discardChanges() {
+    const saved = savedSettingsRef.current;
     dirtyRef.current = false;
     setIsDirty(false);
-    setColors(initialColors);
-    setOrder(initialOrder);
-    setVisibility(initialVisibility);
-    setDressColors(initialDressColors);
+    setColors(saved.colors);
+    setOrder(saved.order);
+    setVisibility(saved.visibility);
+    setDressColors(saved.dressColors);
+    setSettingsInputs(saved.inputs);
     setDressColorDraft("#f2b8a2");
-    setFormVersion((version) => version + 1);
   }
 
   useEffect(() => {
@@ -156,13 +177,13 @@ export function ThemeForm({
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, []);
 
-  // React 19 me-reset form setelah action; radio/checkbox controlled bisa
-  // kembali ke nilai lama. Remount form dengan props hasil revalidasi.
+  // Semua input pengaturan controlled agar reset otomatis React 19 tidak
+  // menghapus isian, baik saat validasi maupun penyimpanan gagal.
   useEffect(() => {
     if (settingsState.ok) {
+      savedSettingsRef.current = submittedSettingsRef.current;
       dirtyRef.current = false;
       setIsDirty(false);
-      setFormVersion((version) => version + 1);
       router.refresh();
       notifyPreviewRefresh();
     }
@@ -266,8 +287,10 @@ export function ThemeForm({
       ) : null}
 
       <form
-        key={formVersion}
         action={settingsAction}
+        onSubmit={() => {
+          submittedSettingsRef.current = { colors, order, visibility, dressColors, inputs: settingsInputs };
+        }}
         className="space-y-6"
         onChange={markDirty}
       >
@@ -277,7 +300,7 @@ export function ThemeForm({
           Semua bagian disimpan bersama. Pengaturan lanjutan bisa dibuka satu per satu.
         </p>
 
-        <fieldset disabled={!canEdit} className="space-y-6">
+        <fieldset disabled={!canEdit || settingsPending} className="space-y-6">
         <section className="bp-panel p-6 sm:p-8">
           <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">Tema</h2>
           <p className="mt-1 text-sm text-[var(--bp-muted)]">
@@ -510,7 +533,8 @@ export function ThemeForm({
             <Toggle
               id="dress_code_enabled"
               label="Tampilkan dress code di bagian acara"
-              defaultChecked={dressCodeEnabled}
+              checked={settingsInputs.dressCodeEnabled}
+              onCheckedChange={(checked) => setSettingsInputs((previous) => ({ ...previous, dressCodeEnabled: checked }))}
             />
           </div>
           <div className="mt-4">
@@ -522,7 +546,8 @@ export function ThemeForm({
               name="dress_code_text"
               rows={2}
               maxLength={300}
-              defaultValue={dressCodeText ?? ""}
+              value={settingsInputs.dressCodeText}
+              onChange={(event) => setSettingsInputs((previous) => ({ ...previous, dressCodeText: event.target.value }))}
               className={INPUT_CLASS}
             />
             <FieldError id="dress_code_text" message={errors.dress_code_text} />
@@ -589,7 +614,8 @@ export function ThemeForm({
             <Toggle
               id="live_stream_enabled"
               label="Tampilkan bagian live streaming"
-              defaultChecked={liveStreamEnabled}
+              checked={settingsInputs.liveStreamEnabled}
+              onCheckedChange={(checked) => setSettingsInputs((previous) => ({ ...previous, liveStreamEnabled: checked }))}
             />
           </div>
           <div className="mt-4">
@@ -600,7 +626,8 @@ export function ThemeForm({
               id="live_stream_url"
               name="live_stream_url"
               type="url"
-              defaultValue={liveStreamUrl ?? ""}
+              value={settingsInputs.liveStreamUrl}
+              onChange={(event) => setSettingsInputs((previous) => ({ ...previous, liveStreamUrl: event.target.value }))}
               placeholder="https://youtube.com/live/..."
               aria-invalid={errors.live_stream_url ? true : undefined}
               aria-describedby={errors.live_stream_url ? "live_stream_url-error" : undefined}
@@ -625,7 +652,8 @@ export function ThemeForm({
                 id="rsvp_deadline"
                 name="rsvp_deadline"
                 type="date"
-                defaultValue={rsvpDeadline ?? ""}
+                value={settingsInputs.rsvpDeadline}
+                onChange={(event) => setSettingsInputs((previous) => ({ ...previous, rsvpDeadline: event.target.value }))}
                 aria-invalid={errors.rsvp_deadline ? true : undefined}
                 aria-describedby={errors.rsvp_deadline ? "rsvp_deadline-error" : undefined}
                 className={INPUT_CLASS}
@@ -643,7 +671,8 @@ export function ThemeForm({
               <select
                 id="guest_title_default"
                 name="guest_title_default"
-                defaultValue={guestTitleDefault}
+                value={settingsInputs.guestTitleDefault}
+                onChange={(event) => setSettingsInputs((previous) => ({ ...previous, guestTitleDefault: event.target.value }))}
                 className={INPUT_CLASS}
               >
                 {GUEST_TITLES.map((title) => (
@@ -660,7 +689,8 @@ export function ThemeForm({
             <Toggle
               id="allow_guest_message"
               label="Izinkan tamu mengirim ucapan"
-              defaultChecked={allowGuestMessage}
+              checked={settingsInputs.allowGuestMessage}
+              onCheckedChange={(checked) => setSettingsInputs((previous) => ({ ...previous, allowGuestMessage: checked }))}
             />
           </div>
           </div>
@@ -679,7 +709,8 @@ export function ThemeForm({
                   ? `Berkas aktif: ${activeMusicName}. Unggah atau ganti berkas di panel Berkas musik tepat di bawah.`
                   : "Belum ada berkas musik. Unggah audio di panel Berkas musik tepat di bawah."
               }
-              defaultChecked={musicEnabled}
+              checked={settingsInputs.musicEnabled}
+              onCheckedChange={(checked) => setSettingsInputs((previous) => ({ ...previous, musicEnabled: checked }))}
             />
           </div>
         </details>

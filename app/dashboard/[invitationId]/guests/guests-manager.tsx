@@ -86,6 +86,7 @@ export function GuestsManager({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [blockedWhatsappUrl, setBlockedWhatsappUrl] = useState<string | null>(null);
   const [importResetKey, setImportResetKey] = useState(0);
 
   const editFormRef = useRef<HTMLFormElement>(null);
@@ -303,7 +304,13 @@ export function GuestsManager({
    */
   async function sendWhatsapp(guest: GuestRecord, waHref: string) {
     const waWindow = window.open(waHref, "_blank");
-    if (waWindow) waWindow.opener = null;
+    if (!waWindow) {
+      setBlockedWhatsappUrl(waHref);
+      setNotice({ ok: false, message: "Popup diblokir. WhatsApp belum terbuka dan tamu belum ditandai terkirim." });
+      return;
+    }
+    waWindow.opener = null;
+    setBlockedWhatsappUrl(null);
     if (!canEdit || guest.delivery !== "belum_dikirim" || sendingId !== null) return;
 
     setSendingId(guest.id);
@@ -415,6 +422,16 @@ export function GuestsManager({
       </header>
 
       {notice ? <FormAlert state={notice} /> : null}
+      {blockedWhatsappUrl ? (
+        <a
+          href={blockedWhatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+        >
+          Buka WhatsApp untuk tamu ini; setelah mengirim, tandai terkirim secara manual.
+        </a>
+      ) : null}
       {!canEdit ? <p role="status" className="text-sm text-[var(--bp-muted)]">Akses Anda hanya lihat. Pemilik atau editor dapat mengubah tamu dan template pesan.</p> : null}
 
       {mode === "create" ? (

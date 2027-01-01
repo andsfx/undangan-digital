@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { isInvitationQrisPath } from "./qris";
+import { isInvitationMediaPath, isInvitationMusicPath } from "./media-path";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   DEFAULT_SECTION_ORDER,
@@ -210,9 +211,9 @@ function publicUrlForCover(path: string): string {
   return data.publicUrl;
 }
 
-async function signPaths(paths: string[], label: string): Promise<Map<string, string>> {
+async function signPaths(paths: string[], invitationId: string, label: string): Promise<Map<string, string>> {
   const map = new Map<string, string>();
-  const unique = [...new Set(paths.filter(Boolean))];
+  const unique = [...new Set(paths.filter((path) => isInvitationMediaPath(path, invitationId)))];
   if (unique.length === 0) return map;
 
   const admin = createAdminClient();
@@ -279,14 +280,16 @@ const loadInvitationCached = cache(
   // mengabaikan filter embedded; hasilnya tetap sesuai kontrak data.
   const eventRows = bySortOrder((inv.events ?? []).filter((row) => row.is_active === true));
   const giftRows = bySortOrder(inv.gifts ?? []);
-  const mediaRows = bySortOrder(inv.media ?? []);
+  const mediaRows = bySortOrder(
+    (inv.media ?? []).filter((row) => isInvitationMediaPath(row.storage_path, inv.id)),
+  );
   const wishRows = (inv.wishes ?? [])
     .filter((row) => row.status === "approved")
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
     .slice(0, 50);
 
   const musicPath = settingsRow?.music_track_path ?? null;
-  const musicPathToSign = settings.musicEnabled && musicPath ? musicPath : null;
+  const musicPathToSign = settings.musicEnabled && isInvitationMusicPath(musicPath, inv.id) ? musicPath : null;
   const qrisPaths = giftRows.flatMap((row) =>
     row.qris_path && isInvitationQrisPath(row.qris_path, inv.id) ? [row.qris_path] : [],
   );
@@ -298,6 +301,7 @@ const loadInvitationCached = cache(
       ...(musicPathToSign ? [musicPathToSign] : []),
       ...qrisPaths,
     ],
+    inv.id,
     "media, musik, dan QRIS",
   );
 

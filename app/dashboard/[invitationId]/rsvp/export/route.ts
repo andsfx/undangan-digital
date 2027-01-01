@@ -3,8 +3,10 @@ import { requireMembership } from "@/lib/dashboard/guard";
 import { ATTENDANCE_LABELS, activeRsvpRows, formatJakartaDateTime } from "@/lib/dashboard/rsvp-utils";
 import { guestDisplayName } from "@/lib/invitation/guest-name";
 import { createServerClient } from "@/lib/supabase/server";
+import { readAllRows } from "@/lib/supabase/pagination";
 
 interface RsvpRow {
+  id: string;
   attendance: string;
   pax_count: number;
   message: string | null;
@@ -36,10 +38,17 @@ export async function GET(
     return new Response("Undangan tidak ditemukan.", { status: 404 });
   }
 
-  const { data: eventData } = await supabase
-    .from("events")
-    .select("id, title")
-    .eq("invitation_id", invitationId);
+  const { data: eventData, error: eventError } = await readAllRows((afterId, pageSize) => {
+    const query = supabase.from("events")
+      .select("id, title")
+      .eq("invitation_id", invitationId)
+      .order("id", { ascending: true })
+      .limit(pageSize);
+    return afterId === null ? query : query.gt("id", afterId);
+  });
+  if (eventError) {
+    return new Response("Gagal membaca acara.", { status: 500 });
+  }
 
   const events = (eventData ?? []) as { id: string; title: string }[];
   const eventTitles = new Map(events.map((event) => [event.id, event.title]));
@@ -47,23 +56,29 @@ export async function GET(
 
   let rows: RsvpRow[] = [];
   if (eventIds.length > 0) {
-    const { data, error } = await supabase
-      .from("rsvp")
-      .select("attendance, pax_count, message, updated_at, event_id, guest:guests!inner(name, title, deleted_at)")
-      .in("event_id", eventIds)
-      .is("guest.deleted_at", null)
-      .order("updated_at", { ascending: false });
+    const { data, error } = await readAllRows((afterId, pageSize) => {
+      const query = supabase.from("rsvp")
+        .select("id, attendance, pax_count, message, updated_at, event_id, guest:guests!inner(name, title, deleted_at)")
+        .in("event_id", eventIds)
+        .is("guest.deleted_at", null)
+        .order("id", { ascending: true })
+        .limit(pageSize);
+      return afterId === null ? query : query.gt("id", afterId);
+    });
 
     if (!error) {
       rows = activeRsvpRows((data ?? []) as unknown as RsvpRow[]);
     } else {
       // PostgREST bisa menolak filter embedded; muat ulang tanpa filter lalu
       // saring di memori agar ekspor tetap akurat, bukan gagal total.
-      const fallback = await supabase
-        .from("rsvp")
-        .select("attendance, pax_count, message, updated_at, event_id, guest:guests(name, title, deleted_at)")
-        .in("event_id", eventIds)
-        .order("updated_at", { ascending: false });
+      const fallback = await readAllRows((afterId, pageSize) => {
+        const query = supabase.from("rsvp")
+          .select("id, attendance, pax_count, message, updated_at, event_id, guest:guests(name, title, deleted_at)")
+          .in("event_id", eventIds)
+          .order("id", { ascending: true })
+          .limit(pageSize);
+        return afterId === null ? query : query.gt("id", afterId);
+      });
       if (fallback.error) {
         return new Response("Gagal membaca RSVP.", { status: 500 });
       }
@@ -71,6 +86,7 @@ export async function GET(
     }
   }
 
+  rows.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at) || a.id.localeCompare(b.id));
   const lines = ["tamu,acara,kehadiran,jumlah,pesan,waktu"];
   for (const row of rows) {
     const guestValue = Array.isArray(row.guest) ? (row.guest[0] ?? null) : row.guest;

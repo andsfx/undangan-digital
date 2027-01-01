@@ -137,7 +137,7 @@ describe("authRateLimitScopes", () => {
       const scopes = authRateLimitScopes(kind, "b@example.com", "hash2");
       assert.deepEqual(
         scopes.map((scope) => scope.key),
-        [`auth:${kind}:b@example.com`, `auth:${kind}:ip:hash2`],
+        [`auth:${kind}:ip:hash2`, `auth:${kind}:b@example.com`],
       );
     }
   });

@@ -237,6 +237,13 @@ async function main() {
       "utf8",
     ),
   );
+  for (const migration of [
+    "20261229010000_superadmin_duplication",
+    "20270101000000_media_path_scope",
+    "20270101010000_guest_state_consistency",
+  ]) {
+    await db.exec(readFileSync(path.join(process.cwd(), "prisma/migrations", migration, "migration.sql"), "utf8"));
+  }
   await db.exec(
     "grant select, insert, delete on table public.invitation_invites to authenticated",
   );
@@ -697,8 +704,8 @@ async function main() {
   await actAs(null, "service_role");
   await db.query("insert into gifts (invitation_id, provider) values ($1, 'BCA')", [invId]);
   await db.query(
-    "insert into media (invitation_id, storage_path) values ($1, 'galeri/foto.webp')",
-    [invId],
+    "insert into media (invitation_id, storage_path) values ($1, $2)",
+    [invId, invId + "/gallery/foto.webp"],
   );
   await db.query("insert into guest_events (guest_id, event_id) values ($1, $2)", [guestId, eventId]);
   await db.query("delete from invitations where id = $1", [invId]);
