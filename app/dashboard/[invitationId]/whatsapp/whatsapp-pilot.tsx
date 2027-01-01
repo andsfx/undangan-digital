@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { INPUT_CLASS } from "@/components/dashboard/form-ui";
 import { GuestRecipients } from "./guest-recipients";
@@ -38,6 +38,34 @@ function errorText(result: Record<string, unknown>): string {
 
 function randomToken(): string {
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+function WorkerSetupValue({ name, label, description, value, secret = false }: { name: string; label: string; description: string; value: string; secret?: boolean }) {
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [feedback, setFeedback] = useState("");
+
+  const copy = async () => {
+    setFeedback("");
+    try {
+      await navigator.clipboard.writeText(value);
+      setFeedback(`${name} disalin.`);
+    } catch {
+      input.current?.focus();
+      input.current?.select();
+      setFeedback("Belum dapat menyalin otomatis. Nilai sudah dipilih; gunakan perintah Salin di perangkat Anda.");
+    }
+  };
+
+  return <div className="space-y-2">
+    <label htmlFor={id} className="block text-xs font-semibold">{name}</label>
+    <p id={`${id}-description`} className="text-xs leading-relaxed text-[var(--bp-muted)]">{description}</p>
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <input id={id} ref={input} type={secret ? "password" : "text"} readOnly value={value} autoComplete="off" autoCapitalize="none" spellCheck={false} onFocus={(event) => event.currentTarget.select()} aria-describedby={`${id}-description`} className={`${INPUT_CLASS} min-w-0 flex-1 font-mono`} />
+      <button type="button" onClick={() => void copy()} className="bp-button bp-button--ghost bp-button--sm shrink-0">Salin {label}</button>
+    </div>
+    <p role="status" aria-atomic="true" className="min-h-4 text-xs leading-relaxed text-[var(--bp-muted)]">{feedback}</p>
+  </div>;
 }
 
 function Termination({ session }: { session: PilotSession }) {
@@ -163,7 +191,13 @@ export function WhatsappPilot({ invitationId }: { invitationId: string }) {
           {operational && session.phone && session.phone !== session.verified_phone ? <form key={`${session.id}:${session.phone}`} className="space-y-3 rounded-[10px] border border-[var(--bp-line)] p-3" onSubmit={async (event) => { event.preventDefault(); const form = event.currentTarget; if (await mutate("verify_sender", { session_id: session.id, phone: String(new FormData(form).get("phone") ?? "").trim() })) form.reset(); }}><fieldset disabled={busy} className="space-y-3"><legend className="text-sm font-semibold">Verifikasi nomor pengirim</legend><label className="block text-xs">Ketik nomor milik Anda yang terhubung<input name="phone" type="tel" inputMode="tel" required maxLength={80} placeholder="+628…" className={INPUT_CLASS} /></label><label className="flex min-h-11 items-start gap-2 text-xs"><input type="checkbox" required className="mt-1" /><span>Saya mengenali nomor ini dan mengizinkannya mengirim undangan ini.</span></label><button className="bp-button bp-button--sm">Verifikasi nomor</button></fieldset></form> : null}
           <Termination session={session} />
         </> : <p className="text-sm text-[var(--bp-muted)]">Belum ada sesi WhatsApp untuk undangan ini.</p>}
-        {visibleToken && operational && visibleToken.session === session?.id ? <div className="space-y-3 rounded-[10px] border border-[var(--bp-line)] bg-[var(--bp-stub)] p-4"><h3 className="text-sm font-semibold">Token penyiapan worker VPS</h3><p className="text-xs leading-relaxed text-[var(--bp-muted)]">Salin kedua nilai berikut ke konfigurasi worker melalui akses VPS yang terlindung. Token memberi akses khusus sesi ini. Tampil hanya dalam memori halaman ini; jangan kirim lewat chat, simpan di tautan, atau masukkan ke log.</p><label className="block text-xs">WA_SESSION_ID<input readOnly value={visibleToken.session} autoComplete="off" spellCheck={false} onFocus={(event) => event.currentTarget.select()} className={`${INPUT_CLASS} font-mono`} /></label><label className="block text-xs">WA_SESSION_TOKEN<input type="password" readOnly value={visibleToken.token} autoComplete="off" spellCheck={false} onFocus={(event) => event.currentTarget.select()} className={`${INPUT_CLASS} font-mono`} aria-label="Token worker, pilih untuk disalin" /></label><button type="button" onClick={() => { setVisibleToken(null); setPendingToken(null); }} className="bp-button bp-button--ghost bp-button--sm">Sudah disimpan, hapus dari halaman</button></div> : null}
+        {visibleToken && operational && visibleToken.session === session?.id ? <div key={visibleToken.session} className="space-y-3 rounded-[10px] border border-[var(--bp-line)] bg-[var(--bp-stub)] p-4">
+          <h3 className="text-sm font-semibold">Token penyiapan worker VPS</h3>
+          <p className="text-xs leading-relaxed text-[var(--bp-muted)]">Salin kedua nilai berikut ke konfigurasi worker melalui akses VPS yang terlindung. Token memberi akses khusus sesi ini. Token hanya tersedia di memori halaman ini dan hilang saat halaman ditutup atau dimuat ulang. Jangan kirim lewat chat, simpan di tautan, atau masukkan ke log.</p>
+          <WorkerSetupValue name="WA_SESSION_ID" label="ID sesi" description="Pengenal sesi berupa UUID sepanjang 36 karakter." value={visibleToken.session} />
+          <WorkerSetupValue name="WA_SESSION_TOKEN" label="token" description="Kunci rahasia sepanjang 43 karakter. Gunakan tombol Salin token untuk mengambil nilainya." value={visibleToken.token} secret />
+          <button type="button" onClick={() => { setVisibleToken(null); setPendingToken(null); }} className="bp-button bp-button--ghost bp-button--sm">Sudah disimpan, hapus dari halaman</button>
+        </div> : null}
         {canConnect || (operational && !session?.heartbeat_at && pendingToken && !visibleToken) ? <button disabled={busy} type="button" onClick={() => { if (busyRef.current) return; const token = pendingToken ?? randomToken(); setPendingToken(token); void mutate("connect", { token }); }} className="bp-button bp-button--sm">{pendingToken ? "Coba lagi penyiapan yang sama" : "Siapkan sesi WhatsApp"}</button> : null}
         {operational && !session?.heartbeat_at && !session?.phone ? <ConfirmControl key={`unused:${session?.id}`} action="cancel_unused_session" label="Batalkan penyiapan yang belum digunakan" description="Gunakan bila token hilang dan worker belum pernah terhubung. Server hanya membatalkan sesi yang belum digunakan. Setelah dibatalkan, Anda dapat menyiapkan sesi baru." busy={busy} mutate={mutate} /> : null}
         {status.sessions.length > 1 ? <details><summary className="min-h-11 cursor-pointer text-xs font-semibold">Riwayat sesi pengirim ({status.sessions.length})</summary><div className="space-y-4 pt-3">{status.sessions.filter((item) => item.id !== session?.id).map((item) => <div key={item.id} className="space-y-3 rounded-[10px] border border-[var(--bp-line)] p-3"><p className="break-words text-xs font-semibold">{item.phone ? `+${item.phone}` : "Nomor belum tercatat"} · {pilotLabel(item.state)} · {item.id}</p><Termination session={item} /></div>)}</div></details> : null}
