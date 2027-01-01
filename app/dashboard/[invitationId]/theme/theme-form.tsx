@@ -465,7 +465,7 @@ export function ThemeForm({
           </summary>
           <div className="px-6 pb-6">
           <p className="text-sm text-[var(--bp-muted)]">
-            Sampul selalu tampil dan tidak bisa dipindah. Section lain bisa diurutkan
+            Cover selalu tampil dan tidak bisa dipindah. Section lain bisa diurutkan
             dan disembunyikan.
           </p>
 

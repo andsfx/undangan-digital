@@ -140,7 +140,7 @@ export function MiniPreview({
             }}
             className="bp-seg-btn"
           >
-            Sampul
+            Cover
           </button>
           <button
             type="button"
@@ -156,7 +156,7 @@ export function MiniPreview({
           </button>
         </div>
         <span className="font-[family-name:var(--font-code)] text-[0.625rem] uppercase tracking-[0.1em] text-[var(--bp-muted)]">
-          {skipCover ? "Langsung isi" : "Mulai sampul"}
+          {skipCover ? "Langsung isi" : "Mulai cover"}
         </span>
       </div>
 

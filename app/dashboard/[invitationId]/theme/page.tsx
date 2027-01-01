@@ -11,7 +11,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { ThemeForm } from "./theme-form";
 
 const SECTION_LABELS: Record<string, string> = {
-  cover: "Sampul",
+  cover: "Cover",
   quote: "Kutipan",
   couple: "Mempelai",
   countdown: "Hitung mundur",

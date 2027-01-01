@@ -7,6 +7,7 @@ import { toJakartaDateTimeLocal } from "@/lib/dashboard/datetime";
 import { INITIAL_ACTION_STATE, type ActionState } from "@/lib/dashboard/form-state";
 import { notifyPreviewRefresh } from "@/lib/dashboard/preview-sync";
 import { formatEventDay, formatTimeRange } from "@/lib/invitation/format";
+import { resolveEventLocation } from "@/lib/invitation/maps";
 import { ConfirmSubmit } from "@/components/dashboard/confirm-submit";
 import { FieldError, FormAlert, INPUT_CLASS, TextAreaField, TextField } from "@/components/dashboard/form-ui";
 
@@ -39,6 +40,7 @@ export function EventsManager({
   const [notice, setNotice] = useState<ActionState | null>(null);
   const [draft, setDraft] = useState<FormData | null>(null);
   const [restoreVersion, setRestoreVersion] = useState(0);
+  const [mapDraft, setMapDraft] = useState({ url: "", lat: "", lng: "" });
   const formRef = useRef<HTMLFormElement>(null);
   const pendingScrollRef = useRef(false);
 
@@ -85,6 +87,8 @@ export function EventsManager({
 
   const current = editing === "new" ? null : editing;
   const formKey = `${editing === "new" ? "new" : (current?.id ?? "closed")}-${restoreVersion}`;
+  const hasMapsUrl = Boolean(mapDraft.url.trim());
+  const urlCoordinates = resolveEventLocation({ mapsUrl: mapDraft.url }).coordinates;
 
   function draftValue(name: string, fallback: string): string {
     if (!draft) return fallback;
@@ -111,6 +115,7 @@ export function EventsManager({
             setNotice(null);
             setDraft(null);
             setRestoreVersion(0);
+            setMapDraft({ url: "", lat: "", lng: "" });
             pendingScrollRef.current = true;
             setEditing("new");
           }}
@@ -214,11 +219,13 @@ export function EventsManager({
             <div className="sm:col-span-2">
               <TextField
                 id="maps_url"
-                label="URL peta (opsional)"
+                label="URL Google Maps (opsional)"
                 type="url"
-                defaultValue={draftValue("maps_url", current?.maps_url ?? "")}
+                value={mapDraft.url}
+                onChange={(event) => setMapDraft((value) => ({ ...value, url: event.target.value }))}
+                maxLength={4096}
                 error={upsertState.fieldErrors?.maps_url}
-                hint="Tautan Google Maps atau sejenisnya."
+                hint="Tautan ini menjadi acuan lokasi dan koordinat. Tautan pendek Google Maps diproses saat disimpan. Kosongkan untuk mengisi koordinat secara manual."
               />
             </div>
 
@@ -249,13 +256,11 @@ export function EventsManager({
                 id="maps_lat"
                 label="Lintang (opsional)"
                 type="number"
-                step="0.000001"
-                defaultValue={draftValue(
-                  "maps_lat",
-                  current?.maps_lat !== null && current?.maps_lat !== undefined
-                    ? String(current.maps_lat)
-                    : "",
-                )}
+                step="any"
+                value={hasMapsUrl ? (urlCoordinates ? String(urlCoordinates.lat) : "") : mapDraft.lat}
+                onChange={(event) => setMapDraft((value) => ({ ...value, lat: event.target.value }))}
+                readOnly={hasMapsUrl}
+                hint={hasMapsUrl ? "Mengikuti URL Google Maps. Jika belum terbaca, koordinat diperiksa saat disimpan." : undefined}
                 error={upsertState.fieldErrors?.maps_lat}
               />
 
@@ -263,13 +268,10 @@ export function EventsManager({
                 id="maps_lng"
                 label="Bujur (opsional)"
                 type="number"
-                step="0.000001"
-                defaultValue={draftValue(
-                  "maps_lng",
-                  current?.maps_lng !== null && current?.maps_lng !== undefined
-                    ? String(current.maps_lng)
-                    : "",
-                )}
+                step="any"
+                value={hasMapsUrl ? (urlCoordinates ? String(urlCoordinates.lng) : "") : mapDraft.lng}
+                onChange={(event) => setMapDraft((value) => ({ ...value, lng: event.target.value }))}
+                readOnly={hasMapsUrl}
                 error={upsertState.fieldErrors?.maps_lng}
               />
             </div>
@@ -309,69 +311,83 @@ export function EventsManager({
         </p>
       ) : (
         <ul className="space-y-3">
-          {events.map((event) => (
-            <li key={event.id} className="bp-panel p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  {event.is_active ? null : (
-                    <span className="bp-badge">Nonaktif</span>
-                  )}
-                  <h2 className={`font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]${event.is_active ? "" : " mt-1"}`}>
-                    {event.title}
-                  </h2>
-                  <p className="mt-1 text-sm text-[var(--bp-muted)]">
-                    {formatEventDay(event.starts_at)} ·{" "}
-                    {formatTimeRange(event.starts_at, event.ends_at)}
-                  </p>
-                  {event.venue_name ? (
-                    <p className="mt-1 text-sm text-[var(--bp-muted)]">{event.venue_name}</p>
-                  ) : null}
-                  {event.address ? (
-                    <p className="text-sm text-[var(--bp-muted)]">{event.address}</p>
-                  ) : null}
-                  {event.maps_url ? (
-                    <a
-                      href={event.maps_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-1 inline-flex min-h-11 items-center text-sm underline underline-offset-4"
-                    >
-                      Buka peta
-                    </a>
+          {events.map((event) => {
+            const location = resolveEventLocation({
+              mapsUrl: event.maps_url,
+              mapsLat: event.maps_lat === null ? null : Number(event.maps_lat),
+              mapsLng: event.maps_lng === null ? null : Number(event.maps_lng),
+              address: event.address,
+              venueName: event.venue_name,
+            });
+            return (
+              <li key={event.id} className="bp-panel p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    {event.is_active ? null : (
+                      <span className="bp-badge">Nonaktif</span>
+                    )}
+                    <h2 className={`font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]${event.is_active ? "" : " mt-1"}`}>
+                      {event.title}
+                    </h2>
+                    <p className="mt-1 text-sm text-[var(--bp-muted)]">
+                      {formatEventDay(event.starts_at)} ·{" "}
+                      {formatTimeRange(event.starts_at, event.ends_at)}
+                    </p>
+                    {event.venue_name ? (
+                      <p className="mt-1 text-sm text-[var(--bp-muted)]">{event.venue_name}</p>
+                    ) : null}
+                    {event.address ? (
+                      <p className="text-sm text-[var(--bp-muted)]">{event.address}</p>
+                    ) : null}
+                    {location.href ? (
+                      <a
+                        href={location.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                      >
+                        Buka peta
+                      </a>
+                    ) : null}
+                  </div>
+                  {canEdit ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotice(null);
+                          setDraft(null);
+                          setRestoreVersion(0);
+                          setMapDraft({
+                            url: event.maps_url ?? "",
+                            lat: event.maps_lat === null ? "" : String(event.maps_lat),
+                            lng: event.maps_lng === null ? "" : String(event.maps_lng),
+                          });
+                          pendingScrollRef.current = true;
+                          setEditing(event);
+                        }}
+                        className="bp-button bp-button--ghost"
+                      >
+                        Ubah
+                      </button>
+                      <form action={deleteAction}>
+                        <input type="hidden" name="invitationId" value={invitationId} />
+                        <input type="hidden" name="event_id" value={event.id} />
+                        <ConfirmSubmit
+                          title="Hapus acara?"
+                          message="RSVP dan jadwal tamu untuk acara ini ikut terhapus. Tindakan ini tidak bisa dibatalkan."
+                          disabled={deletePending}
+                          className="bp-button bp-button--danger"
+                        >
+                          Hapus
+                        </ConfirmSubmit>
+                      </form>
+                    </div>
                   ) : null}
                 </div>
-                {canEdit ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNotice(null);
-                        setDraft(null);
-                        setRestoreVersion(0);
-                        pendingScrollRef.current = true;
-                        setEditing(event);
-                      }}
-                      className="bp-button bp-button--ghost"
-                    >
-                      Ubah
-                    </button>
-                    <form action={deleteAction}>
-                      <input type="hidden" name="invitationId" value={invitationId} />
-                      <input type="hidden" name="event_id" value={event.id} />
-                      <ConfirmSubmit
-                        title="Hapus acara?"
-                        message="RSVP dan jadwal tamu untuk acara ini ikut terhapus. Tindakan ini tidak bisa dibatalkan."
-                        disabled={deletePending}
-                        className="bp-button bp-button--danger"
-                      >
-                        Hapus
-                      </ConfirmSubmit>
-                    </form>
-                  </div>
-                ) : null}
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

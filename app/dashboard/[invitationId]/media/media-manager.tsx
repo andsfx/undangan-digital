@@ -33,7 +33,7 @@ const KIND_LABELS: Record<string, string> = {
   gallery: "Galeri",
   couple: "Mempelai",
   story: "Cerita",
-  cover: "Sampul",
+  cover: "Cover",
 };
 
 // Hanya jenis yang dirender section publik: galeri, mempelai, dan cerita.

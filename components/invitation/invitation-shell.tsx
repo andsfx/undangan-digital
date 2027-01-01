@@ -461,10 +461,10 @@ export function InvitationShell({
             <button
               type="button"
               className="bw-cover-btn"
-              title="Kembali ke sampul"
+              title="Kembali ke cover"
               onClick={showCover}
             >
-              Sampul
+              Cover
             </button>
           </div>
 

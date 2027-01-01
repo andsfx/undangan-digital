@@ -2,18 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { refreshBoardingTriggers } from "./boarding-motion";
+import { resolveEventLocation } from "@/lib/invitation/maps";
 import type { EventData } from "@/lib/invitation/types";
-
-function mapEmbedSrc(event: EventData): string | null {
-  if (event.mapsLat !== null && event.mapsLng !== null) {
-    return `https://maps.google.com/maps?q=${event.mapsLat},${event.mapsLng}&z=16&output=embed`;
-  }
-  const query = event.address ?? event.venueName;
-  if (query) {
-    return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&output=embed`;
-  }
-  return null;
-}
 
 /**
  * Placeholder dulu; iframe Google Maps baru dipasang setelah section masuk
@@ -22,7 +12,8 @@ function mapEmbedSrc(event: EventData): string | null {
 export function LazyMap({ event }: { event: EventData }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
-  const src = mapEmbedSrc(event);
+  const location = resolveEventLocation(event);
+  const src = location.embedSrc;
 
   useEffect(() => {
     const element = containerRef.current;
@@ -76,7 +67,11 @@ export function LazyMap({ event }: { event: EventData }) {
           </svg>
           <p>{event.venueName ?? "Lokasi acara"}</p>
           <span className="inv-map__note">
-            {src ? "Memuat peta…" : "Peta belum tersedia."}
+            {src
+              ? "Memuat peta…"
+              : location.href
+                ? "Lihat lokasi melalui tombol Google Maps."
+                : "Peta belum tersedia."}
           </span>
         </div>
       )}

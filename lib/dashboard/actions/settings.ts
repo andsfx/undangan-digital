@@ -383,7 +383,7 @@ export async function uploadCover(
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
-    return { ok: false, message: "Pilih foto sampul terlebih dahulu." };
+    return { ok: false, message: "Pilih foto cover terlebih dahulu." };
   }
   if (file.size > MAX_COVER_BYTES) {
     return { ok: false, message: "Ukuran foto maksimal 4 MB." };
@@ -443,7 +443,7 @@ export async function uploadCover(
   }
 
   revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
-  return { ok: true, message: "Foto sampul diperbarui." };
+  return { ok: true, message: "Foto cover diperbarui." };
 }
 
 export async function removeCover(
@@ -467,7 +467,7 @@ export async function removeCover(
   }
 
   const path = current.cover_photo_path;
-  if (!path) return { ok: true, message: "Foto sampul dihapus." };
+  if (!path) return { ok: true, message: "Foto cover dihapus." };
 
   // Kolom dikosongkan lebih dulu dengan path lama sebagai syarat, sehingga
   // unggahan yang berjalan bersamaan tidak ikut kehilangan path barunya.
@@ -481,7 +481,7 @@ export async function removeCover(
 
   if (error) return { ok: false, message: "Gagal menghapus foto. Coba lagi." };
   if (!updated) {
-    return { ok: false, message: "Foto sampul baru saja berubah. Muat ulang lalu coba lagi." };
+    return { ok: false, message: "Foto cover baru saja berubah. Muat ulang lalu coba lagi." };
   }
 
   // Baris sudah tersimpan; objek storage dibersihkan best-effort.
@@ -491,6 +491,6 @@ export async function removeCover(
   }
 
   revalidateInvitation(invitationId, [await loadSlug(supabase, invitationId)]);
-  return { ok: true, message: "Foto sampul dihapus." };
+  return { ok: true, message: "Foto cover dihapus." };
 }
 

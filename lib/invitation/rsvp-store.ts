@@ -5,7 +5,7 @@ const slug = z.string().min(1).max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 const responseSchema = z.object({
   eventId: z.uuid().toLowerCase(),
-  attendance: z.enum(["hadir", "tidak_hadir", "ragu"]),
+  attendance: z.enum(["hadir", "tidak_hadir"]),
   paxCount: z.number().int().min(0).max(20),
 });
 

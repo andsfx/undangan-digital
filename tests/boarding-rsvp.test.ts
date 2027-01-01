@@ -59,6 +59,19 @@ it("Zod memangkas pesan dan menerima RSVP tanpa pesan atau pilihan berbagi", () 
   assert.deepEqual(rsvpBodySchema.parse(minimal), minimal);
 });
 
+it("Zod hanya menerima Hadir atau Tidak hadir untuk jawaban baru", () => {
+  for (const attendance of ["hadir", "tidak_hadir"]) {
+    assert.equal(rsvpBodySchema.safeParse({
+      ...body, responses: [{ ...answer, attendance, paxCount: attendance === "hadir" ? 2 : 0 }],
+    }).success, true);
+  }
+  for (const paxCount of [0, 2]) {
+    assert.equal(rsvpBodySchema.safeParse({
+      ...body, responses: [{ ...answer, attendance: "ragu", paxCount }],
+    }).success, false);
+  }
+});
+
 const eventId = "aa111111-1111-4111-8111-111111111111";
 const invalidResponses = [
   null, {}, [], [null], [{}], [answer, answer],
@@ -198,6 +211,35 @@ describe("public.save_rsvp", () => {
     assert.deepEqual(await wishes(), []);
   });
 
+  it("POST /api/rsvp menjaga riwayat Ragu dan hanya menerima perubahan ke jawaban yang tersedia", async (t) => {
+    await db.query(`insert into rsvp(guest_id, event_id, attendance, pax_count, message)
+      values ($1, $2, 'ragu', 2, 'Pesan lama')`, [guest, akad]);
+    const initial = await answers();
+    let rpcCalls = 0;
+    const post = localApi(t, async (args) => {
+      rpcCalls += 1;
+      return Response.json(await rpc(args));
+    });
+
+    await post({ ...body, responses: [{ ...answer, attendance: "ragu" }] }, 400, "invalid");
+    assert.equal(rpcCalls, 0);
+    assert.deepEqual(await answers(), initial);
+    assert.deepEqual(await wishes(), []);
+
+    await post({ ...body, shareAsWish: false }, 200);
+    assert.equal(rpcCalls, 1);
+    assert.deepEqual(await answers(), [{ ...initial[0], attendance: "hadir", message: "Selamat!" }]);
+
+    await post({
+      ...body, shareAsWish: false, responses: [{ ...answer, attendance: "tidak_hadir", paxCount: 0 }],
+    }, 200);
+    assert.equal(rpcCalls, 2);
+    assert.deepEqual(await answers(), [{
+      ...initial[0], attendance: "tidak_hadir", pax_count: 0, message: "Selamat!",
+    }]);
+    assert.deepEqual(await wishes(), []);
+  });
+
   it("membatalkan semua perubahan RSVP jika ucapan gagal, lalu menyimpan ulang tanpa duplikasi", async () => {
     assert.equal(await submit({ message: "Pribadi", shareAsWish: false }), "ok");
     const initial = await answers();
@@ -281,8 +323,8 @@ describe("public.save_rsvp", () => {
 
   it("hanya menyimpan pesan pribadi pada jawaban pertama sesuai urutan kiriman", async () => {
     const responses = [
-      { eventId: reception, attendance: "ragu", paxCount: 0 },
-      { ...answer, attendance: "ragu" },
+      { eventId: reception, attendance: "tidak_hadir", paxCount: 0 },
+      answer,
     ];
     assert.equal(await submit({ responses, shareAsWish: false }), "ok");
     assert.deepEqual((await db.query("select event_id, pax_count, message from rsvp order by event_id")).rows, [

@@ -11,15 +11,14 @@ import {
   useGSAP,
 } from "./boarding-motion";
 
-type Attendance = "hadir" | "tidak_hadir" | "ragu";
+type Attendance = "hadir" | "tidak_hadir";
 
 const ATTENDANCE_OPTIONS: { value: Attendance; label: string }[] = [
   { value: "hadir", label: "Hadir" },
   { value: "tidak_hadir", label: "Tidak hadir" },
-  { value: "ragu", label: "Ragu" },
 ];
 
-const ATTENDANCE_LABEL: Record<Attendance, string> = {
+const ATTENDANCE_LABEL: Record<RsvpAnswer["attendance"], string> = {
   hadir: "Hadir",
   tidak_hadir: "Tidak hadir",
   ragu: "Ragu",
@@ -159,7 +158,9 @@ function RsvpFields({
         return [
           event.id,
           {
-            attendance: saved?.attendance ?? "",
+            attendance: saved?.attendance === "hadir" || saved?.attendance === "tidak_hadir"
+              ? saved.attendance
+              : "",
             pax: saved?.paxCount && saved.paxCount > 0 ? Math.min(saved.paxCount, seatCap) : 1,
           },
         ];
@@ -179,7 +180,7 @@ function RsvpFields({
   const paxKey = events
     .map((event) => {
       const a = answers[event.id]?.attendance;
-      return `${event.id}:${a === "hadir" || a === "ragu" ? "1" : "0"}`;
+      return `${event.id}:${a === "hadir" ? "1" : "0"}`;
     })
     .join("|");
 
@@ -208,8 +209,8 @@ function RsvpFields({
 
   function changeAttendance(eventId: string, next: Attendance) {
     const prev = answers[eventId]?.attendance;
-    const wasShowingPax = prev === "hadir" || prev === "ragu";
-    const willShowPax = next === "hadir" || next === "ragu";
+    const wasShowingPax = prev === "hadir";
+    const willShowPax = next === "hadir";
     if (!wasShowingPax && willShowPax) {
       lastRevealedEventRef.current = eventId;
     } else if (wasShowingPax && !willShowPax) {
@@ -241,26 +242,25 @@ function RsvpFields({
     formEvent.preventDefault();
     if (preview || submitting) return;
 
-    const missing = events.some((event) => !answers[event.id]?.attendance);
-    if (missing) {
-      setError("Pilih kehadiran untuk setiap acara sebelum mengirim.");
-      formEvent.currentTarget.querySelector<HTMLInputElement>("input:invalid")?.focus();
-      return;
+    const responses: { eventId: string; attendance: Attendance; paxCount: number }[] = [];
+    for (const event of events) {
+      const answer = answers[event.id];
+      const attendance = answer?.attendance;
+      if (attendance !== "hadir" && attendance !== "tidak_hadir") {
+        setError("Pilih kehadiran untuk setiap acara sebelum mengirim.");
+        formEvent.currentTarget.querySelector<HTMLInputElement>("input:invalid")?.focus();
+        return;
+      }
+      const pax = singleSeat ? 1 : answer.pax;
+      responses.push({
+        eventId: event.id,
+        attendance,
+        paxCount: attendance === "tidak_hadir" ? 0 : Math.min(pax, seatCap),
+      });
     }
 
     setSubmitting(true);
     setError(null);
-
-    const responses = events.map((event) => {
-      const answer = answers[event.id];
-      const attendance = answer.attendance as Attendance;
-      const pax = singleSeat ? 1 : answer.pax;
-      return {
-        eventId: event.id,
-        attendance,
-        paxCount: attendance === "tidak_hadir" ? 0 : Math.min(pax, seatCap),
-      };
-    });
 
     const trimmedMessage = message.trim();
     const shouldShareWish =
@@ -329,7 +329,7 @@ function RsvpFields({
                 ))}
               </div>
 
-              {answer.attendance === "hadir" || answer.attendance === "ragu" ? (
+              {answer.attendance === "hadir" ? (
                 singleSeat ? (
                   <p className="inv-field__hint" data-pax-event={event.id}>
                     Kuota undangan: 1 orang.

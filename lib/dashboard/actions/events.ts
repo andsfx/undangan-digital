@@ -2,6 +2,7 @@
 
 import type { ActionState } from "@/lib/dashboard/form-state";
 import { parseJakartaDateTimeLocal } from "@/lib/dashboard/datetime";
+import { resolveEventMapFields } from "@/lib/dashboard/resolve-maps-url";
 import { createServerClient } from "@/lib/supabase/server";
 import {
   authorize,
@@ -53,44 +54,6 @@ export async function upsertEvent(
   const address = field(formData, "address").trim();
   if (address.length > 300) fieldErrors.address = "Maksimal 300 karakter.";
 
-  const mapsUrl = field(formData, "maps_url").trim();
-  if (mapsUrl) {
-    try {
-      const parsedUrl = new URL(mapsUrl);
-      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-        fieldErrors.maps_url = "URL harus diawali http:// atau https://.";
-      }
-    } catch {
-      fieldErrors.maps_url = "URL tidak valid.";
-    }
-    if (mapsUrl.length > 500) fieldErrors.maps_url = "Maksimal 500 karakter.";
-  }
-
-  const latRaw = field(formData, "maps_lat").trim();
-  const lngRaw = field(formData, "maps_lng").trim();
-  let mapsLat: number | null = null;
-  let mapsLng: number | null = null;
-
-  if (latRaw) {
-    const parsedLat = Number(latRaw);
-    if (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90) {
-      fieldErrors.maps_lat = "Lintang harus antara -90 dan 90.";
-    } else {
-      mapsLat = parsedLat;
-    }
-  }
-  if (lngRaw) {
-    const parsedLng = Number(lngRaw);
-    if (!Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180) {
-      fieldErrors.maps_lng = "Bujur harus antara -180 dan 180.";
-    } else {
-      mapsLng = parsedLng;
-    }
-  }
-  if (Boolean(latRaw) !== Boolean(lngRaw)) {
-    fieldErrors.maps_lng = "Isi lintang dan bujur sekaligus.";
-  }
-
   const sortOrderRaw = field(formData, "sort_order").trim();
   const sortOrder = sortOrderRaw ? Number(sortOrderRaw) : 0;
   if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 9999) {
@@ -101,6 +64,11 @@ export async function upsertEvent(
     return { ok: false, message: "Periksa kembali isian yang ditandai.", fieldErrors };
   }
 
+  const map = await resolveEventMapFields(field(formData, "maps_url"), field(formData, "maps_lat"), field(formData, "maps_lng"));
+  if (Object.keys(map.fieldErrors).length > 0) {
+    return { ok: false, message: "Periksa kembali isian yang ditandai.", fieldErrors: map.fieldErrors };
+  }
+
   const payload = {
     kind,
     title,
@@ -108,9 +76,9 @@ export async function upsertEvent(
     ends_at: endsAt,
     venue_name: toNullable(venueName),
     address: toNullable(address),
-    maps_url: toNullable(mapsUrl),
-    maps_lat: mapsLat,
-    maps_lng: mapsLng,
+    maps_url: map.mapsUrl,
+    maps_lat: map.mapsLat,
+    maps_lng: map.mapsLng,
     sort_order: sortOrder,
     is_active: field(formData, "is_active") === "on",
   };

@@ -64,9 +64,9 @@ export default function PrivacyPage() {
             Tamu tidak perlu membuat akun. Dari pasangan, dashboard menyimpan
             nama tamu, gelar, kategori, jumlah kursi, pilihan acara, nomor
             WhatsApp bila diisi, status pengiriman, dan waktu tautan pertama kali
-            dibuka. Dari tamu, kami menyimpan jawaban RSVP per acara (hadir,
-            tidak hadir, atau ragu beserta jumlah orang) dan pesan ucapan yang
-            dikirim.
+            dibuka. Dari tamu, kami menyimpan jawaban RSVP per acara (hadir atau
+            tidak hadir beserta jumlah orang) dan pesan ucapan yang dikirim.
+            Jawaban ragu yang pernah dikirim tetap tersimpan sebagai riwayat.
           </p>
           <p>
             Tautan undangan bersifat personal per tamu. Siapa pun yang memegang
@@ -95,10 +95,10 @@ export default function PrivacyPage() {
           <h2>Foto dan berkas</h2>
           <p>
             Foto galeri, gambar QRIS, dan musik disimpan di penyimpanan privat
-            dan hanya diakses lewat signed URL yang berlaku 6 jam. Foto sampul
+            dan hanya diakses lewat signed URL yang berlaku 6 jam. Foto cover
             disimpan di bucket publik karena dipakai untuk gambar pratinjau tautan
-            (Open Graph); berkas sampul dapat dibuka oleh siapa pun yang mengetahui
-            URL-nya. Jangan unggah berkas sampul yang berisi data pribadi sensitif.
+            (Open Graph); berkas cover dapat dibuka oleh siapa pun yang mengetahui
+            URL-nya. Jangan unggah berkas cover yang berisi data pribadi sensitif.
           </p>
 
           <h2>Ucapan dan moderasi</h2>
@@ -111,7 +111,7 @@ export default function PrivacyPage() {
           <h2>Kendali atas data</h2>
           <ul>
             <li>Mengubah atau menghapus data tamu dari halaman Tamu.</li>
-            <li>Mengganti atau menghapus foto galeri, foto sampul, QRIS, dan musik.</li>
+            <li>Mengganti atau menghapus foto galeri, foto cover, QRIS, dan musik.</li>
             <li>Menyetujui atau menghapus ucapan dari halaman Ucapan.</li>
             <li>Mengarsipkan undangan sehingga tautannya berhenti bisa dibuka publik.</li>
           </ul>

@@ -55,7 +55,7 @@ export function CoverForm({
     if (!(fileInput instanceof HTMLInputElement)) return;
     const file = fileInput.files?.[0];
     if (!file) {
-      setUploadState({ ok: false, message: "Pilih foto sampul terlebih dahulu." });
+      setUploadState({ ok: false, message: "Pilih foto cover terlebih dahulu." });
       return;
     }
 
@@ -94,7 +94,7 @@ export function CoverForm({
   return (
     <section className="bp-panel p-6">
       <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[-0.01em]">
-        Foto sampul
+        Foto cover
       </h2>
       <p className="mt-1 text-sm text-[var(--bp-muted)]">
         JPG, PNG, atau WebP hingga 20 MB. Foto dikompres otomatis di perangkat (maksimal 1600 px,
@@ -110,12 +110,12 @@ export function CoverForm({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={previewUrl}
-          alt="Pratinjau foto sampul"
+          alt="Pratinjau foto cover"
           className="mt-4 h-44 w-full rounded-xl object-cover"
         />
       ) : (
         <p className="mt-4 rounded-xl border border-dashed border-[var(--bp-line-strong)] px-4 py-6 text-center text-sm text-[var(--bp-muted)]">
-          Belum ada foto sampul.
+          Belum ada foto cover.
         </p>
       )}
 
@@ -157,13 +157,13 @@ export function CoverForm({
           >
             <input type="hidden" name="invitationId" value={invitationId} />
             <ConfirmSubmit
-              title="Hapus foto sampul?"
-              message="Sampul undangan kembali ke latar kertas tanpa foto. Tindakan ini tidak bisa dibatalkan."
-              confirmLabel="Hapus sampul"
+              title="Hapus foto cover?"
+              message="Cover undangan kembali ke latar kertas tanpa foto. Tindakan ini tidak bisa dibatalkan."
+              confirmLabel="Hapus cover"
               disabled={removing}
               className="bp-button bp-button--danger"
             >
-              {removing ? "Menghapus…" : "Hapus foto sampul"}
+              {removing ? "Menghapus…" : "Hapus foto cover"}
             </ConfirmSubmit>
           </form>
           {showRemoveState ? (

@@ -279,7 +279,6 @@ export default function Home() {
                     <div className="lp-mock-chips">
                       <span className="is-selected">Hadir</span>
                       <span>Tidak hadir</span>
-                      <span>Ragu</span>
                     </div>
                   </div>
                   <div className="lp-mock-event">
@@ -288,7 +287,6 @@ export default function Home() {
                     <div className="lp-mock-chips">
                       <span className="is-selected">Hadir</span>
                       <span>Tidak hadir</span>
-                      <span>Ragu</span>
                     </div>
                   </div>
                   <div className="lp-mock-pax">

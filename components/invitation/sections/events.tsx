@@ -6,6 +6,7 @@ import {
   formatTimeRange,
 } from "@/lib/invitation/format";
 import type { InvitationPageData } from "@/lib/invitation/types";
+import { resolveEventLocation } from "@/lib/invitation/maps";
 
 export function EventsSection({ data }: { data: InvitationPageData }) {
   if (data.events.length === 0) return null;
@@ -20,66 +21,70 @@ export function EventsSection({ data }: { data: InvitationPageData }) {
         </div>
 
         <div className={`bw-events-grid${data.events.length === 1 ? " bw-events-grid--single" : ""}`}>
-          {data.events.map((event, index) => (
-            <article className="bw-stub-card" key={event.id}>
-              <div className="bw-stub-upper">
-                <div className="bw-stub-top">
-                  <span>{eventKindLabel(event.kind)}</span>
-                  {data.events.length > 1 ? <span>{index + 1} dari {data.events.length}</span> : null}
+          {data.events.map((event, index) => {
+            const location = resolveEventLocation(event);
+            const coordinates = location.coordinates;
+            return (
+              <article className="bw-stub-card" key={event.id}>
+                <div className="bw-stub-upper">
+                  <div className="bw-stub-top">
+                    <span>{eventKindLabel(event.kind)}</span>
+                    {data.events.length > 1 ? <span>{index + 1} dari {data.events.length}</span> : null}
+                  </div>
+
+                  <div className="bw-stub-body">
+                    <h3 className="bw-serif bw-stub-title">
+                      {event.title}
+                    </h3>
+                    <p className="bw-mono bw-stub-datetime">
+                      {formatEventDay(event.startsAt)} • {formatTimeRange(event.startsAt, event.endsAt)}
+                    </p>
+                    {event.venueName ? (
+                      <p className="bw-sans bw-stub-venue">
+                        {event.venueName}
+                      </p>
+                    ) : null}
+                    {event.address ? (
+                      <p className="bw-sans bw-stub-address">
+                        {event.address}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
 
-                <div className="bw-stub-body">
-                  <h3 className="bw-serif bw-stub-title">
-                    {event.title}
-                  </h3>
-                  <p className="bw-mono bw-stub-datetime">
-                    {formatEventDay(event.startsAt)} • {formatTimeRange(event.startsAt, event.endsAt)}
-                  </p>
-                  {event.venueName ? (
-                    <p className="bw-sans bw-stub-venue">
-                      {event.venueName}
-                    </p>
-                  ) : null}
-                  {event.address ? (
-                    <p className="bw-sans bw-stub-address">
-                      {event.address}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
+                <div className="bw-stub-perf" aria-hidden="true" />
 
-              <div className="bw-stub-perf" aria-hidden="true" />
-
-              <div className="bw-stub-lower">
-                {event.mapsLat !== null && event.mapsLng !== null ? (
-                  <span className="bw-mono" style={{ fontSize: "11px", color: "var(--bw-muted)" }}>
-                    {Math.abs(event.mapsLat).toFixed(4)}° {event.mapsLat < 0 ? "LS" : "LU"}, {Math.abs(event.mapsLng).toFixed(4)}° {event.mapsLng < 0 ? "BB" : "BT"}
-                  </span>
-                ) : null}
-                <div className="bw-stub-actions">
-                  {event.mapsUrl ? (
+                <div className="bw-stub-lower">
+                  {coordinates ? (
+                    <span className="bw-mono" style={{ fontSize: "11px", color: "var(--bw-muted)" }}>
+                      {Math.abs(coordinates.lat).toFixed(4)}° {coordinates.lat < 0 ? "LS" : "LU"}, {Math.abs(coordinates.lng).toFixed(4)}° {coordinates.lng < 0 ? "BB" : "BT"}
+                    </span>
+                  ) : null}
+                  <div className="bw-stub-actions">
+                    {location.href ? (
+                      <a
+                        className="bw-btn bw-btn--primary bw-btn--sm"
+                        href={location.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Buka peta
+                      </a>
+                    ) : null}
                     <a
-                      className="bw-btn bw-btn--primary bw-btn--sm"
-                      href={event.mapsUrl}
+                      className="bw-btn bw-btn--outline bw-btn--sm"
+                      href={calendarUrl(event)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Buka peta
+                      Google Calendar
                     </a>
-                  ) : null}
-                  <a
-                    className="bw-btn bw-btn--outline bw-btn--sm"
-                    href={calendarUrl(event)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Google Calendar
-                  </a>
-                  <IcsButton event={event} />
+                    <IcsButton event={event} />
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
 
         <div className="bw-card bw-radar-card">

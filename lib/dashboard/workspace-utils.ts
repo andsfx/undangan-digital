@@ -123,10 +123,10 @@ export function buildReadinessChecklist(input: ReadinessInput): ReadinessCheckli
     },
     {
       key: "cover",
-      label: "Foto sampul",
+      label: "Foto cover",
       detail: hasCover
-        ? "Foto sampul undangan sudah diunggah."
-        : "Unggah foto sampul agar halaman pembuka terasa personal.",
+        ? "Foto cover undangan sudah diunggah."
+        : "Unggah foto cover agar halaman pembuka terasa personal.",
       href: "/edit#foto-sampul",
       done: hasCover,
     },
