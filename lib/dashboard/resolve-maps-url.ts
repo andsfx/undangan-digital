@@ -1,40 +1,6 @@
-import { isShortMapsUrl, parseGoogleMapsUrl, resolveEventLocation } from "@/lib/invitation/maps";
+import { MAPS_RESOLVE_ERROR as RESOLVE_ERROR, resolveMapsUrl } from "@/lib/invitation/resolve-maps-url";
 
-const RESOLVE_ERROR = "Tautan pendek Google Maps belum bisa dibaca. Buka tautannya, lalu salin URL lengkap dari browser.";
-
-/** Only fetch Google Maps short URLs, checking every redirect before following it. */
-export async function resolveMapsUrl(raw: string) {
-  const parsedUrl = parseGoogleMapsUrl(raw);
-  if (!parsedUrl) throw new Error("Gunakan tautan Google Maps yang valid.");
-  let url: URL = parsedUrl;
-
-  if (isShortMapsUrl(url)) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    try {
-      for (let hop = 0; hop < 5; hop += 1) {
-        const response = await fetch(url, {
-          method: "GET", redirect: "manual", cache: "no-store", signal: controller.signal,
-        });
-        await response.body?.cancel();
-        if (![301, 302, 303, 307, 308].includes(response.status)) throw new Error(RESOLVE_ERROR);
-        const location = response.headers.get("location");
-        const next = location ? parseGoogleMapsUrl(new URL(location, url).href) : null;
-        if (!next) throw new Error(RESOLVE_ERROR);
-        url = next;
-        if (!isShortMapsUrl(url)) break;
-      }
-      if (isShortMapsUrl(url)) throw new Error(RESOLVE_ERROR);
-    } catch {
-      throw new Error(RESOLVE_ERROR);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  const location = resolveEventLocation({ mapsUrl: url.href });
-  return { url: url.href, coordinates: location.coordinates };
-}
+export { resolveMapsUrl } from "@/lib/invitation/resolve-maps-url";
 
 export async function resolveEventMapFields(rawUrl: string, rawLat: string, rawLng: string) {
   const mapsUrl = rawUrl.trim();

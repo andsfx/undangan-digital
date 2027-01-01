@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { resolveStoredMapsUrls } from "./resolve-maps-url";
 import { isInvitationQrisPath } from "./qris";
 import { isInvitationMediaPath, isInvitationMusicPath } from "./media-path";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -294,16 +295,20 @@ const loadInvitationCached = cache(
     row.qris_path && isInvitationQrisPath(row.qris_path, inv.id) ? [row.qris_path] : [],
   );
 
-  // Satu round-trip Storage untuk media, musik, dan QRIS di bucket yang sama.
-  const signedPaths = await signPaths(
-    [
-      ...mediaRows.map((row) => row.storage_path),
-      ...(musicPathToSign ? [musicPathToSign] : []),
-      ...qrisPaths,
-    ],
-    inv.id,
-    "media, musik, dan QRIS",
-  );
+  // Storage dan tautan Maps lama dapat dimuat bersamaan. Normalisasi saat baca
+  // juga memulihkan preview undangan lama yang belum pernah disimpan ulang.
+  const [signedPaths, mapsUrls] = await Promise.all([
+    signPaths(
+      [
+        ...mediaRows.map((row) => row.storage_path),
+        ...(musicPathToSign ? [musicPathToSign] : []),
+        ...qrisPaths,
+      ],
+      inv.id,
+      "media, musik, dan QRIS",
+    ),
+    resolveStoredMapsUrls(eventRows.map((row) => row.maps_url)),
+  ]);
 
   const media: MediaItem[] = mediaRows.map((row) => ({
     id: row.id,
@@ -320,7 +325,7 @@ const loadInvitationCached = cache(
   }
   settings.musicUrl = musicPathToSign ? (signedPaths.get(musicPathToSign) ?? null) : null;
 
-  const events: EventData[] = eventRows.map((row) => ({
+  const events: EventData[] = eventRows.map((row, index) => ({
     id: row.id,
     kind: row.kind,
     title: row.title,
@@ -328,7 +333,7 @@ const loadInvitationCached = cache(
     endsAt: row.ends_at ? new Date(row.ends_at).toISOString() : null,
     venueName: row.venue_name,
     address: row.address,
-    mapsUrl: row.maps_url,
+    mapsUrl: mapsUrls[index],
     mapsLat: toNumber(row.maps_lat),
     mapsLng: toNumber(row.maps_lng),
   }));
