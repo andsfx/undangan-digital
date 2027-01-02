@@ -34,6 +34,17 @@ export const ownerCommandSchema = z.discriminatedUnion("action", [
     request_id: uuid, fingerprints: z.record(uuid, fingerprint),
   }).refine((input) => Object.keys(input.fingerprints).length === input.guest_ids.length &&
     input.guest_ids.every((id) => Object.hasOwn(input.fingerprints, id))) }),
+  z.strictObject({ action: z.literal("send"), input: z.strictObject({
+    session_id: uuid, sender_phone: phone,
+    guest_ids: z.array(uuid).min(1).max(500).refine((ids) => new Set(ids).size === ids.length),
+    request_id: uuid, fingerprints: z.record(uuid, fingerprint),
+    history_approvals: z.array(z.strictObject({
+      guest_id: uuid, prior_job_id: uuid.nullable(), reason,
+    })).max(500).default([]),
+  }).refine((input) => Object.keys(input.fingerprints).length === input.guest_ids.length &&
+    input.guest_ids.every((id) => Object.hasOwn(input.fingerprints, id)) &&
+    new Set(input.history_approvals.map((approval) => approval.guest_id)).size === input.history_approvals.length &&
+    input.history_approvals.every((approval) => input.guest_ids.includes(approval.guest_id))) }),
   z.strictObject({ action: z.literal("review"), input: z.strictObject({ job_id: uuid, reason, fingerprint }) }),
   z.strictObject({ action: z.literal("confirm"), input: z.strictObject({ job_id: uuid, reason }) }),
   z.strictObject({ action: z.literal("resend"), input: z.strictObject({ job_id: uuid, reason, request_id: uuid, fingerprint }) }),

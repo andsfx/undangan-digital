@@ -81,6 +81,77 @@ it("membatasi QR pada koneksi pairing dan umur pendek", () => {
   assert.equal(workerCommandSchema.safeParse({ ...qr, input: { ...qr.input, qr_expires_at: new Date(Date.now() - 1000).toISOString() } }).success, false);
 });
 
+it("send mengikat pilihan, sesi, dan persetujuan riwayat secara ketat", () => {
+  const input = { session_id: run, sender_phone: "081234567890", guest_ids: [guest],
+    request_id: other, fingerprints: { [guest]: "a".repeat(32) } };
+  const parsed = ownerCommandSchema.safeParse({ action: "send", input });
+  assert.equal(parsed.success, true);
+  if (parsed.success && parsed.data.action === "send") {
+    assert.equal(parsed.data.input.sender_phone, "6281234567890");
+    assert.deepEqual(parsed.data.input.history_approvals, []);
+  }
+  const approval = { guest_id: guest, prior_job_id: null, reason: "Riwayat manual sudah diperiksa" };
+  assert.equal(ownerCommandSchema.safeParse({ action: "send", input: { ...input, history_approvals: [approval] } }).success, true);
+  for (const invalid of [
+    { ...input, guest_ids: [guest, guest] },
+    { ...input, fingerprints: {} },
+    { ...input, fingerprints: { ...input.fingerprints, [other]: "b".repeat(32) } },
+    { ...input, history_approvals: [approval, approval] },
+    { ...input, history_approvals: [{ ...approval, guest_id: other }] },
+    { ...input, history_approvals: [{ ...approval, prior_job_id: undefined }] },
+    { ...input, history_approvals: [{ ...approval, reason: " " }] },
+    { ...input, history_approvals: [{ ...approval, force: true }] },
+    { ...input, force: true },
+    { ...input, sender_phone: undefined },
+    { ...input, session_id: undefined },
+  ]) assert.equal(ownerCommandSchema.safeParse({ action: "send", input: invalid }).success, false);
+});
+
+it("send memakai RPC atomik dengan pemilik dan URL tepercaya", async () => {
+  const input = { session_id: run, sender_phone: "081234567890", guest_ids: [guest],
+    request_id: other, fingerprints: { [guest]: "a".repeat(32) } };
+  const f = fixture({ result: { ok: true, job_ids: [run] } });
+  assert.equal((await f.handlers.POST(ownerRequest({ action: "send", input }), context)).status, 200);
+  assert.deepEqual(f.calls, [{ name: "wa_send", args: { p_invitation: invitation, p_owner_id: owner, p_input: {
+    ...input, sender_phone: "6281234567890", history_approvals: [], site_url: origin,
+  } } }]);
+  const denied = fixture({ user: other });
+  assert.equal((await denied.handlers.POST(ownerRequest({ action: "send", input }), context)).status, 403);
+  assert.deepEqual(denied.calls, []);
+  assert.equal((await f.handlers.POST(ownerRequest({ action: "send", input: { ...input, site_url: "https://foreign.example" } }), context)).status, 400);
+  assert.equal(f.calls.length, 1);
+});
+
+it("send menerima 500 persetujuan dengan alasan Unicode dan JSON berukuran maksimum", async () => {
+  const guestIds = Array.from({ length: 500 }, (_, index) =>
+    `44444444-4444-4444-8444-${index.toString(16).padStart(12, "0")}`);
+  for (const reason of ["界".repeat(1000), "\u0001".repeat(1000)]) {
+    const approvals = guestIds.map((guestId) => ({ guest_id: guestId, prior_job_id: run, reason }));
+    const input = { session_id: run, sender_phone: "081234567890", guest_ids: guestIds,
+      request_id: other, fingerprints: Object.fromEntries(guestIds.map((id) => [id, "a".repeat(64)])),
+      history_approvals: approvals };
+    const f = fixture();
+    const request = ownerRequest({ action: "send", input });
+    assert.ok(Buffer.byteLength(JSON.stringify({ action: "send", input })) > 96 * 1024);
+    assert.equal((await f.handlers.POST(request, context)).status, 200);
+    assert.equal(f.calls.length, 1);
+    assert.equal(f.calls[0].name, "wa_send");
+    assert.deepEqual((f.calls[0].args.p_input as Record<string, unknown>).history_approvals, approvals);
+  }
+});
+
+it("send meneruskan konflik dan metadata replay tanpa menyembunyikannya", async () => {
+  const input = { session_id: run, sender_phone: "081234567890", guest_ids: [guest],
+    request_id: other, fingerprints: { [guest]: "a".repeat(32) } };
+  const result = { ok: false, code: "history_changed", failures: [{ guest_id: guest, prior_job_id: run, blockers: ["history_changed"] }] };
+  const f = fixture({ result });
+  const response = await f.handlers.POST(ownerRequest({ action: "send", input }), context);
+  assert.equal(response.status, 409);
+  assert.deepEqual((await response.json()).failures, result.failures);
+  const replay = fixture({ result: { ok: true, job_ids: [run], replayed: true } });
+  assert.equal((await (await replay.handlers.POST(ownerRequest({ action: "send", input }), context)).json()).replayed, true);
+});
+
 it("menolak pengguna anonim dan anggota yang bukan pemilik sebenarnya sebelum RPC", async () => {
   for (const options of [{ user: null }, { user: other }, { actualOwner: null }]) {
     const f = fixture(options);
@@ -105,11 +176,45 @@ it("menolak origin asing, tipe isi salah, dan payload besar tanpa menjalankan pe
     [ownerRequest({ action: "pause", input: {} }, { origin: "https://other.example" }), 403],
     [ownerRequest({ action: "pause", input: {} }, { "sec-fetch-site": "cross-site" }), 403],
     [ownerRequest({ action: "pause", input: {} }, { "content-type": "text/plain" }), 415],
-    [ownerRequest({ action: "pause", input: { padding: "x".repeat(100_000) } }), 413],
+    [ownerRequest({ action: "pause", input: {} }, { "content-length": String(4 * 1024 * 1024 + 1) }), 413],
   ] as const) {
     const f = fixture();
     assert.equal((await f.handlers.POST(request, context)).status, expected);
     assert.equal(f.calls.length, 0);
+  }
+});
+
+it("membatasi streaming owner pada 4 MiB dan worker pada 96 KiB tanpa Content-Length", async () => {
+  for (const [kind, limit] of [["owner", 4 * 1024 * 1024], ["worker", 96 * 1024]] as const) {
+    for (const extra of [0, 1]) {
+      const f = fixture();
+      const payload = kind === "owner"
+        ? { action: "pause", input: {} } : { run_id: run, action: "poll", input: {} };
+      const bytes = new TextEncoder().encode(JSON.stringify(payload).padEnd(limit + extra));
+      let offset = 0;
+      let cancelled = false;
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (offset === bytes.length) { controller.close(); return; }
+          const end = Math.min(offset + 16 * 1024, bytes.length);
+          controller.enqueue(bytes.subarray(offset, end));
+          offset = end;
+        },
+        cancel() { cancelled = true; },
+      }, { highWaterMark: 0 });
+      const init: RequestInit & { duplex: "half" } = {
+        method: "POST", duplex: "half", body,
+        headers: { origin, authorization: `Bearer ${token}`, "content-type": "application/json" },
+      };
+      const request = new Request(`${origin}/api/whatsapp/${kind === "owner" ? invitation : "worker"}`, init);
+      assert.equal(request.headers.has("content-length"), false);
+      const response = kind === "owner" ? await f.handlers.POST(request, context)
+        : await createWorkerHandler({ client: () => f.client, siteUrl: () => origin })(request);
+      assert.equal(response.status, extra ? 413 : 200, `${kind}: ${limit + extra} bytes`);
+      assert.equal(f.calls.length, extra ? 0 : 1);
+      assert.equal(cancelled, Boolean(extra));
+      if (extra) assert.equal((await response.json()).code, "request_too_large");
+    }
   }
 });
 

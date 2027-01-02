@@ -61,9 +61,11 @@ const WA_TABLES = [
   "wa_audit",
   "wa_jobs",
   "wa_recipients",
+  "wa_send_requests",
   "wa_sessions",
   "wa_unresolved_stops",
 ];
+const WA_OWNER_READ_TABLES = WA_TABLES.filter((table) => table !== "wa_send_requests");
 
 const EXPECTED_TABLES = [
   "events",
@@ -348,9 +350,17 @@ async function checkWhatsAppStructure() {
           and position('owner_id = auth.uid()' in qual) > 0
           and position('invitation_id' in qual) > 0
           and position('invitations' in qual) > 0`,
-      [WA_TABLES],
+      [WA_OWNER_READ_TABLES],
     ),
-    WA_TABLES.length,
+    WA_OWNER_READ_TABLES.length,
+  );
+  eq(
+    "WA: idempotensi pengiriman internal tanpa policy browser",
+    await count(
+      `select count(*)::int as n from pg_policies
+        where schemaname = 'public' and tablename = 'wa_send_requests'`,
+    ),
+    0,
   );
   eq(
     "WA: tidak ada policy tulis browser",
@@ -383,6 +393,7 @@ async function checkWhatsAppStructure() {
     await q<{ signature: string; exists: boolean; prosecdef: boolean | null; proconfig: string[] | null }>(
       `select e.signature, p.oid is not null as exists, p.prosecdef, p.proconfig
          from (values ('public.wa_owner(uuid,uuid,text,jsonb)'),
+                      ('public.wa_send(uuid,uuid,jsonb)'),
                       ('public.wa_worker(text,uuid,text,jsonb)')) e(signature)
          left join pg_proc p on p.oid = to_regprocedure(e.signature)`,
     )
@@ -411,6 +422,7 @@ async function checkWhatsAppStructure() {
         where n.nspname = 'public' and left(p.proname, 3) = 'wa_'
           and has_function_privilege(r.role, p.oid, 'EXECUTE') is distinct from
             case when p.oid in (to_regprocedure('public.wa_owner(uuid,uuid,text,jsonb)'),
+                               to_regprocedure('public.wa_send(uuid,uuid,jsonb)'),
                                to_regprocedure('public.wa_worker(text,uuid,text,jsonb)'))
                    then r.role = 'service_role'
                  when p.oid = to_regprocedure('public.wa_normalize_phone(text)')
@@ -463,6 +475,8 @@ type WaGuest = {
   fingerprint: string;
   text: string;
   blockers: string[];
+  send_prior_job_id: string | null;
+  requires_history_approval: boolean;
 };
 
 type WaReply = {
@@ -472,6 +486,7 @@ type WaReply = {
   jobs?: WaJob[];
   guests?: WaGuest[];
   job_ids?: string[];
+  replayed?: boolean;
   attempt?: null;
   attempt_id?: string;
   job_id?: string;
@@ -547,6 +562,11 @@ async function checkWhatsAppBehavior() {
     "select public.wa_worker($1::text,$2::uuid,$3::text,$4::jsonb) as result",
     [hash, run, action, JSON.stringify(input)],
   )).rows[0].result;
+  const send = async (input: Record<string, unknown>, ownerId = A) =>
+    (await q<{ result: WaReply }>(
+      "select public.wa_send($1::uuid,$2::uuid,$3::jsonb) as result",
+      [ownerId, invId, JSON.stringify({ site_url: WA_SITE_URL, ...input })],
+    )).rows[0].result;
 
   for (const table of WA_TABLES) {
     await expectDenied("WA: browser owner tidak membaca langsung " + table,
@@ -554,6 +574,7 @@ async function checkWhatsAppBehavior() {
   }
   await expectDenied("WA: authenticated tidak memanggil RPC owner", () => owner("status"));
   await expectDenied("WA: authenticated tidak memanggil RPC worker", () => worker("poll"));
+  await expectDenied("WA: authenticated tidak memanggil RPC send", () => send({}));
   for (const phone of ["08123450001", "+62 812-345-0001"]) {
     eq("WA: normalisasi nomor " + phone, (await q<{ phone: string }>(
       "select public.wa_normalize_phone($1) as phone", [phone],
@@ -562,6 +583,7 @@ async function checkWhatsAppBehavior() {
   await actAs(null, "anon");
   await expectDenied("WA: anon tidak memanggil RPC owner", () => owner("status"));
   await expectDenied("WA: anon tidak memanggil RPC worker", () => worker("poll"));
+  await expectDenied("WA: anon tidak memanggil RPC send", () => send({}));
 
   await actAs(null, "service_role");
   for (const table of WA_TABLES) {
@@ -570,6 +592,7 @@ async function checkWhatsAppBehavior() {
   }
   waCode("WA: viewer bukan pemilik pengirim", await owner("status", {}, B), "forbidden");
   waCode("WA: editor bukan pemilik pengirim", await owner("status", {}, C), "forbidden");
+  waCode("WA: send tidak menerima pemilik palsu", await send({}, B), "forbidden");
   const connected = waOk("WA: owner membuat sesi", await owner("connect", { token_hash: tokenHash }));
   if (!connected.session) throw new Error("WA: session fixture tidak terbentuk");
   const sessionId = connected.session.id;
@@ -698,6 +721,36 @@ async function checkWhatsAppBehavior() {
   }));
   eq("WA: pemetaan STOP mempertahankan pencabutan izin",
     waGuest(await owner("status"), reimportedId).consent_state, "revoked");
+
+  // The direct-send path prepares exactly the selected guest and starts the
+  // queue in one transaction. No real worker or external message is involved.
+  await actAs(A, "authenticated");
+  const directGuest = (await q<{ id: string }>(
+    "insert into guests (invitation_id,name,slug,phone) values ($1,'Tamu Kirim Langsung','wa-direct','628123450004') returning id", [invId],
+  )).rows[0].id;
+  await actAs(null, "service_role");
+  waOk("WA: izin tamu direct send dicatat", await owner("consent", {
+    guest_id: directGuest, source: "Izin fixture direct send", granted_at: grantedAt,
+  }));
+  status = waOk("WA: pratinjau direct send", await owner("status"));
+  const directPreview = waGuest(status, directGuest);
+  record("WA: metadata riwayat direct send tersedia", directPreview.send_prior_job_id === null &&
+    directPreview.requires_history_approval === false);
+  const beforeDirect = status.jobs?.length ?? 0;
+  const directInput = { session_id: sessionId, sender_phone: "6281311111111", guest_ids: [directGuest],
+    request_id: randomUUID(), fingerprints: { [directGuest]: directPreview.fingerprint }, history_approvals: [] };
+  const direct = waOk("WA: send menyiapkan dan menjalankan pilihan", await send(directInput));
+  status = waOk("WA: status sesudah direct send", await owner("status"));
+  eq("WA: send mengaktifkan antrean", status.session?.queue_state, "running");
+  eq("WA: send membuat tepat satu job pilihan", status.jobs?.length, beforeDirect + 1);
+  eq("WA: job direct send terikat tamu pilihan", waJob(status, direct.job_ids?.[0] ?? "").guest_id, directGuest);
+  waOk("WA: jeda sesudah direct send", await owner("pause"));
+  const directReplay = waOk("WA: replay direct send membaca hasil lama", await send(directInput));
+  record("WA: replay direct send ditandai", directReplay.replayed === true);
+  eq("WA: replay direct send memakai job yang sama", directReplay.job_ids?.join(","), direct.job_ids?.join(","));
+  status = waOk("WA: status sesudah replay direct send", await owner("status"));
+  eq("WA: replay tidak melanjutkan antrean yang dijeda", status.session?.queue_state, "paused");
+  eq("WA: replay tidak menambah job", status.jobs?.length, beforeDirect + 1);
 
   waOk("WA: pemilik memutus nomor", await owner("disconnect"));
   waCode("WA: token dicabut tidak boleh claim", await worker("claim"), "revoked");

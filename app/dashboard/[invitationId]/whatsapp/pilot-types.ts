@@ -32,6 +32,8 @@ export interface PilotGuest {
   text: string | null;
   fingerprint: string | null;
   blockers: string[];
+  send_prior_job_id?: string | null;
+  requires_history_approval?: boolean;
 }
 
 export interface PilotAttempt {
@@ -76,11 +78,16 @@ export interface PilotStatus {
 
 export type OwnerAction =
   | "connect" | "verify_sender" | "consent" | "revoke"
-  | "resolve_conflict" | "enqueue" | "review" | "confirm"
+  | "resolve_conflict" | "send" | "enqueue" | "review" | "confirm"
   | "resend" | "pause" | "resume" | "cancel"
   | "disconnect" | "end" | "cancel_unused_session";
 
 export type MutatePilot = (action: OwnerAction, input?: Record<string, unknown>) => Promise<boolean>;
+export type CommandOutcome = "success" | "rejected" | "uncertain" | "busy";
+
+export function commandFailureOutcome(httpStatus: number): CommandOutcome {
+  return httpStatus >= 500 ? "uncertain" : "rejected";
+}
 
 const LABELS: Record<string, string> = {
   waiting: "Menunggu", held: "Ditahan untuk ditinjau", dispatching: "Sedang dikirim",

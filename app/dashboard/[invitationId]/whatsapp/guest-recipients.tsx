@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { INPUT_CLASS } from "@/components/dashboard/form-ui";
 import { reasonLabel, timestamp, type MutatePilot, type PilotGuest } from "./pilot-types";
+import { canToggleGuest } from "./send-selection";
 
 function formValue(form: HTMLFormElement, name: string): string {
   return String(new FormData(form).get(name) ?? "").trim();
@@ -107,8 +108,8 @@ export function GuestRecipients({
     <section aria-labelledby="wa-recipients-heading" className="bp-panel space-y-5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="wa-recipients-heading" className="font-[family-name:var(--font-display)] text-2xl font-semibold">Penerima &amp; isi pesan</h2>
-          <p className="mt-2 text-sm text-[var(--bp-muted)]">Tinjau izin, nomor, dan tautan setiap tamu sebelum dimasukkan ke antrean.</p>
+          <h2 id="wa-recipients-heading" className="font-[family-name:var(--font-display)] text-2xl font-semibold">2. Pilih tamu</h2>
+          <p className="mt-2 text-sm text-[var(--bp-muted)]">Pilih tamu tujuan. Pesan memakai nama, nomor, dan tautan undangan dari data tamu.</p>
         </div>
         <Link href={`/dashboard/${invitationId}/guests`} className="bp-button bp-button--ghost bp-button--sm">Ubah tamu atau template</Link>
       </div>
@@ -145,7 +146,7 @@ export function GuestRecipients({
           <div key={guest.id} className="py-3">
             <div className="flex items-start gap-3">
               <label className="flex min-h-11 min-w-11 items-center justify-center">
-                <input type="checkbox" checked={selectedIds.has(guest.id)} disabled={busy || !canSelect(guest)} onChange={(event) => toggle(guest, event.target.checked)} aria-label={`Pilih ${guest.name}`} className="size-4 accent-[var(--bp-deep)]" />
+                <input type="checkbox" checked={selectedIds.has(guest.id)} disabled={busy || !canToggleGuest(guest, selectedIds)} onChange={(event) => toggle(guest, event.target.checked)} aria-label={`Pilih ${guest.name}`} className="size-4 accent-[var(--bp-deep)]" />
               </label>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="break-words text-sm font-semibold">{guest.name}</h3><span className="text-xs text-[var(--bp-muted)]">{guest.canonical_phone ? `+${guest.canonical_phone}` : guest.phone ?? "Tanpa nomor"}</span></div>
@@ -158,7 +159,7 @@ export function GuestRecipients({
                       <h4 className="mb-2 text-sm font-semibold">Pratinjau pesan tersimpan</h4>
                       <p className="whitespace-pre-wrap break-words rounded-[10px] border border-[var(--bp-line)] bg-[var(--bp-stub)] p-3 text-sm leading-relaxed">{guest.text || "Pesan belum dapat dibuat. Perbaiki data yang ditandai."}</p>
                       <p className="mt-2 text-xs text-[var(--bp-muted)]">Tautan undangan dibuka: {timestamp(guest.first_opened_at)}. Ini terpisah dari bukti WhatsApp.</p>
-                      {guest.legacy ? <p className="mt-2 text-xs text-[var(--bp-danger-strong)]">Ada riwayat penandaan manual atau tautan dibuka. Pesan akan ditahan untuk peninjauan dan permintaan kirim ulang eksplisit.</p> : null}
+                      {guest.legacy ? <p className="mt-2 text-xs text-[var(--bp-danger-strong)]">Ada riwayat penandaan manual atau tautan dibuka. Persetujuan kirim ulang akan ditampilkan pada langkah Kirim undangan.</p> : null}
                     </div>
                     <GuestPermission key={JSON.stringify([guest.id, guest.canonical_phone, guest.consent_state, guest.consent_at])} guest={guest} busy={busy} mutate={mutate} />
                   </div>

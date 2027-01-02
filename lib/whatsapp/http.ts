@@ -8,6 +8,10 @@ type OwnerDependencies = { client: () => Promise<UserClient>; rpcClient: () => R
 type WorkerDependencies = { client: () => RpcClient; siteUrl: () => string };
 type Context = { params: Promise<{ invitationId: string }> };
 
+// Allow 500 history approvals, including 1000-character reasons escaped in JSON.
+const OWNER_BODY_LIMIT = 4 * 1024 * 1024;
+const WORKER_BODY_LIMIT = 96 * 1024;
+
 const messages: Record<string, string> = {
   forbidden: "Kontrol WhatsApp hanya tersedia bagi pemilik undangan.",
   unauthorized: "Masuk kembali untuk melanjutkan.",
@@ -19,6 +23,17 @@ const messages: Record<string, string> = {
   invalid_site_url: "Alamat publik undangan belum dikonfigurasi dengan benar.",
   site_url_unavailable: "Alamat publik undangan belum tersedia. Antrean ditahan sampai konfigurasi diperbaiki.",
   base_url_changed: "Alamat publik undangan berubah. Periksa kembali pesan dan tautan sebelum melanjutkan.",
+  session_changed: "Sesi WhatsApp berubah. Muat ulang status sebelum mengirim.",
+  sender_changed: "Nomor pengirim berubah. Periksa dan verifikasi nomor terbaru.",
+  session_not_ready: "Hubungkan WhatsApp dan verifikasi nomor pengirim sebelum mengirim.",
+  worker_unavailable: "Worker VPS belum siap. Tunggu koneksi pulih lalu muat ulang status.",
+  unresolved_stop: "Ada balasan yang perlu diperiksa sebelum pengiriman dilanjutkan.",
+  in_flight: "Satu pesan masih diproses. Tunggu hasilnya sebelum memulai pengiriman berikutnya.",
+  queue_has_other_jobs: "Masih ada pesan lain dalam antrean. Selesaikan atau batalkan antrean tersebut terlebih dahulu.",
+  selection_blocked: "Sebagian tamu belum dapat dikirimi. Periksa izin, nomor, dan konflik pada pilihan.",
+  history_approval_required: "Periksa riwayat dan setujui pengiriman ulang untuk tamu yang sudah pernah diproses.",
+  history_changed: "Riwayat pengiriman berubah. Periksa kembali sebelum menyetujui pengiriman ulang.",
+  request_conflict: "Permintaan pengiriman ini sudah dipakai untuk pilihan lain. Muat ulang status.",
 };
 
 export function pilotResponse(data: unknown, status = 200): Response {
@@ -38,11 +53,10 @@ function failure(code: string, status: number): Response {
 }
 
 /** Cap bytes while reading, including chunked bodies with no Content-Length. */
-async function readBody(request: Request): Promise<unknown | Response> {
+async function readBody(request: Request, limit: number): Promise<unknown | Response> {
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return failure("invalid", 415);
   }
-  const limit = 96 * 1024;
   const length = Number(request.headers.get("content-length"));
   if (Number.isFinite(length) && length > limit) return failure("request_too_large", 413);
   if (!request.body) return failure("invalid", 400);
@@ -140,7 +154,7 @@ export function createOwnerHandlers(deps: OwnerDependencies) {
         const { invitationId } = await context.params;
         const access = await authorize(invitationId);
         if (access instanceof Response) return access;
-        const body = await readBody(request);
+        const body = await readBody(request, OWNER_BODY_LIMIT);
         if (body instanceof Response) return body;
         const parsed = ownerCommandSchema.safeParse(body);
         if (!parsed.success) return failure("invalid", 400);
@@ -149,8 +163,9 @@ export function createOwnerHandlers(deps: OwnerDependencies) {
         if (command.action === "connect") {
           input = { token_hash: hashWorkerToken(command.input.token), site_url: input.site_url };
         }
-        const { data, error } = await deps.rpcClient().rpc("wa_owner", {
-          p_invitation: invitationId, p_owner_id: access.ownerId, p_action: command.action, p_input: input,
+        const { data, error } = await deps.rpcClient().rpc(command.action === "send" ? "wa_send" : "wa_owner", {
+          p_invitation: invitationId, p_owner_id: access.ownerId,
+          ...(command.action === "send" ? {} : { p_action: command.action }), p_input: input,
         });
         if (error) return failure("storage_unavailable", 503);
         if (command.action === "connect" && data?.ok === true) {
@@ -168,7 +183,7 @@ export function createWorkerHandler(deps: WorkerDependencies) {
     const token = authorization?.match(/^Bearer ([A-Za-z0-9_-]+)$/)?.[1];
     if (!token || !workerTokenSchema.safeParse(token).success) return failure("invalid_token", 401);
     try {
-      const body = await readBody(request);
+      const body = await readBody(request, WORKER_BODY_LIMIT);
       if (body instanceof Response) return body;
       const parsed = workerCommandSchema.safeParse(body);
       if (!parsed.success) return failure("invalid", 400);
