@@ -75,4 +75,6 @@ test('termination progress is independent, durable and idempotent by command ver
   assert.deepEqual(f.journal.termination(2), { logout: true, cleanup: true });
   assert.deepEqual(f.journal.termination(3), { logout: false, cleanup: false });
   assert.throws(() => f.journal.terminationResult(2, 'other'), /Invalid termination field/);
+  f.journal.terminationResult(3, 'no_device');
+  assert.deepEqual(f.reopen().termination(3), { logout: false, cleanup: false, no_device: true });
 });

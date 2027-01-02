@@ -14,10 +14,11 @@ export function sendSelection(status: PilotStatus, selectedIds: Set<string>) {
     guests.length <= 500 && selectedPhones.size === guests.length && !otherPending && !inFlight &&
     guests.every((guest) => guest.fingerprint && guest.text && guest.canonical_phone && guest.consent_state === "granted" &&
       typeof guest.requires_history_approval === "boolean" && guest.send_prior_job_id !== undefined &&
+      typeof guest.history_version === "string" && /^[a-f0-9]{32}$/.test(guest.history_version) &&
       guest.blockers.every((blocker) => REVIEWABLE_BLOCKERS.has(blocker))));
   const identity = JSON.stringify([session?.id, session?.phone, guests.map((guest) => [guest.id, guest.fingerprint]).sort()]);
   const signature = JSON.stringify([identity, guests.map((guest) => [guest.id, guest.requires_history_approval,
-    guest.send_prior_job_id, guest.blockers, guest.consent_state]).sort(), otherPending, inFlight]);
+    guest.send_prior_job_id, guest.history_version, guest.blockers, guest.consent_state]).sort(), otherPending, inFlight]);
   return { guests, history, allowed, otherPending, inFlight, identity, signature };
 }
 
@@ -33,7 +34,7 @@ export function canToggleGuest(guest: PilotGuest, selectedIds: Set<string>) {
 
 export function historyApprovals(guests: PilotGuest[], reason: string) {
   return guests.filter((guest) => guest.requires_history_approval === true).map((guest) => ({
-    guest_id: guest.id, prior_job_id: guest.send_prior_job_id ?? null, reason: reason.trim(),
+    guest_id: guest.id, prior_job_id: guest.send_prior_job_id ?? null, history_version: guest.history_version, reason: reason.trim(),
   }));
 }
 

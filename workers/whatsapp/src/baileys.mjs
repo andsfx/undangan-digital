@@ -23,6 +23,18 @@ export async function verifiedLogout(socket) {
   }
 }
 
+export async function reconnectAndLogout(socket, { isRegistered, rejectPairing, isDenied }) {
+  if (!isRegistered()) throw new Error('Session cannot log out');
+  // A normal runtime handle may be closed or still connecting when revoked.
+  // connect() is idempotent while open/connecting in the installed adapter.
+  socket.ev.on('connection.update', rejectPairing);
+  try {
+    await bounded(() => socket.connect(), 8_000);
+    if (isDenied() || !isRegistered()) throw new Error('Session cannot log out');
+    await verifiedLogout(socket);
+  } finally { socket.ev.off('connection.update', rejectPairing); }
+}
+
 export function socketFactory(authDirectory) {
   return async ({ terminationOnly = false, onFatal = () => {} } = {}) => {
     const dbPath = path.join(authDirectory, 'auth.sqlite');
@@ -33,9 +45,10 @@ export function socketFactory(authDirectory) {
     await privateDirectory(authDirectory);
     await protectTree(authDirectory);
     const auth = await useSqliteAuthState({ dbPath, driver: 'node:sqlite' });
-    if (terminationOnly && (!auth.state.creds.registered || !auth.state.creds.me?.id)) {
+    if (terminationOnly && auth.state.creds.registered === false && !auth.state.creds.me?.id) {
       await auth.close();
-      return null;
+      return { socket: null, close: async () => {}, noDeviceAfterClose: () => true,
+        logoutVerified: async () => { throw new Error('No registered device'); } };
     }
     let socket;
     try {
@@ -47,10 +60,16 @@ export function socketFactory(authDirectory) {
       });
     } catch (error) { await auth.close(); throw error; }
     let closed = false;
+    let closeCompleted = false;
     let closing;
     let terminationDenied = false;
     let credsWrites = Promise.resolve();
+    let registeredObserved = auth.state.creds.registered !== false || Boolean(auth.state.creds.me?.id);
+    const observeRegistration = () => {
+      registeredObserved ||= auth.state.creds.registered !== false || Boolean(auth.state.creds.me?.id);
+    };
     const saveCreds = () => {
+      observeRegistration();
       if (closed) return;
       credsWrites = credsWrites.then(() => auth.saveCreds()).catch(() => { onFatal(); });
     };
@@ -66,20 +85,26 @@ export function socketFactory(authDirectory) {
       socket,
       close() {
         return closing ??= (async () => {
+          observeRegistration();
           closed = true;
-          socket.ev.off('creds.update', saveCreds);
           socket.ev.off('connection.update', rejectPairing);
           let failure;
           try { await socket.destroy(); } catch (error) { failure = error; }
+          socket.ev.off('creds.update', saveCreds);
+          observeRegistration();
           try { await credsWrites; await auth.close(); } catch (error) { failure ??= error; }
           if (failure) throw failure;
+          closeCompleted = true;
         })();
       },
       async logoutVerified() {
-        if (terminationOnly) await bounded(() => socket.connect(), 3_000);
-        if (terminationDenied || !auth.state.creds.registered || !auth.state.creds.me?.id) throw new Error('Session cannot log out');
-        await verifiedLogout(socket);
+        await reconnectAndLogout(socket, {
+          isRegistered: () => auth.state.creds.registered === true && Boolean(auth.state.creds.me?.id),
+          rejectPairing, isDenied: () => terminationDenied,
+        });
       },
+      noDeviceAfterClose: () => closeCompleted && !registeredObserved
+        && auth.state.creds.registered === false && !auth.state.creds.me?.id,
     };
     try { await protectTree(authDirectory); }
     catch (error) { await handle.close(); throw error; }

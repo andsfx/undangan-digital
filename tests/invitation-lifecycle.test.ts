@@ -11,6 +11,23 @@ const target = "22222222-2222-4222-8222-222222222222";
 const owner = "33333333-3333-4333-8333-333333333333";
 const editor = "44444444-4444-4444-8444-444444444444";
 
+it("duplikasi menerima UUID kapital dan mempertahankan key sumber yang sebenarnya", () => {
+  const sourceId = "abcdefab-abcd-4abc-8abc-abcdefabcdef";
+  const targetId = "fedcbafe-dcba-4fed-8fed-fedcbafedcba";
+  const cover = `${sourceId.toUpperCase()}/cover.jpg`;
+  const gallery = `${sourceId}/gallery/photo.jpg`;
+  const copies = planInvitationAssetCopies({
+    invitation: { cover_photo_path: cover }, settings: { music_track_path: null },
+    media: [{ storage_path: gallery }], gifts: [],
+  }, sourceId.toUpperCase(), targetId.toUpperCase());
+  assert.equal(Object.keys(copies.covers)[0], cover);
+  assert.ok(copies.covers[cover].startsWith(`${targetId}/`));
+  assert.ok(copies["invitation-media"][gallery].startsWith(`${targetId}/gallery/`));
+  assert.throws(() => planInvitationAssetCopies({
+    invitation: { cover_photo_path: `${targetId}/cover.jpg` }, settings: { music_track_path: null }, media: [], gifts: [],
+  }, sourceId.toUpperCase(), targetId.toUpperCase()), /tidak valid/);
+});
+
 it("menyalin aset mandiri termasuk QRIS, serta menolak referensi undangan lain", () => {
   const sharedPath = `${source}/gallery/photo.jpg`;
   const qris = `${source}/qris/55555555-5555-4555-8555-555555555555.png`;

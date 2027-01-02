@@ -16,7 +16,7 @@ const guest: PilotGuest = {
   id: "guest-one", name: "Tamu Pertama", phone: "08123456789", canonical_phone: "628123456789",
   consent: true, consent_state: "granted", consent_source: "Percakapan pribadi", consent_at: "2027-01-01T00:00:00Z",
   conflict: false, selected: true, legacy: false, first_opened_at: null, text: "Halo Tamu Pertama, tautan pribadi pertama",
-  fingerprint: "preview-one", blockers: [], send_prior_job_id: null, requires_history_approval: false,
+  fingerprint: "preview-one", blockers: [], send_prior_job_id: null, requires_history_approval: false, history_version: "a".repeat(32),
 };
 const otherGuest: PilotGuest = {
   ...guest, id: "guest-two", name: "Tamu Kedua", phone: "08987654321", canonical_phone: "628987654321",

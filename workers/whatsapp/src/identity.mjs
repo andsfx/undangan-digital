@@ -20,6 +20,15 @@ export function phoneFromJid(jid) {
   return identity?.endsWith('@s.whatsapp.net') ? normalizePhone(identity.split('@')[0]) : null;
 }
 
+// Keep a known PN distinct from an unmapped LID, including numbers outside
+// this pilot. Invalid/ambiguous values must never clear a STOP guard.
+export function pnFromJid(jid) {
+  const identity = directIdentity(jid);
+  if (!identity?.endsWith('@s.whatsapp.net')) return null;
+  const pn = identity.split('@')[0];
+  return /^[1-9][0-9]{5,14}$/.test(pn) ? pn : null;
+}
+
 export function isStopText(text) {
   return typeof text === 'string' && /^[\s.,!?:;()\[\]{}'"\-]*(STOP|BERHENTI)[\s.,!?:;()\[\]{}'"\-]*$/iu.test(text);
 }

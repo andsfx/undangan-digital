@@ -1,4 +1,4 @@
-import { directIdentity, phoneFromJid, normalizePhone, isStopText, textFromMessage } from './identity.mjs';
+import { directIdentity, phoneFromJid, pnFromJid, normalizePhone, isStopText, textFromMessage } from './identity.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MESSAGE_ID = /^[A-Za-z0-9_-]{8,100}$/;
@@ -133,7 +133,7 @@ export class WorkerRuntime {
           if (this.terminating || this.stopping || this.restricted) return;
           const qr = await this.makeQr(update.qr);
           if (this.terminating || this.stopping || this.restricted || this.connection === 'open'
-            || this.connection === 'closed' || this.epoch !== qrEpoch + 1) return;
+            || this.connection === 'closed' || this.epoch !== qrEpoch) return;
           this.qr = qr;
           this.qrExpiresAt = new Date(this.now() + 45_000).toISOString();
           this.heartbeatDirty = true;
@@ -169,8 +169,8 @@ export class WorkerRuntime {
 
   queueEvent(work) {
     this.pendingEvents++;
-    // Stop claiming while STOP or a receipt is still being processed.
-    this.epoch++;
+    // Pending events suspend claims. Only an actual block cancels an in-flight
+    // claim; normal receipts must not fail the next recipient.
     this.events = this.events.then(work).catch(() => {
       this.restricted = true;
       this.block('restricted');
@@ -179,24 +179,38 @@ export class WorkerRuntime {
     return this.events;
   }
 
-  async resolvePhone(...jids) {
+  async resolveIdentity(...jids) {
     const identities = jids.map(directIdentity).filter(Boolean);
-    const phones = new Set(identities.map(phoneFromJid).filter(Boolean));
-    for (const identity of identities.filter(jid => jid.endsWith('@lid'))) {
-      let phone = this.mapping.get(identity);
-      if (!phone) {
-        try { phone = phoneFromJid(await this.socket?.signalRepository?.lidMapping?.getPNForLID(identity)); }
-        catch { /* Keep the identity unresolved. */ }
+    const pns = new Set();
+    let unresolved = identities.length === 0;
+    for (const identity of identities) {
+      let pn = pnFromJid(identity);
+      if (identity.endsWith('@lid')) {
+        pn = this.mapping.get(identity);
+        if (!pn) {
+          try { pn = pnFromJid(await this.socket?.signalRepository?.lidMapping?.getPNForLID(identity)); }
+          catch { /* Keep the identity unresolved. */ }
+        }
       }
-      if (phone) phones.add(phone);
+      if (pn) pns.add(pn);
+      else unresolved = true;
     }
     // Conflicting PN/LID evidence cannot be guessed into an identity.
-    return phones.size === 1 ? [...phones][0] : null;
+    if (unresolved || pns.size !== 1) return { kind: 'unresolved' };
+    const pn = [...pns][0];
+    const phone = normalizePhone(pn);
+    if (phone) return { kind: 'recipient', phone };
+    return pn.startsWith('628') ? { kind: 'unresolved' } : { kind: 'out_of_scope', pn };
+  }
+
+  async resolvePhone(...jids) {
+    const result = await this.resolveIdentity(...jids);
+    return result.kind === 'recipient' ? result.phone : null;
   }
 
   async updateMapping({ lid, pn }) {
     const identity = directIdentity(lid);
-    const phone = phoneFromJid(pn);
+    const phone = pnFromJid(pn);
     if (!identity?.endsWith('@lid') || !phone) return;
     const old = this.mapping.get(identity);
     if (old && old !== phone) { this.restricted = true; this.block('restricted'); return; }
@@ -206,12 +220,13 @@ export class WorkerRuntime {
 
   async resolveStoredGuards() {
     for (const guard of this.journal.guards()) {
-      if (guard.kind !== 'stop') continue;
-      const phone = await this.resolvePhone(guard.jid, guard.alternate_jid);
-      if (!phone) continue;
-      this.journal.resolveGuard(guard.identity, phone);
-      // The exact message was already decrypted as STOP before this mapping arrived.
-      if (guard.identity.startsWith('stop:')) this.journal.resolveGuard('cipher:' + guard.identity.slice(5), phone);
+      const result = await this.resolveIdentity(guard.jid, guard.alternate_jid);
+      if (result.kind === 'out_of_scope') this.journal.resolveOutOfScope(guard.identity, result.pn);
+      else if (result.kind === 'recipient' && guard.kind === 'stop') {
+        this.journal.resolveGuard(guard.identity, result.phone);
+        // The exact message was already decrypted as STOP before this mapping arrived.
+        if (guard.identity.startsWith('stop:')) this.journal.resolveGuard('cipher:' + guard.identity.slice(5), result.phone);
+      }
     }
   }
 
@@ -226,7 +241,12 @@ export class WorkerRuntime {
     // A missing payload may be an undecrypted STOP. Do not silently skip it.
     // Revoke/protocol stubs are not direct text; only ciphertext/missing content is held.
     if (!content && (!message.messageStubType || message.messageStubType === this.ciphertextStub)) {
-      this.journal.guard(cipherKey, jid, 'ciphertext');
+      const identity = await this.resolveIdentity(jid, key.remoteJidAlt);
+      if (identity.kind === 'out_of_scope') {
+        this.journal.resolveOutOfScope(cipherKey, identity.pn);
+        return;
+      }
+      this.journal.guard(cipherKey, jid, 'ciphertext', directIdentity(key.remoteJidAlt));
       this.block();
       return;
     }
@@ -237,14 +257,19 @@ export class WorkerRuntime {
       this.journal.resolveGuard(cipherKey, undefined, true);
       return;
     }
-    const phone = await this.resolvePhone(jid, key.remoteJidAlt);
-    if (phone) {
+    const identity = await this.resolveIdentity(jid, key.remoteJidAlt);
+    if (identity.kind === 'out_of_scope') {
+      this.journal.resolveOutOfScope(cipherKey, identity.pn);
+      this.journal.resolveOutOfScope('stop:' + jid + ':' + id, identity.pn);
+      return;
+    }
+    if (identity.kind === 'recipient') {
+      const phone = identity.phone;
       this.journal.stop(phone);
       this.journal.resolveGuard(cipherKey, phone);
       this.journal.resolveGuard('stop:' + jid + ':' + id, phone);
     } else {
-      const identity = 'stop:' + jid + ':' + id;
-      this.journal.guard(identity, jid, 'stop', directIdentity(key.remoteJidAlt));
+      this.journal.guard('stop:' + jid + ':' + id, jid, 'stop', directIdentity(key.remoteJidAlt));
       // Keep a prior ciphertext hold until the known STOP has an exact phone mapping.
     }
     this.block();
@@ -264,8 +289,7 @@ export class WorkerRuntime {
     else if (status === statuses.SERVER_ACK) this.journal.evidence(key.id, phone, 'sent');
     // A generic ERROR does not prove the send call never crossed the network.
     else if (status === statuses.ERROR) {
-      this.journal.unknown(key.id, 'whatsapp_error');
-      this.block();
+      if (this.journal.unknown(key.id, 'whatsapp_error')) this.block();
     }
     this.finishAwaitingEvidence(key.id);
   }
@@ -311,10 +335,10 @@ export class WorkerRuntime {
     for (const item of this.journal.pending()) {
       if (this.terminating || this.stopping) return;
       const payload = JSON.parse(item.payload);
-      await this.api.call(item.action, payload);
+      const response = await this.api.call(item.action, payload);
       // These RPCs pause the server queue. Its preceding poll is now stale;
       // do not use that snapshot to claim again within this tick.
-      if ((item.action === 'result' && payload.outcome === 'unknown')
+      if ((item.action === 'result' && payload.outcome === 'unknown' && response?.queue_paused !== false)
         || (item.action === 'stop' && payload.unresolved)) {
         if (this.session) this.session.queue_state = 'paused';
       }
@@ -336,9 +360,12 @@ export class WorkerRuntime {
       await this.events;
       await this.resolveStoredGuards();
       await this.flushOutbox();
+      // Initial reconciliation must drain local work. Once established, normal
+      // event/outbox traffic only suspends claiming, not the connection heartbeat.
+      const drained = this.pendingEvents === 0 && this.socket?.ev.isBuffering() === false
+        && this.journal.pending().length === 0;
       const ready = this.connection === 'open' && !this.restricted && this.offlineReceived
-        && this.pendingEvents === 0 && this.socket?.ev.isBuffering() === false
-        && this.journal.guards().length === 0 && this.journal.pending().length === 0;
+        && this.journal.guards().length === 0 && (this.ready || drained);
       if (ready !== this.ready) { this.ready = ready; this.heartbeatDirty = true; }
       if (this.heartbeatDirty || this.now() - this.lastHeartbeat >= 20_000) await this.heartbeat(this.ready);
       if (this.connection === 'closed' && !this.restricted && this.reconnectAt <= this.now()) this.connect();
@@ -353,6 +380,7 @@ export class WorkerRuntime {
   canClaim() {
     return this.apiHealthy && this.ready && !this.restricted && !this.terminating && !this.stopping
       && !this.sendBusy && !this.awaitingMessageId && this.pendingEvents === 0 && this.session?.queue_state === 'running'
+      && this.socket?.ev.isBuffering() === false && this.journal.guards().length === 0 && this.journal.pending().length === 0
       && this.session.verified_phone === this.phone;
   }
 
@@ -375,6 +403,20 @@ export class WorkerRuntime {
       return;
     }
     this.journal.recordAttempt(claim);
+    try {
+      // A receipt arriving during the claim must be processed and persisted
+      // before the final check. STOP/disconnect still cancel via block().
+      await bounded(async () => {
+        do {
+          await this.events;
+          await this.flushOutbox();
+        } while (epoch === this.epoch && !this.stopping && !this.terminating
+          && (this.pendingEvents > 0 || this.journal.pending().length > 0));
+      }, 5_000);
+    } catch (error) {
+      this.journal.failed(claim.message_id, 'blocked_before_send');
+      throw error;
+    }
     if (epoch !== this.epoch || !this.canClaim()) {
       this.journal.failed(claim.message_id, 'blocked_before_send');
       return;
@@ -383,24 +425,24 @@ export class WorkerRuntime {
     this.awaitingMessageId = claim.message_id;
     this.sendTimer = setTimeout(() => {
       if (this.disposed) return;
-      this.journal.unknown(claim.message_id, 'send_timeout');
+      const changed = this.journal.unknown(claim.message_id, 'send_timeout');
       this.finishAwaitingEvidence(claim.message_id);
-      this.block();
+      if (changed) this.block();
     }, this.sendTimeoutMs);
     // Keep sendBusy until the ORIGINAL promise settles, even after timeout.
-    this.sendPromise = Promise.resolve().then(() => {
+    this.sendPromise = (async () => {
       // No asynchronous gap between the final local check and send invocation.
       if (epoch !== this.epoch || this.terminating || this.stopping || !this.apiHealthy) {
         this.journal.failed(claim.message_id, 'blocked_before_send');
         this.finishAwaitingEvidence(claim.message_id);
         return;
       }
-      return this.socket.sendMessage(claim.phone + '@s.whatsapp.net', { text: claim.text, linkPreview: null }, { messageId: claim.message_id });
-    }).catch(() => {
+      return await this.socket.sendMessage(claim.phone + '@s.whatsapp.net', { text: claim.text, linkPreview: null }, { messageId: claim.message_id });
+    })().catch(() => {
       if (!this.disposed) {
-        this.journal.unknown(claim.message_id, 'send_exception');
+        const changed = this.journal.unknown(claim.message_id, 'send_exception');
         this.finishAwaitingEvidence(claim.message_id);
-        this.block();
+        if (changed) this.block();
       }
     }).finally(() => { this.sendBusy = false; });
     // Resolved sendMessage is not a WhatsApp acknowledgement.
@@ -429,14 +471,14 @@ export class WorkerRuntime {
       this.block('closed');
       this.journal.recoverPending();
       let progress = this.journal.termination(command.command_version);
-      if (!progress.logout && !progress.cleanup) {
+      if (!progress.logout && !progress.cleanup && !progress.no_device) {
         try {
           if (!this.handle) {
             this.handle = await this.openSocket({ terminationOnly: true });
             this.socket = this.handle?.socket;
           }
           if (this.handle && Date.parse(command.deadline) > this.now()) {
-            await bounded(() => this.handle.logoutVerified(), 12_000);
+            await bounded(() => this.handle.logoutVerified(), 20_000);
             this.journal.terminationResult(command.command_version, 'logout');
           }
         } catch { this.log('logout_confirmation_pending'); }
@@ -444,7 +486,12 @@ export class WorkerRuntime {
       // Cleanup proceeds independently after a failed or unconfirmed logout.
       if (!progress.cleanup) {
         try {
+          const handle = this.handle;
           await this.closeHandle();
+          if (!this.phone && !this.journal.termination(command.command_version).logout
+            && handle?.noDeviceAfterClose?.() === true) {
+            this.journal.terminationResult(command.command_version, 'no_device');
+          }
           if (Date.parse(command.deadline) > this.now()) {
             await this.cleanupAuth();
             this.journal.terminationResult(command.command_version, 'cleanup');
@@ -452,8 +499,9 @@ export class WorkerRuntime {
         } catch { this.log('auth_cleanup_pending'); }
       }
       progress = this.journal.termination(command.command_version);
+      const { no_device, ...observed } = progress;
       await this.api.call('terminate_ack', { session_id: this.sessionId,
-        command_version: command.command_version, ...progress });
+        command_version: command.command_version, ...observed, ...(no_device && progress.cleanup ? { no_device: true } : {}) });
       if (progress.cleanup) this.shouldExit = true;
     } finally { this.terminationBusy = false; }
   }

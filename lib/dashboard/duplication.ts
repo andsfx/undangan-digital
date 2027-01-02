@@ -16,17 +16,19 @@ export function planInvitationAssetCopies(
   sourceId: string,
   targetId: string,
 ): AssetCopies {
+  const sourcePrefix = sourceId.toLowerCase();
+  const targetPrefix = targetId.toLowerCase();
   const copies: AssetCopies = { covers: {}, "invitation-media": {} };
   function add(bucket: string, path: string | null) {
     if (path === null) return;
     const parts = path.split("/");
-    if (parts[0] !== sourceId || parts.length < 2 || parts.some((part) => !part || part === "." || part === "..")) {
+    if (parts[0].toLowerCase() !== sourcePrefix || parts.length < 2 || parts.some((part) => !part || part === "." || part === "..")) {
       throw new Error("Path aset undangan sumber tidak valid.");
     }
     if (Object.hasOwn(copies[bucket], path)) return;
     const filename = parts.pop()!;
     const extension = filename.includes(".") ? filename.slice(filename.lastIndexOf(".")) : "";
-    copies[bucket][path] = `${targetId}/${[...parts.slice(1), `${randomUUID()}${extension}`].join("/")}`;
+    copies[bucket][path] = `${targetPrefix}/${[...parts.slice(1), `${randomUUID()}${extension}`].join("/")}`;
   }
   add("covers", snapshot.invitation.cover_photo_path);
   add("invitation-media", snapshot.settings.music_track_path);

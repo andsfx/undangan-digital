@@ -11,6 +11,7 @@ import {
 const actor = "11111111-1111-4111-8111-111111111111";
 const partner = "22222222-2222-4222-8222-222222222222";
 const panitia = "33333333-3333-4333-8333-333333333333";
+const superadmin = "99999999-9999-4999-8999-999999999999";
 
 const members: TeamMember[] = [
   { user_id: actor, role: "owner" },
@@ -31,6 +32,12 @@ describe("normalizeInviteEmail", () => {
 });
 
 describe("changeRoleError", () => {
+  it("mengizinkan superadmin terverifikasi tanpa keanggotaan, tetap melindungi pemilik", () => {
+    assert.equal(changeRoleError(superadmin, partner, "viewer", members, { isSuperadmin: true }), null);
+    assert.match(String(changeRoleError(superadmin, actor, "viewer", members, { isSuperadmin: true })), /pemilik/);
+    assert.match(String(changeRoleError(superadmin, partner, "viewer", members, { isSuperadmin: false })), /Hanya pemilik/);
+  });
+
   it("mengizinkan owner mengubah editor menjadi viewer", () => {
     assert.equal(changeRoleError(actor, partner, "viewer", members), null);
   });
@@ -68,6 +75,13 @@ describe("changeRoleError", () => {
 });
 
 describe("removeMemberError", () => {
+  it("mengizinkan superadmin terverifikasi menghapus anggota tanpa menghapus pemilik atau diri sendiri", () => {
+    assert.equal(removeMemberError(superadmin, partner, members, { isSuperadmin: true }), null);
+    assert.match(String(removeMemberError(superadmin, actor, members, { isSuperadmin: true })), /pemilik/);
+    assert.match(String(removeMemberError(superadmin, superadmin, [...members, { user_id: superadmin, role: "editor" }], { isSuperadmin: true })), /sendiri/);
+    assert.match(String(removeMemberError(superadmin, partner, members)), /Hanya pemilik/);
+  });
+
   it("mengizinkan owner menghapus panitia", () => {
     assert.equal(removeMemberError(actor, panitia, members), null);
   });

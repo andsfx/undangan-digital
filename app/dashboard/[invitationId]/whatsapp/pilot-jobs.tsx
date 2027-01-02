@@ -16,9 +16,12 @@ function JobActions({ job, guest, hasSuccessor, otherPending, busy, mutate }: {
     const form = event.currentTarget;
     const reason = String(new FormData(form).get("reason") ?? "").trim();
     const input: Record<string, unknown> = { job_id: job.id, reason };
-    if (action !== "confirm") input.fingerprint = guest?.fingerprint;
+    if (action !== "confirm") {
+      input.fingerprint = guest?.fingerprint;
+      input.history_version = guest?.history_version;
+    }
     if (action === "resend") {
-      const signature = JSON.stringify([job.id, reason, guest?.fingerprint]);
+      const signature = JSON.stringify([job.id, reason, guest?.fingerprint, guest?.history_version]);
       if (resendRequest.current?.signature !== signature) resendRequest.current = { signature, id: crypto.randomUUID() };
       input.request_id = resendRequest.current.id;
     }
@@ -83,7 +86,7 @@ export function PilotJobs({ jobs, guests, sessions, busy, mutate }: { jobs: Pilo
             <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">{[["Terkirim (bukti WhatsApp)", attempt.sent_at], ["Diterima (bukti WhatsApp)", attempt.delivered_at], ["Dibaca (bukti WhatsApp)", attempt.read_at], ["Dikonfirmasi pemilik", attempt.confirmed_at]].map(([label, value]) => <div key={label}><dt className="text-[var(--bp-muted)]">{label}</dt><dd className="mt-1 font-medium">{timestamp(value)}</dd></div>)}</dl>
           </div>)}
           {job.confirmed_at && !job.attempts.length ? <p className="text-xs text-[var(--bp-muted)]">Dikonfirmasi pemilik: {timestamp(job.confirmed_at)}. Belum ada bukti pengiriman WhatsApp pada pekerjaan ini.</p> : null}
-          <JobActions key={JSON.stringify([job.id, job.state, job.reason, guest?.fingerprint, guest?.consent_state, guest?.selected, guest?.blockers, activeSession?.id, activeSession?.phone])} job={job} guest={guest} hasSuccessor={successors.has(job.id)} otherPending={jobs.some((other) => other.id !== job.id && other.phone === (guest?.canonical_phone ?? job.phone) && ["waiting", "held", "dispatching"].includes(other.state))} busy={busy} mutate={mutate} />
+          <JobActions key={JSON.stringify([job.id, job.state, job.reason, guest?.fingerprint, guest?.history_version, guest?.consent_state, guest?.selected, guest?.blockers, activeSession?.id, activeSession?.phone])} job={job} guest={guest} hasSuccessor={successors.has(job.id)} otherPending={jobs.some((other) => other.id !== job.id && other.phone === (guest?.canonical_phone ?? job.phone) && ["waiting", "held", "dispatching"].includes(other.state))} busy={busy} mutate={mutate} />
         </div>
       </details>;
     })}{!filtered.length ? <p className="py-3 text-sm text-[var(--bp-muted)]">Belum ada pekerjaan pada pilihan ini.</p> : null}</div>

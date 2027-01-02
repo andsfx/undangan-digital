@@ -5,7 +5,7 @@ import { INPUT_CLASS } from "@/components/dashboard/form-ui";
 import { GuestRecipients } from "./guest-recipients";
 import { PilotJobs } from "./pilot-jobs";
 import { SendInvitations } from "./send-invitations";
-import { commandFailureOutcome, pilotLabel, timestamp, type CommandOutcome, type MutatePilot, type OwnerAction, type PilotSession, type PilotStatus } from "./pilot-types";
+import { commandFailureOutcome, pilotLabel, sessionCleanupPending, timestamp, type CommandOutcome, type MutatePilot, type OwnerAction, type PilotSession, type PilotStatus } from "./pilot-types";
 import { retainExistingSelection } from "./send-selection";
 
 const SUCCESS: Partial<Record<OwnerAction, string>> = {
@@ -37,6 +37,7 @@ function errorText(result: Record<string, unknown>): string {
     selection_blocked: "Ada penerima yang belum memenuhi syarat kirim. Periksa izin, nomor, dan konflik pada daftar.",
     history_approval_required: "Riwayat penerima perlu ditinjau. Setujui kirim ulang pada formulir Kirim undangan.",
     history_changed: "Riwayat pengiriman berubah. Tinjau hasil terbaru sebelum meminta kirim ulang.",
+    explicit_resend_required: "Persetujuan lama tidak berlaku untuk tujuan atau riwayat terbaru. Periksa kembali, lalu minta kirim ulang secara eksplisit.",
     request_conflict: "Identitas permintaan sudah digunakan untuk pilihan berbeda. Tinjau status pengiriman sebelum membuat permintaan baru.",
     cleanup_pending: "Logout atau pembersihan sesi lama belum terkonfirmasi. Periksa VPS dan perangkat tertaut.",
     preview_changed: "Data berubah sejak pratinjau. Periksa isi terbaru, lalu setujui kembali.",
@@ -80,13 +81,14 @@ function WorkerSetupValue({ name, label, description, value, secret = false }: {
   </div>;
 }
 
-function Termination({ session }: { session: PilotSession }) {
-  const pending = Boolean(session.revoked_at && (!session.logout_at || !session.cleanup_at));
+export function SessionTermination({ session }: { session: PilotSession }) {
+  const pending = sessionCleanupPending(session);
+  const noDevice = Boolean(session.no_device_at && !session.logout_at);
   return <div className="space-y-2 text-xs"><dl className="grid gap-3 sm:grid-cols-3">
     <div><dt className="text-[var(--bp-muted)]">Wewenang dicabut</dt><dd className="mt-1 font-medium">{timestamp(session.revoked_at)}</dd></div>
-    <div><dt className="text-[var(--bp-muted)]">Logout dikonfirmasi</dt><dd className="mt-1 font-medium">{timestamp(session.logout_at)}</dd></div>
+    <div><dt className="text-[var(--bp-muted)]">{noDevice ? "Perangkat belum pernah ditautkan" : "Logout dikonfirmasi"}</dt><dd className="mt-1 font-medium">{timestamp(noDevice ? session.no_device_at : session.logout_at)}</dd></div>
     <div><dt className="text-[var(--bp-muted)]">Berkas sesi dibersihkan</dt><dd className="mt-1 font-medium">{timestamp(session.cleanup_at)}</dd></div>
-  </dl>{pending ? <p className="rounded-[10px] border border-[var(--bp-line)] bg-[var(--bp-stub)] p-3 leading-relaxed">Pembersihan tertunda. Pada WhatsApp di ponsel pengirim, buka Setelan/Pengaturan → Perangkat tertaut, lalu keluarkan perangkat VPS. Pelepasan perangkat tidak membuktikan berkas sesi di VPS telah dihapus. Periksa worker dan lakukan rekonsiliasi pemeliharaan sebelum mengganti pengirim.</p> : null}</div>;
+  </dl>{pending ? <p className="rounded-[10px] border border-[var(--bp-line)] bg-[var(--bp-stub)] p-3 leading-relaxed">{noDevice ? "Perangkat belum pernah ditautkan. Pembersihan berkas sesi di VPS masih tertunda. Periksa worker sebelum menyiapkan sesi pengganti." : "Pembersihan tertunda. Pada WhatsApp di ponsel pengirim, buka Setelan/Pengaturan → Perangkat tertaut, lalu keluarkan perangkat VPS. Pelepasan perangkat tidak membuktikan berkas sesi di VPS telah dihapus. Periksa worker dan lakukan rekonsiliasi pemeliharaan sebelum mengganti pengirim."}</p> : null}</div>;
 }
 
 function ConfirmControl({ action, label, description, busy, mutate }: { action: "cancel" | "disconnect" | "end" | "cancel_unused_session"; label: string; description: string; busy: boolean; mutate: MutatePilot }) {
@@ -173,7 +175,7 @@ export function WhatsappPilot({ invitationId }: { invitationId: string }) {
 
   const session = status?.session;
   const operational = Boolean(session && session.state === "active" && !session.revoked_at);
-  const incompleteCleanup = status?.sessions.some((item) => Boolean(item.revoked_at && (!item.logout_at || !item.cleanup_at))) ?? false;
+  const incompleteCleanup = status?.sessions.some(sessionCleanupPending) ?? false;
   const canConnect = Boolean(status?.site_url_available && !operational && !incompleteCleanup);
   const canResume = Boolean(status?.site_url_available && operational && session?.connection === "open" && session.phone && session.phone === session.verified_phone && session.offline_ready && !session.unresolved_stop && !status?.unresolved_stops.length && status?.invitation?.status === "active" && session.heartbeat_at && clock - Date.parse(session.heartbeat_at) < 45_000);
   const qr = operational && session?.qr && new RegExp("^data:image/png;base64,[A-Za-z0-9+/=]+$").test(session.qr) && Date.parse(session.qr_expires_at ?? "") > clock ? session.qr : null;
@@ -194,7 +196,7 @@ export function WhatsappPilot({ invitationId }: { invitationId: string }) {
             <img src={qr} width={256} height={256} alt="Kode QR untuk menautkan WhatsApp pemilik ke worker VPS" className="max-w-full rounded-[10px] bg-white p-2" /><p className="text-xs text-[var(--bp-muted)]">QR berlaku sampai {timestamp(session.qr_expires_at)}. Jika kedaluwarsa, tunggu QR berikutnya.</p></div> : operational && !session.phone ? <p className="text-sm text-[var(--bp-muted)]">Menunggu worker VPS dan QR yang masih berlaku.</p> : null}
           {operational && session.phone && session.phone !== session.verified_phone ? <form key={`${session.id}:${session.phone}`} className="space-y-3 rounded-[10px] border border-[var(--bp-line)] p-3" onSubmit={async (event) => { event.preventDefault(); const form = event.currentTarget; if (await mutate("verify_sender", { session_id: session.id, phone: session.phone })) form.reset(); }}><fieldset disabled={busy} className="space-y-3"><legend className="text-sm font-semibold">Verifikasi nomor pengirim</legend><p className="text-sm">Nomor yang terhubung: <strong>+{session.phone}</strong></p><label className="flex min-h-11 items-start gap-2 text-xs"><input type="checkbox" required className="mt-1" /><span>Saya mengenali nomor ini dan mengizinkannya mengirim undangan ini.</span></label><button className="bp-button bp-button--sm">Verifikasi nomor</button></fieldset></form> : null}
           {operational && !session.heartbeat_at && !session.phone && !visibleToken && !pendingToken ? <p className="rounded-[10px] border border-[var(--bp-line)] bg-[var(--bp-stub)] p-3 text-sm leading-relaxed">Token sesi ini tidak tersedia di halaman. Jika token belum disimpan, buka <strong>Batalkan penyiapan yang belum digunakan</strong> di bawah, lalu siapkan sesi baru. Setelah itu, gunakan <strong>Salin token</strong> sebelum menutup atau memuat ulang halaman.</p> : null}
-          {session.revoked_at ? <Termination session={session} /> : null}
+          {session.revoked_at ? <SessionTermination session={session} /> : null}
         </> : <p className="text-sm text-[var(--bp-muted)]">Belum ada sesi WhatsApp untuk undangan ini.</p>}
         {visibleToken && operational && visibleToken.session === session?.id ? <div key={visibleToken.session} className="space-y-3 rounded-[10px] border border-[var(--bp-line)] bg-[var(--bp-stub)] p-4">
           <h3 className="text-sm font-semibold">Token penyiapan worker VPS</h3>
@@ -205,7 +207,7 @@ export function WhatsappPilot({ invitationId }: { invitationId: string }) {
         </div> : null}
         {canConnect || (operational && !session?.heartbeat_at && pendingToken && !visibleToken) ? <button disabled={busy} type="button" onClick={() => { if (busyRef.current) return; const token = pendingToken ?? randomToken(); setPendingToken(token); void mutate("connect", { token }); }} className="bp-button bp-button--sm">{pendingToken ? "Coba lagi penyiapan yang sama" : "Siapkan sesi WhatsApp"}</button> : null}
         {operational && !session?.heartbeat_at && !session?.phone ? <ConfirmControl key={`unused:${session?.id}`} action="cancel_unused_session" label="Batalkan penyiapan yang belum digunakan" description="Gunakan bila token hilang dan worker belum pernah terhubung. Server hanya membatalkan sesi yang belum digunakan. Setelah dibatalkan, Anda dapat menyiapkan sesi baru." busy={busy} mutate={mutate} /> : null}
-        {status.sessions.length > 1 ? <details><summary className="min-h-11 cursor-pointer text-xs font-semibold">Riwayat sesi pengirim ({status.sessions.length})</summary><div className="space-y-4 pt-3">{status.sessions.filter((item) => item.id !== session?.id).map((item) => <div key={item.id} className="space-y-3 rounded-[10px] border border-[var(--bp-line)] p-3"><p className="break-words text-xs font-semibold">{item.phone ? `+${item.phone}` : "Nomor belum tercatat"} · {pilotLabel(item.state)} · {item.id}</p><Termination session={item} /></div>)}</div></details> : null}
+        {status.sessions.length > 1 ? <details><summary className="min-h-11 cursor-pointer text-xs font-semibold">Riwayat sesi pengirim ({status.sessions.length})</summary><div className="space-y-4 pt-3">{status.sessions.filter((item) => item.id !== session?.id).map((item) => <div key={item.id} className="space-y-3 rounded-[10px] border border-[var(--bp-line)] p-3"><p className="break-words text-xs font-semibold">{item.phone ? `+${item.phone}` : "Nomor belum tercatat"} · {pilotLabel(item.state)} · {item.id}</p><SessionTermination session={item} /></div>)}</div></details> : null}
       </section>
       <GuestRecipients invitationId={invitationId} guests={status.guests} selectedIds={selectedIds} setSelectedIds={setSelectedIds} busy={busy} mutate={mutate} />
       <SendInvitations status={status} selectedIds={selectedIds} ready={canResume} busy={busy} send={(input) => runCommand("send", input)} onSent={() => setSelectedIds(new Set())} />

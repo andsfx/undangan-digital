@@ -36,10 +36,11 @@ export function changeRoleError(
   targetUserId: string,
   nextRole: string,
   members: TeamMember[],
+  access: { isSuperadmin?: boolean } = {},
 ): string | null {
   if (!isAssignableRole(nextRole)) return "Peran tidak dikenal.";
   const actor = members.find((member) => member.user_id === actorId);
-  if (actor?.role !== "owner") return "Hanya pemilik undangan yang bisa mengubah peran.";
+  if (actor?.role !== "owner" && !access.isSuperadmin) return "Hanya pemilik undangan yang bisa mengubah peran.";
   const target = members.find((member) => member.user_id === targetUserId);
   if (!target) return "Anggota tidak ditemukan.";
   if (target.user_id === actorId) return "Anda tidak bisa mengubah akses Anda sendiri.";
@@ -53,9 +54,10 @@ export function removeMemberError(
   actorId: string,
   targetUserId: string,
   members: TeamMember[],
+  access: { isSuperadmin?: boolean } = {},
 ): string | null {
   const actor = members.find((member) => member.user_id === actorId);
-  if (actor?.role !== "owner") return "Hanya pemilik undangan yang bisa menghapus akses.";
+  if (actor?.role !== "owner" && !access.isSuperadmin) return "Hanya pemilik undangan yang bisa menghapus akses.";
   const target = members.find((member) => member.user_id === targetUserId);
   if (!target) return "Anggota tidak ditemukan.";
   if (target.user_id === actorId) return "Anda tidak bisa menghapus akses Anda sendiri.";

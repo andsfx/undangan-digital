@@ -341,6 +341,17 @@ async function checkStructure() {
 
 async function checkWhatsAppStructure() {
   eq(
+    "WA: kolom versi tinjauan dan bukti tanpa perangkat tersedia",
+    await count(
+      `select count(*)::int as n from information_schema.columns
+        where table_schema = 'public' and is_nullable = 'YES'
+          and (table_name, column_name, data_type) in
+            (('wa_jobs', 'reviewed_history_version', 'text'),
+             ('wa_sessions', 'no_device_at', 'timestamp with time zone'))`,
+    ),
+    2,
+  );
+  eq(
     "WA: enam policy SELECT memakai pemilik aktual",
     await count(
       `select count(*)::int as n from pg_policies
@@ -394,7 +405,9 @@ async function checkWhatsAppStructure() {
       `select e.signature, p.oid is not null as exists, p.prosecdef, p.proconfig
          from (values ('public.wa_owner(uuid,uuid,text,jsonb)'),
                       ('public.wa_send(uuid,uuid,jsonb)'),
-                      ('public.wa_worker(text,uuid,text,jsonb)')) e(signature)
+                      ('public.wa_worker(text,uuid,text,jsonb)'),
+                      ('public.wa_history_version(uuid,text)'),
+                      ('public.wa_hold_changed_history(uuid)')) e(signature)
          left join pg_proc p on p.oid = to_regprocedure(e.signature)`,
     )
   ).rows;
@@ -445,6 +458,7 @@ type WaSession = {
   queue_state: string;
   command_version: number;
   logout_at: string | null;
+  no_device_at: string | null;
   cleanup_at: string | null;
 };
 
@@ -465,6 +479,9 @@ type WaJob = {
   guest_id: string;
   phone: string;
   state: string;
+  reason: string | null;
+  explicit_resend: boolean;
+  reviewed_history_version: string | null;
   text: string;
   attempts: WaAttempt[];
 };
@@ -476,6 +493,7 @@ type WaGuest = {
   text: string;
   blockers: string[];
   send_prior_job_id: string | null;
+  history_version: string;
   requires_history_approval: boolean;
 };
 
@@ -487,6 +505,8 @@ type WaReply = {
   guests?: WaGuest[];
   job_ids?: string[];
   replayed?: boolean;
+  queue_paused?: boolean;
+  unresolved_stops?: { identity: string; kind: string; session_id: string }[];
   attempt?: null;
   attempt_id?: string;
   job_id?: string;
@@ -551,10 +571,12 @@ async function checkWhatsAppBehavior() {
   )).rows;
   const tokenHash = randomBytes(32).toString("hex");
   const runId = randomUUID();
-  const owner = async (action: string, input: Record<string, unknown> = {}, ownerId = A) =>
+  const owner = async (
+    action: string, input: Record<string, unknown> = {}, ownerId = A, invitationId = invId,
+  ) =>
     (await q<{ result: WaReply }>(
       "select public.wa_owner($1::uuid,$2::uuid,$3::text,$4::jsonb) as result",
-      [ownerId, invId, action, JSON.stringify({ site_url: WA_SITE_URL, ...input })],
+      [ownerId, invitationId, action, JSON.stringify({ site_url: WA_SITE_URL, ...input })],
     )).rows[0].result;
   const worker = async (
     action: string, input: Record<string, unknown> = {}, hash = tokenHash, run = runId,
@@ -673,15 +695,25 @@ async function checkWhatsAppBehavior() {
   const evidenced = waJob(await owner("status"), first.job_id).attempts[0];
   record("WA: bukti lebih lemah tidak menghapus diterima/dibaca",
     Boolean(evidenced.sent_at && evidenced.delivered_at && evidenced.read_at));
+  const lateSent = waOk("WA: timeout terlambat sesudah bukti dibaca diterima", await worker("result", {
+    attempt_id: first.attempt_id, message_id: first.message_id, outcome: "unknown",
+  }));
+  eq("WA: timeout sesudah bukti tidak melaporkan jeda baru", lateSent.queue_paused, false);
+  status = waOk("WA: status sesudah timeout terlambat", await owner("status"));
+  record("WA: timeout terlambat mempertahankan antrean dan bukti terkirim",
+    status.session?.queue_state === "running" && waJob(status, first.job_id).state === "sent" &&
+    JSON.stringify(waJob(status, first.job_id).attempts[0]) === JSON.stringify(evidenced) &&
+    status.jobs?.filter((job) => job.state === "waiting").length === 2);
 
   const second = waOk("WA: worker claim pesan kedua", await worker("claim"));
   if (!second.job_id || !second.attempt_id || !second.message_id) {
     throw new Error("WA: claim kedua tidak berisi attempt lengkap");
   }
-  waOk("WA: hasil ambigu dicatat", await worker("result", {
+  const ambiguous = waOk("WA: hasil ambigu dicatat", await worker("result", {
     attempt_id: second.attempt_id, message_id: second.message_id,
     outcome: "unknown", reason: "Fixture timeout setelah dispatch",
   }));
+  eq("WA: hasil ambigu melaporkan antrean baru dijeda", ambiguous.queue_paused, true);
   status = waOk("WA: status setelah hasil ambigu", await owner("status"));
   eq("WA: hasil ambigu menjeda antrean", status.session?.queue_state, "paused");
   eq("WA: hasil ambigu menahan job tersisa", status.jobs?.filter((job) => job.state === "held").length, 1);
@@ -693,6 +725,24 @@ async function checkWhatsAppBehavior() {
   eq("WA: konfirmasi pemilik disimpan terpisah", confirmed.state, "confirmed");
   record("WA: konfirmasi tidak membuat bukti terkirim palsu",
     Boolean(confirmed.attempts[0].confirmed_at) && confirmed.attempts[0].sent_at === null);
+  const confirmedFailure = waOk("WA: hasil gagal sesudah konfirmasi dicatat", await worker("result", {
+    attempt_id: second.attempt_id, message_id: second.message_id, outcome: "failed",
+    reason: "Kegagalan lokal fixture dipastikan sesudah pemeriksaan pemilik",
+  }));
+  eq("WA: hasil gagal sesudah konfirmasi tidak menjeda ulang", confirmedFailure.queue_paused, false);
+  const confirmedAfterFailure = waJob(await owner("status"), second.job_id);
+  record("WA: unknown ke failed mempertahankan konfirmasi pemilik",
+    confirmedAfterFailure.state === "confirmed" && confirmedAfterFailure.attempts[0].status === "failed" &&
+    confirmedAfterFailure.attempts[0].confirmed_at === confirmed.attempts[0].confirmed_at);
+  waOk("WA: pemilik melanjutkan sesudah pemeriksaan hasil", await owner("resume"));
+  const lateConfirmed = waOk("WA: timeout terlambat sesudah konfirmasi diterima", await worker("result", {
+    attempt_id: second.attempt_id, message_id: second.message_id, outcome: "unknown",
+  }));
+  eq("WA: timeout sesudah konfirmasi tidak melaporkan jeda", lateConfirmed.queue_paused, false);
+  status = waOk("WA: status konfirmasi sesudah timeout", await owner("status"));
+  record("WA: timeout terlambat mempertahankan konfirmasi dan antrean berjalan",
+    status.session?.queue_state === "running" && waJob(status, second.job_id).state === "confirmed" &&
+    JSON.stringify(waJob(status, second.job_id).attempts[0]) === JSON.stringify(confirmedAfterFailure.attempts[0]));
   const held = status.jobs?.find((job) => job.state === "held");
   if (!held) throw new Error("WA: job held fixture tidak ditemukan");
   waOk("WA: STOP mencabut izin nomor", await worker("stop", { phone: held.phone }));
@@ -721,6 +771,29 @@ async function checkWhatsAppBehavior() {
   }));
   eq("WA: pemetaan STOP mempertahankan pencabutan izin",
     waGuest(await owner("status"), reimportedId).consent_state, "revoked");
+  const outsideIdentity = "verify-remote-outside-" + RUN_ID + "@lid";
+  waOk("WA: STOP belum terpetakan di luar cakupan menahan antrean", await worker("stop", {
+    unresolved: true, identity: outsideIdentity, kind: "stop",
+  }));
+  for (const invalid of [
+    { pn: "628123450001" }, { pn: "628123" }, { pn: "+12025550123" }, { pn: "abc" },
+    { pn: "12025550123", phone: first.phone }, { pn: "12025550123", non_stop: true },
+    { pn: "12025550123", unresolved: true, identity: "other" },
+  ]) {
+    waCode("WA: payload STOP di luar cakupan yang tidak sah ditolak", await worker("stop", {
+      out_of_scope: true, resolved_identity: outsideIdentity, ...invalid,
+    }), "invalid_input");
+    eq("WA: payload STOP ditolak tetap menyimpan guard",
+      (await owner("status")).unresolved_stops?.length, 1);
+  }
+  waOk("WA: PN di luar cakupan menyelesaikan guard STOP", await worker("stop", {
+    out_of_scope: true, resolved_identity: outsideIdentity, pn: "12025550123",
+  }));
+  status = waOk("WA: status setelah STOP di luar cakupan", await owner("status"));
+  record("WA: STOP di luar cakupan tidak mencabut izin atau melanjutkan antrean",
+    status.unresolved_stops?.length === 0 && status.session?.queue_state === "paused" &&
+    waGuest(status, firstJob.guest_id).consent_state === "granted");
+  eq("WA: guard selesai tetap memerlukan tindakan pemilik untuk kirim", (await worker("claim")).attempt, null);
 
   // The direct-send path prepares exactly the selected guest and starts the
   // queue in one transaction. No real worker or external message is involved.
@@ -735,7 +808,7 @@ async function checkWhatsAppBehavior() {
   status = waOk("WA: pratinjau direct send", await owner("status"));
   const directPreview = waGuest(status, directGuest);
   record("WA: metadata riwayat direct send tersedia", directPreview.send_prior_job_id === null &&
-    directPreview.requires_history_approval === false);
+    directPreview.requires_history_approval === false && /^[a-f0-9]{32}$/.test(directPreview.history_version));
   const beforeDirect = status.jobs?.length ?? 0;
   const directInput = { session_id: sessionId, sender_phone: "6281311111111", guest_ids: [directGuest],
     request_id: randomUUID(), fingerprints: { [directGuest]: directPreview.fingerprint }, history_approvals: [] };
@@ -752,6 +825,101 @@ async function checkWhatsAppBehavior() {
   eq("WA: replay tidak melanjutkan antrean yang dijeda", status.session?.queue_state, "paused");
   eq("WA: replay tidak menambah job", status.jobs?.length, beforeDirect + 1);
 
+  waOk("WA: lanjutkan fixture direct send untuk hasil gagal", await owner("resume"));
+  const directAttempt = waOk("WA: claim fixture direct send", await worker("claim"));
+  if (!directAttempt.job_id || !directAttempt.attempt_id || !directAttempt.message_id || !directAttempt.phone) {
+    throw new Error("WA: claim direct send tidak berisi attempt lengkap");
+  }
+  const directResult = { attempt_id: directAttempt.attempt_id, message_id: directAttempt.message_id };
+  const directUnknown = waOk("WA: timeout direct send dicatat", await worker("result", {
+    ...directResult, outcome: "unknown",
+  }));
+  eq("WA: timeout direct send menjeda antrean", directUnknown.queue_paused, true);
+  const directFailed = waOk("WA: kegagalan definitif menyelesaikan timeout", await worker("result", {
+    ...directResult, outcome: "failed", reason: "Fixture dipastikan gagal sebelum diteruskan",
+  }));
+  eq("WA: penyelesaian failed tidak menjeda ulang", directFailed.queue_paused, false);
+  status = waOk("WA: status sesudah unknown ke failed", await owner("status"));
+  const failedJob = waJob(status, directAttempt.job_id);
+  record("WA: unknown ke failed menyelaraskan job dan attempt tanpa membuka antrean",
+    failedJob.state === "failed" && failedJob.attempts[0].status === "failed" &&
+    failedJob.attempts[0].confirmed_at === null && status.session?.queue_state === "paused");
+  waOk("WA: lanjutkan antrean sesudah kegagalan definitif", await owner("resume"));
+  const lateFailed = waOk("WA: timeout terlambat sesudah failed diterima", await worker("result", {
+    ...directResult, outcome: "unknown",
+  }));
+  eq("WA: timeout sesudah failed tidak melaporkan jeda", lateFailed.queue_paused, false);
+  status = waOk("WA: status failed sesudah timeout terlambat", await owner("status"));
+  record("WA: timeout terlambat tidak menurunkan hasil failed atau menjeda antrean",
+    status.session?.queue_state === "running" && waJob(status, failedJob.id).state === "failed" &&
+    JSON.stringify(waJob(status, failedJob.id).attempts[0]) === JSON.stringify(failedJob.attempts[0]));
+
+  // now() stays fixed in this rollback transaction. Backdate only this fixture's
+  // old job so the new reservation is unambiguously the latest history entry.
+  await q("RESET ROLE");
+  await q("update public.wa_jobs set created_at=now()-interval '1 second' where invitation_id=$1 and id=$2",
+    [invId, failedJob.id]);
+  await actAs(null, "service_role");
+  status = waOk("WA: pratinjau riwayat sebelum persetujuan ulang", await owner("status"));
+  const historyPreview = waGuest(status, directGuest);
+  record("WA: riwayat gagal memerlukan persetujuan versi saat ini",
+    historyPreview.requires_history_approval && historyPreview.send_prior_job_id === failedJob.id &&
+    /^[a-f0-9]{32}$/.test(historyPreview.history_version));
+  const historyApproval = { guest_id: directGuest, prior_job_id: historyPreview.send_prior_job_id,
+    reason: "Pemilik meninjau riwayat fixture sebelum mengirim ulang" };
+  const historyInput = { session_id: sessionId, sender_phone: "6281311111111", guest_ids: [directGuest],
+    fingerprints: { [directGuest]: historyPreview.fingerprint } };
+  waCode("WA: persetujuan riwayat tanpa versi ditolak", await send({
+    ...historyInput, request_id: randomUUID(), history_approvals: [historyApproval],
+  }), "invalid_input");
+  waCode("WA: riwayat tidak dikirim ulang tanpa persetujuan", await send({
+    ...historyInput, request_id: randomUUID(), history_approvals: [],
+  }), "history_approval_required");
+  const approved = waOk("WA: persetujuan versi saat ini menyiapkan kirim ulang", await send({
+    ...historyInput, request_id: randomUUID(),
+    history_approvals: [{ ...historyApproval, history_version: historyPreview.history_version }],
+  }));
+  const pendingId = approved.job_ids?.[0];
+  if (!pendingId) throw new Error("WA: reservasi kirim ulang fixture tidak terbentuk");
+  status = waOk("WA: status reservasi sesudah persetujuan", await owner("status"));
+  const approvedPreview = waGuest(status, directGuest);
+  record("WA: persetujuan terikat versi bukti tanpa dibatalkan reservasinya sendiri",
+    approvedPreview.send_prior_job_id === pendingId && !approvedPreview.requires_history_approval &&
+    approvedPreview.history_version === historyPreview.history_version &&
+    waJob(status, pendingId).reviewed_history_version === historyPreview.history_version);
+  waOk("WA: jeda reservasi sebelum bukti baru", await owner("pause"));
+  waOk("WA: bukti diterima baru memperbarui attempt lama", await worker("evidence", {
+    ...directResult, phone: directAttempt.phone, status: "delivered",
+  }));
+  status = waOk("WA: status setelah bukti riwayat berubah", await owner("status"));
+  const changedHistory = waGuest(status, directGuest);
+  record("WA: bukti baru mengganti versi dengan prior job yang sama dan menahan reservasi",
+    changedHistory.send_prior_job_id === approvedPreview.send_prior_job_id &&
+    changedHistory.history_version !== approvedPreview.history_version && changedHistory.requires_history_approval &&
+    waJob(status, pendingId).state === "held" && waJob(status, pendingId).reason === "history_changed");
+  const changedInput = { ...historyInput, fingerprints: { [directGuest]: changedHistory.fingerprint } };
+  const staleApproval = { ...historyApproval, prior_job_id: changedHistory.send_prior_job_id,
+    history_version: approvedPreview.history_version };
+  const beforeStale = status.jobs?.length;
+  waCode("WA: pratinjau baru tidak mengesahkan persetujuan riwayat usang", await send({
+    ...changedInput, request_id: randomUUID(), history_approvals: [staleApproval],
+  }), "history_changed");
+  status = waOk("WA: status setelah persetujuan usang ditolak", await owner("status"));
+  record("WA: penolakan persetujuan usang tidak menambah job atau membuka antrean",
+    status.jobs?.length === beforeStale && status.session?.queue_state === "paused" &&
+    waJob(status, pendingId).state === "held");
+  const reapproved = waOk("WA: persetujuan bukti terbaru mengganti reservasi usang", await send({
+    ...changedInput, request_id: randomUUID(),
+    history_approvals: [{ ...staleApproval, history_version: changedHistory.history_version }],
+  }));
+  status = waOk("WA: status setelah persetujuan diperbarui", await owner("status"));
+  const replacement = waJob(status, reapproved.job_ids?.[0] ?? "");
+  record("WA: hanya reservasi dengan versi terbaru siap dijalankan",
+    waJob(status, pendingId).state === "cancelled" && replacement.state === "waiting" &&
+    replacement.explicit_resend && replacement.reviewed_history_version === changedHistory.history_version &&
+    status.jobs?.filter((job) => job.state === "waiting" || job.state === "held").length === 1);
+  waOk("WA: jeda sesudah pemeriksaan riwayat fixture", await owner("pause"));
+
   waOk("WA: pemilik memutus nomor", await owner("disconnect"));
   waCode("WA: token dicabut tidak boleh claim", await worker("claim"), "revoked");
   waCode("WA: token dicabut tidak boleh menulis bukti", await worker("evidence", {
@@ -765,6 +933,12 @@ async function checkWhatsAppBehavior() {
   waCode("WA: ack perintah usang ditolak", await worker("terminate_ack", {
     session_id: sessionId, command_version: termination.command_version - 1, logout: true, cleanup: true,
   }), "termination_mismatch");
+  waCode("WA: sesi pernah terdaftar menolak bukti tanpa perangkat", await worker("terminate_ack", {
+    session_id: sessionId, command_version: termination.command_version, no_device: true, logout: false, cleanup: true,
+  }), "termination_mismatch");
+  status = waOk("WA: status sesudah bukti tanpa perangkat ditolak", await owner("status"));
+  record("WA: bukti tanpa perangkat ditolak tidak memalsukan pembersihan",
+    status.session?.no_device_at === null && status.session?.logout_at === null && status.session?.cleanup_at === null);
   waOk("WA: logout dapat diakui sebelum cleanup", await worker("terminate_ack", {
     session_id: sessionId, command_version: termination.command_version, logout: true, cleanup: false,
   }));
@@ -780,6 +954,44 @@ async function checkWhatsAppBehavior() {
   status = waOk("WA: status pembersihan selesai", await owner("status"));
   record("WA: kedua hasil pembersihan tersimpan tanpa mengaktifkan sesi",
     Boolean(status.session?.logout_at && status.session.cleanup_at) && status.session?.state === "revoked");
+
+  // A separate invitation avoids ordering sessions with identical transaction
+  // timestamps. It has no guests or attempts and is rolled back with this block.
+  const pairingInvitation = (await q<{ id: string }>(
+    "insert into invitations (owner_id,slug,groom_nickname,bride_nickname,status,activated_at) " +
+      "values ($1,$2,'Pairing','Fixture','active',now()) returning id", [A, WA_SLUG + "-pairing"],
+  )).rows[0].id;
+  const pairingHash = randomBytes(32).toString("hex");
+  const pairingRun = randomUUID();
+  const pairingOwner = (action: string, input: Record<string, unknown> = {}) => owner(action, input, A, pairingInvitation);
+  waOk("WA: buat sesi pairing tanpa perangkat", await pairingOwner("connect", { token_hash: pairingHash }));
+  waOk("WA: worker pairing memperoleh lease tanpa mendaftarkan nomor", await worker("poll", {}, pairingHash, pairingRun));
+  waOk("WA: batalkan pairing sebelum perangkat terdaftar", await pairingOwner("disconnect"));
+  const pairingPoll = waOk("WA: worker pairing memperoleh perintah pembersihan", await worker("poll", {}, pairingHash, pairingRun));
+  if (!pairingPoll.termination) throw new Error("WA: perintah pembersihan pairing tidak terbentuk");
+  for (const invalid of [
+    { no_device: true, logout: true, cleanup: true },
+    { no_device: true, logout: false, cleanup: false },
+  ]) {
+    waCode("WA: bukti tanpa perangkat yang tidak konsisten ditolak", await worker("terminate_ack", {
+      ...pairingPoll.termination, ...invalid,
+    }, pairingHash, pairingRun), "termination_mismatch");
+  }
+  status = waOk("WA: status pairing setelah ack tidak sah", await pairingOwner("status"));
+  record("WA: ack pairing ditolak tidak mencatat bukti pembersihan",
+    status.session?.no_device_at === null && status.session?.logout_at === null && status.session?.cleanup_at === null);
+  waOk("WA: pembersihan pairing menyimpan bukti tanpa perangkat", await worker("terminate_ack", {
+    ...pairingPoll.termination, no_device: true, logout: false, cleanup: true,
+  }, pairingHash, pairingRun));
+  status = waOk("WA: status pairing setelah pembersihan", await pairingOwner("status"));
+  record("WA: tanpa perangkat tersimpan terpisah dari logout nyata",
+    Boolean(status.session?.no_device_at && status.session.cleanup_at) &&
+    status.session?.logout_at === null && status.session?.state === "revoked");
+  const repairedPairing = waOk("WA: bukti tanpa perangkat mengizinkan sesi pengganti", await pairingOwner("connect", {
+    token_hash: randomBytes(32).toString("hex"),
+  }));
+  record("WA: sesi pengganti tetap dimulai dengan antrean jeda",
+    repairedPairing.session?.id !== pairingPoll.termination.session_id && repairedPairing.session?.queue_state === "paused");
 }
 
 async function checkBehavior() {

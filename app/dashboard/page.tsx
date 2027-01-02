@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { requireUser, type MemberRole } from "@/lib/dashboard/guard";
 import { invitationStatusLabel, memberRoleLabel } from "@/lib/dashboard/labels";
+import { loadDashboardStats } from "@/lib/dashboard/stats";
 import { formatShortDate } from "@/lib/invitation/format";
 import { createServerClient } from "@/lib/supabase/server";
 import { CreateInvitationForm } from "./create-invitation-form";
@@ -23,27 +24,6 @@ interface RawMembershipRow {
   // Tanpa tipe database hasil generate, supabase-js menebak relasi many-to-one
   // sebagai array. Runtime-nya objek; keduanya ditangani di bawah.
   invitation: InvitationSummary | InvitationSummary[] | null;
-}
-
-interface EventRow {
-  invitation_id: string;
-  starts_at: string;
-  is_active: boolean;
-}
-
-interface GuestCountRow {
-  invitation_id: string;
-}
-
-interface RsvpCountRow {
-  guest_id: string;
-  guest: { invitation_id: string; deleted_at: string | null } | { invitation_id: string; deleted_at: string | null }[] | null;
-}
-
-interface InvitationStats {
-  nextEvent: string | null;
-  guestCount: number;
-  rsvpCount: number;
 }
 
 function unwrap<T>(value: T | T[] | null | undefined): T | null {
@@ -71,64 +51,8 @@ export default async function DashboardPage() {
     return [{ role: row.role, invitation }];
   });
 
-  const statsByInvitation = new Map<string, InvitationStats>();
   const invitationIds = rows.map((row) => row.invitation.id);
-
-  if (invitationIds.length > 0) {
-    // Tiga query ringan paralel per daftar; RLS membatasi ke undangan yang
-    // boleh dibaca user ini.
-    const [eventsResult, guestsResult, rsvpResult] = await Promise.all([
-      supabase
-        .from("events")
-        .select("invitation_id, starts_at, is_active")
-        .in("invitation_id", invitationIds)
-        .eq("is_active", true)
-        .order("starts_at", { ascending: true }),
-      supabase
-        .from("guests")
-        .select("invitation_id")
-        .in("invitation_id", invitationIds)
-        .is("deleted_at", null),
-      supabase
-        .from("rsvp")
-        .select("guest_id, guest:guests!inner(invitation_id, deleted_at)")
-        .in("guest.invitation_id", invitationIds)
-        .is("guest.deleted_at", null),
-    ]);
-
-    for (const id of invitationIds) {
-      statsByInvitation.set(id, { nextEvent: null, guestCount: 0, rsvpCount: 0 });
-    }
-
-    // Events sudah terurut naik; acara aktif pertama tiap undangan = terdekat.
-    for (const event of (eventsResult.data ?? []) as EventRow[]) {
-      const stats = statsByInvitation.get(event.invitation_id);
-      if (!stats || !event.is_active || stats.nextEvent !== null) continue;
-      stats.nextEvent = event.starts_at;
-    }
-
-    for (const guest of (guestsResult.data ?? []) as GuestCountRow[]) {
-      const stats = statsByInvitation.get(guest.invitation_id);
-      if (stats) stats.guestCount += 1;
-    }
-
-    // Satu tamu bisa RSVP untuk akad dan resepsi; hitung tamu unik per undangan.
-    const rsvpGuestsByInvitation = new Map<string, Set<string>>();
-    for (const row of (rsvpResult.data ?? []) as unknown as RsvpCountRow[]) {
-      const guest = unwrap(row.guest);
-      if (!guest || guest.deleted_at !== null) continue;
-      let seen = rsvpGuestsByInvitation.get(guest.invitation_id);
-      if (!seen) {
-        seen = new Set<string>();
-        rsvpGuestsByInvitation.set(guest.invitation_id, seen);
-      }
-      seen.add(row.guest_id);
-    }
-    for (const [invitationId, seen] of rsvpGuestsByInvitation) {
-      const stats = statsByInvitation.get(invitationId);
-      if (stats) stats.rsvpCount = seen.size;
-    }
-  }
+  const { data: statsByInvitation, error: statsError } = await loadDashboardStats(supabase, invitationIds);
 
   return (
     <div className="space-y-6">
@@ -166,12 +90,18 @@ export default async function DashboardPage() {
         <CreateInvitationForm />
       ) : null}
 
+      {!error && statsError ? (
+        <p role="alert" className="rounded-[10px] border border-[var(--bp-danger)] px-3 py-2 text-sm text-[var(--bp-danger-strong)]">
+          Ringkasan undangan gagal dimuat. <Link href="/dashboard" className="underline">Muat ulang</Link> untuk mencoba lagi.
+        </p>
+      ) : null}
+
       {!error && rows.length > 0 ? (
         <ul className="grid gap-4 lg:grid-cols-2">
           {rows.map((row) => {
             const invitation = row.invitation;
             if (!invitation) return null;
-            const stats = statsByInvitation.get(invitation.id) ?? {
+            const stats = statsByInvitation?.get(invitation.id) ?? {
               nextEvent: null,
               guestCount: 0,
               rsvpCount: 0,
@@ -235,19 +165,19 @@ export default async function DashboardPage() {
                     <div className="min-w-0">
                       <dt className="bp-label">Acara terdekat</dt>
                       <dd className="mt-1 truncate font-medium text-[var(--bp-ink)]">
-                        {stats.nextEvent ? formatShortDate(stats.nextEvent) : "Belum ada"}
+                        {statsError ? "Tidak tersedia" : stats.nextEvent ? formatShortDate(stats.nextEvent) : "Belum ada"}
                       </dd>
                     </div>
                     <div className="min-w-0">
                       <dt className="bp-label">Tamu</dt>
                       <dd className="mt-1 tabular-nums font-medium text-[var(--bp-ink)]">
-                        {stats.guestCount}
+                        {statsError ? "—" : stats.guestCount}
                       </dd>
                     </div>
                     <div className="min-w-0">
                       <dt className="bp-label">RSVP</dt>
                       <dd className="mt-1 tabular-nums font-medium text-[var(--bp-ink)]">
-                        {stats.rsvpCount}
+                        {statsError ? "—" : stats.rsvpCount}
                       </dd>
                     </div>
                   </dl>

@@ -32,7 +32,8 @@ async function fixture(t, options = {}) {
   let opened = 0;
   let cleaned = 0;
   const handle = { socket, close: async () => { closed++; if (options.closeFailure) throw new Error('close'); },
-    logoutVerified: async () => { if (options.logoutFailure) throw new Error('unconfirmed'); } };
+    logoutVerified: async () => { if (options.logoutFailure || options.noDevice) throw new Error('unconfirmed'); },
+    noDeviceAfterClose: () => closed > 0 && !options.closeFailure && (options.noDevice === true || options.clearedAfterLogout === true) };
   const api = { call: async (action, input = {}) => {
     calls.push({ action, input });
     if (options.apiCall) { const value = await options.apiCall(action, input); if (value !== undefined) return value; }
@@ -120,18 +121,72 @@ test('send exceptions and generic receipt errors produce unknown, never proof of
   assert.equal(f.journal.attempt(work.message_id).status, 'sent');
 });
 
-test('offline buffering and reconnect never resume a paused queue automatically', async t => {
+test('transient buffering delays claims without pausing; reconnect never resumes a paused queue', async t => {
   const f = await fixture(t);
   f.setBuffering(true); f.resume(); f.claims.push(claim()); await f.runtime.tick();
   assert.equal(f.sent.length, 0);
   f.setBuffering(false); await f.runtime.tick();
-  assert.equal(f.sent.length, 0);
+  await f.runtime.sendPromise;
+  assert.equal(f.sent.length, 1);
   f.socket.ev.emit('connection.update', { connection: 'close', lastDisconnect: { error: { output: { statusCode: 408 } } } });
   await f.runtime.tick();
   f.socket.ev.emit('connection.update', { connection: 'open', receivedPendingNotifications: true });
   await f.runtime.tick();
   assert.equal(f.session.queue_state, 'paused');
-  assert.equal(f.sent.length, 0);
+  assert.equal(f.sent.length, 1);
+});
+
+test('a receipt arriving during outbox upload does not reset offline readiness or pause the queue', async t => {
+  const upload = deferred(); let holdUpload = false;
+  const f = await fixture(t, { apiCall: async action => action === 'evidence' && holdUpload ? upload.promise : undefined });
+  const first = claim(); f.claims.push(first); f.resume();
+  await f.runtime.tick(); await f.runtime.sendPromise;
+  await f.runtime.rawAck({ tag: 'ack', attrs: { id: first.message_id, class: 'message', from: phone + '@s.whatsapp.net' } });
+  holdUpload = true;
+  const tick = f.runtime.tick(); await sleep(0);
+  f.socket.ev.emit('messages.update', [{ key: { id: first.message_id, fromMe: true, remoteJid: phone + '@s.whatsapp.net' }, update: { status: statuses.DELIVERY_ACK } }]);
+  await f.runtime.events; upload.resolve({ ok: true }); await tick;
+  assert.equal(f.runtime.ready, true);
+  assert.equal(f.session.queue_state, 'running');
+  assert.equal(f.calls.slice(2).some(item => item.action === 'heartbeat' && item.input.offline_ready === false), false);
+});
+
+test('a harmless receipt during claim is persisted before the next recipient is sent', async t => {
+  const response = deferred(); let blockClaim = false;
+  const f = await fixture(t, { apiCall: async action => action === 'claim' && blockClaim ? response.promise : undefined });
+  const previous = claim(); f.journal.recordAttempt(previous); f.journal.evidence(previous.message_id, phone, 'sent');
+  await f.runtime.tick();
+  blockClaim = true; f.resume(); const next = claim(); const tick = f.runtime.tick(); await sleep(0);
+  f.socket.ev.emit('messages.update', [{ key: { id: previous.message_id, fromMe: true, remoteJid: phone + '@s.whatsapp.net' }, update: { status: statuses.DELIVERY_ACK } }]);
+  response.resolve(next); await tick; await f.runtime.sendPromise;
+  assert.equal(f.sent.length, 1);
+  assert.equal(f.journal.attempt(next.message_id).status, 'pending');
+  assert.equal(f.journal.attempt(previous.message_id).status, 'delivered');
+  assert.equal(f.journal.pending().length, 0);
+});
+
+test('a stale unknown result ignored by the server does not pause the local queue', async t => {
+  const f = await fixture(t, { apiCall: async action => action === 'result' ? { ok: true, queue_paused: false } : undefined });
+  const previous = claim(); f.journal.recordAttempt(previous); f.journal.unknown(previous.message_id, 'late_timeout');
+  f.resume(); await f.runtime.tick();
+  assert.equal(f.runtime.session.queue_state, 'running');
+});
+
+test('late send rejection and generic error cannot pause a recipient already acknowledged', async t => {
+  const sending = deferred();
+  const f = await fixture(t, { send: () => sending.promise, resolveSend: () => sending.resolve({}) });
+  const work = claim(); f.claims.push(work); f.resume();
+  await f.runtime.tick();
+  await f.runtime.rawAck({ tag: 'ack', attrs: { id: work.message_id, class: 'message', from: phone + '@s.whatsapp.net' } });
+  const epoch = f.runtime.epoch;
+  sending.reject(new Error('late transport failure')); await f.runtime.sendPromise;
+  await f.runtime.receipt({ key: { id: work.message_id, fromMe: true, remoteJid: phone + '@s.whatsapp.net' }, update: { status: statuses.ERROR } });
+  assert.equal(f.journal.attempt(work.message_id).status, 'sent');
+  assert.equal(f.runtime.epoch, epoch);
+  assert.equal(f.runtime.ready, true);
+  assert.equal(f.journal.pending().some(item => item.action === 'result'), false);
+  await f.runtime.tick();
+  assert.equal(f.session.queue_state, 'running');
 });
 
 test('restriction rejects new claims even with open connection and a running server queue', async t => {
@@ -201,6 +256,40 @@ test('conflicting alternate STOP identity remains held during later mapping chec
   assert.equal(f.sent.length, 0);
 });
 
+test('known out-of-scope STOP does not block; exact old guards resolve without changing consent', async t => {
+  const f = await fixture(t); const foreign = '6512345678@s.whatsapp.net';
+  const key = { id: 'FOREIGN_STOP', fromMe: false, remoteJid: foreign };
+  await f.runtime.incoming({ key, message: { conversation: 'STOP' } });
+  assert.equal(f.journal.guards().length, 0);
+  assert.equal(f.journal.pending().length, 0);
+  assert.equal(f.runtime.ready, true);
+  f.journal.guard('cipher:' + foreign + ':OLD', foreign, 'ciphertext');
+  f.journal.guard('stop:' + foreign + ':OLD', foreign, 'stop');
+  await f.runtime.resolveStoredGuards();
+  assert.equal(f.journal.guards().length, 0);
+  assert.deepEqual(f.journal.pending().filter(item => JSON.parse(item.payload).out_of_scope).map(item => JSON.parse(item.payload).pn), ['6512345678', '6512345678']);
+  assert.equal(f.journal.pending().some(item => JSON.parse(item.payload).phone), false);
+});
+
+test('a foreign PN with unresolved or conflicting alternate LID remains held', async t => {
+  const f = await fixture(t);
+  const key = { id: 'FOREIGN_CONFLICT', fromMe: false, remoteJid: '6512345678@s.whatsapp.net', remoteJidAlt: '998877@lid' };
+  await f.runtime.incoming({ key, message: { conversation: 'STOP' } });
+  assert.equal(f.journal.guards().length, 1);
+  await f.runtime.updateMapping({ lid: key.remoteJidAlt, pn: phone + '@s.whatsapp.net' });
+  assert.equal(f.journal.guards().length, 1);
+  assert.equal(f.runtime.ready, false);
+});
+
+test('a stored foreign LID mapping resolves exact guards but invalid non-pilot PN stays held', async t => {
+  const f = await fixture(t); const key = { id: 'FOREIGN_LID_STOP', fromMe: false, remoteJid: '12344321@lid' };
+  await f.runtime.incoming({ key, message: { conversation: 'STOP' } });
+  await f.runtime.updateMapping({ lid: key.remoteJid, pn: '6512345678@s.whatsapp.net' });
+  assert.equal(f.journal.guards().length, 0);
+  await f.runtime.incoming({ key: { ...key, id: 'INVALID_PN_STOP', remoteJid: '01234@s.whatsapp.net' }, message: { conversation: 'STOP' } });
+  assert.equal(f.journal.guards().length, 1);
+});
+
 test('SIGTERM requested during claim also prevents the send invocation', async t => {
   const response = deferred();
   const f = await fixture(t, { apiCall: async action => action === 'claim' ? response.promise : undefined });
@@ -238,6 +327,34 @@ test('failed socket close cannot be reported as auth cleanup', async t => {
   assert.equal(f.runtime.shouldExit, false);
   assert.equal(f.counts().cleaned, 0);
   assert.deepEqual(f.journal.termination(1), { logout: true, cleanup: false });
+});
+
+test('never-registered device evidence is distinct from logout and only acknowledged with cleanup', async t => {
+  const command = { session_id: sessionId, command_version: 1, logout: true, cleanup: true, deadline: '2027-01-01T12:15:00Z' };
+  const f = await fixture(t, { noDevice: true, initialPoll: { ok: true, termination: command } });
+  assert.deepEqual(f.calls.find(item => item.action === 'terminate_ack').input, { session_id: sessionId, command_version: 1, logout: false, cleanup: true, no_device: true });
+  assert.deepEqual(f.journal.termination(1), { logout: false, cleanup: true, no_device: true });
+  assert.equal(f.runtime.shouldExit, true);
+});
+
+test('credentials cleared after a confirmed logout are not reported as a never-registered device', async t => {
+  const command = { session_id: sessionId, command_version: 1, logout: true, cleanup: true, deadline: '2027-01-01T12:15:00Z' };
+  const f = await fixture(t, { clearedAfterLogout: true, initialPoll: { ok: true, termination: command } });
+  assert.deepEqual(f.calls.find(item => item.action === 'terminate_ack').input, { session_id: sessionId, command_version: 1, logout: true, cleanup: true });
+  assert.deepEqual(f.journal.termination(1), { logout: true, cleanup: true });
+});
+
+test('never-registered evidence survives cleanup failure but is sent only after cleanup succeeds', async t => {
+  const command = { session_id: sessionId, command_version: 1, logout: true, cleanup: true, deadline: '2027-01-01T12:15:00Z' };
+  const options = { noDevice: true, cleanupFailure: true, initialPoll: { ok: true, termination: command } };
+  const f = await fixture(t, options);
+  assert.deepEqual(f.calls.find(item => item.action === 'terminate_ack').input, { session_id: sessionId, command_version: 1, logout: false, cleanup: false });
+  assert.deepEqual(f.journal.termination(1), { logout: false, cleanup: false, no_device: true });
+  options.cleanupFailure = false;
+  await f.runtime.terminate();
+  assert.deepEqual(f.calls.filter(item => item.action === 'terminate_ack').at(-1).input, { session_id: sessionId, command_version: 1, logout: false, cleanup: true, no_device: true });
+  assert.deepEqual(f.counts(), { opened: 1, closed: 1, cleaned: 2 });
+  assert.equal(f.runtime.shouldExit, true);
 });
 
 test('wrong session, expired deadlines, and old command versions cannot operate auth', async t => {

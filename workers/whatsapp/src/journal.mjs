@@ -13,6 +13,9 @@ export class Journal {
     if (!this.db.prepare('PRAGMA table_info(guards)').all().some(column => column.name === 'alternate_jid')) {
       this.db.exec('ALTER TABLE guards ADD COLUMN alternate_jid TEXT');
     }
+    if (!this.db.prepare('PRAGMA table_info(termination)').all().some(column => column.name === 'no_device')) {
+      this.db.exec('ALTER TABLE termination ADD COLUMN no_device INTEGER NOT NULL DEFAULT 0');
+    }
     const existing = this.get('session_id');
     if (existing && existing !== sessionId) { this.db.close(); throw new Error('Journal belongs to another session'); }
     this.set('session_id', sessionId);
@@ -35,11 +38,12 @@ export class Journal {
   }
   unknown(messageId, reason) {
     const attempt = this.attempt(messageId);
-    if (!attempt || attempt.status !== 'pending') return;
+    if (!attempt || attempt.status !== 'pending') return false;
     this.transaction(() => {
       this.db.prepare("UPDATE attempts SET status='unknown' WHERE message_id=?").run(messageId);
       this.enqueue('result', { attempt_id: attempt.attempt_id, message_id: messageId, outcome: 'unknown', reason });
     });
+    return true;
   }
   failed(messageId, reason) {
     const attempt = this.attempt(messageId);
@@ -75,14 +79,23 @@ export class Journal {
     });
     return true;
   }
+  resolveOutOfScope(identity, pn) {
+    if (typeof pn !== 'string' || !/^[1-9][0-9]{5,14}$/.test(pn) || pn.startsWith('628')
+      || !this.db.prepare('SELECT 1 FROM guards WHERE identity=?').get(identity)) return false;
+    this.transaction(() => {
+      this.enqueue('stop', { out_of_scope: true, resolved_identity: identity, pn });
+      this.db.prepare('DELETE FROM guards WHERE identity=?').run(identity);
+    });
+    return true;
+  }
   stop(phone) { this.enqueue('stop', { phone }); }
   termination(version) {
     this.db.prepare('INSERT OR IGNORE INTO termination(version) VALUES(?)').run(version);
     const row = this.db.prepare('SELECT * FROM termination WHERE version=?').get(version);
-    return { logout: Boolean(row.logout), cleanup: Boolean(row.cleanup) };
+    return { logout: Boolean(row.logout), cleanup: Boolean(row.cleanup), ...(row.no_device ? { no_device: true } : {}) };
   }
   terminationResult(version, field) {
-    if (!['logout', 'cleanup'].includes(field)) throw new Error('Invalid termination field');
+    if (!['logout', 'cleanup', 'no_device'].includes(field)) throw new Error('Invalid termination field');
     this.db.prepare(`UPDATE termination SET ${field}=1 WHERE version=?`).run(version);
   }
   close() { this.db.close(); }

@@ -5,6 +5,7 @@ const uuid = z.uuid();
 const empty = z.strictObject({});
 const reason = z.string().trim().min(1).max(1000);
 const fingerprint = z.string().regex(/^[a-f0-9]{32,64}$/);
+const historyVersion = z.string().regex(/^[a-f0-9]{32}$/);
 const phone = z.string().max(80).transform((value, ctx) => {
   const normalized = normalizeWhatsappPhone(value);
   if (!normalized) {
@@ -39,15 +40,15 @@ export const ownerCommandSchema = z.discriminatedUnion("action", [
     guest_ids: z.array(uuid).min(1).max(500).refine((ids) => new Set(ids).size === ids.length),
     request_id: uuid, fingerprints: z.record(uuid, fingerprint),
     history_approvals: z.array(z.strictObject({
-      guest_id: uuid, prior_job_id: uuid.nullable(), reason,
+      guest_id: uuid, prior_job_id: uuid.nullable(), reason, history_version: historyVersion,
     })).max(500).default([]),
   }).refine((input) => Object.keys(input.fingerprints).length === input.guest_ids.length &&
     input.guest_ids.every((id) => Object.hasOwn(input.fingerprints, id)) &&
     new Set(input.history_approvals.map((approval) => approval.guest_id)).size === input.history_approvals.length &&
     input.history_approvals.every((approval) => input.guest_ids.includes(approval.guest_id))) }),
-  z.strictObject({ action: z.literal("review"), input: z.strictObject({ job_id: uuid, reason, fingerprint }) }),
+  z.strictObject({ action: z.literal("review"), input: z.strictObject({ job_id: uuid, reason, fingerprint, history_version: historyVersion }) }),
   z.strictObject({ action: z.literal("confirm"), input: z.strictObject({ job_id: uuid, reason }) }),
-  z.strictObject({ action: z.literal("resend"), input: z.strictObject({ job_id: uuid, reason, request_id: uuid, fingerprint }) }),
+  z.strictObject({ action: z.literal("resend"), input: z.strictObject({ job_id: uuid, reason, request_id: uuid, fingerprint, history_version: historyVersion }) }),
   ...(["pause", "resume", "cancel", "disconnect", "end"] as const).map((action) =>
     z.strictObject({ action: z.literal(action), input: empty })),
 ]);
@@ -79,7 +80,15 @@ const workerActions = z.discriminatedUnion("action", [
     resolved_identity: z.string().min(1).max(160).optional(),
     kind: z.enum(["ciphertext", "stop"]).optional(),
     non_stop: z.boolean().optional(),
+    out_of_scope: z.boolean().optional(),
+    pn: z.string().regex(/^[1-9][0-9]{5,14}$/).optional(),
   }).refine((input) => {
+    if (input.out_of_scope !== undefined || input.pn !== undefined) {
+      return input.out_of_scope === true && Boolean(input.resolved_identity) &&
+        Boolean(input.pn && !input.pn.startsWith("628")) &&
+        input.phone === undefined && input.identity === undefined &&
+        input.unresolved === undefined && input.non_stop === undefined && input.kind === undefined;
+    }
     if (input.non_stop === true) {
       return Boolean(input.resolved_identity) && !input.phone && !input.identity &&
         !input.unresolved && input.kind !== "stop";
@@ -92,7 +101,8 @@ const workerActions = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("terminate_ack"), input: z.strictObject({
     session_id: uuid, command_version: z.number().int().min(1),
     logout: z.boolean(), cleanup: z.boolean(),
-  }) }),
+    no_device: z.boolean().optional(),
+  }).refine((input) => input.no_device !== true || (input.cleanup && !input.logout)) }),
 ]);
 
 export const workerCommandSchema = z.strictObject({

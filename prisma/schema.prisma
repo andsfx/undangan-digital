@@ -462,6 +462,7 @@ model WhatsappSession {
   command_version Int       @default(1)
   revoked_at      DateTime? @db.Timestamptz(6)
   logout_at       DateTime? @db.Timestamptz(6)
+  no_device_at    DateTime? @db.Timestamptz(6)
   cleanup_at      DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
@@ -510,6 +511,7 @@ model WhatsappJob {
   explicit_resend Boolean   @default(false)
   reviewed_at     DateTime? @db.Timestamptz(6)
   reviewed_by     String?   @db.Uuid
+  reviewed_history_version String?
   confirmed_at    DateTime? @db.Timestamptz(6)
   confirmed_by    String?   @db.Uuid
   created_at      DateTime  @default(now()) @db.Timestamptz(6)

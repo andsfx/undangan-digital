@@ -254,7 +254,7 @@ export async function uploadMusic(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const invitationId = field(formData, "invitationId");
+  const invitationId = field(formData, "invitationId").toLowerCase();
   const denied = await authorize(invitationId, "editor");
   if (denied) return denied;
 
@@ -377,7 +377,7 @@ export async function uploadCover(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const invitationId = field(formData, "invitationId");
+  const invitationId = field(formData, "invitationId").toLowerCase();
   const denied = await authorize(invitationId, "editor");
   if (denied) return denied;
 

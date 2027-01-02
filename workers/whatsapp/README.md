@@ -68,9 +68,13 @@ Jeda, Lanjutkan, Batalkan, Putuskan Nomor, Akhiri Pilot, serta riwayat tetap ter
 
 Worker mengambil satu pekerjaan tiap kali pemeriksaan server mengizinkan. PostgreSQL mengatur waktu ketersediaan pekerjaan dan mengulang pemeriksaan izin, konflik, versi data, pengirim, serta riwayat. Interval polling 10 detik dan satu pengiriman yang menunggu bukti membatasi penggunaan sumber daya; keduanya tidak menjamin akun bebas pemblokiran. Personalisasi berasal dari pesan yang ditinjau pemilik. Tidak ada spintax, pemanasan nomor, atau klaim batas aman. Format nomor Indonesia yang valid juga tidak membuktikan nomor terdaftar di WhatsApp.
 
+Sesudah rekonsiliasi offline awal selesai, receipt atau buffer sementara hanya menunda klaim baru. Keduanya tidak membatalkan kesiapan rekonsiliasi atau menjeda antrean. Peristiwa dan outbox yang masuk selama klaim diproses sebelum pemeriksaan terakhir dan pemanggilan kirim. STOP, putus koneksi, pembatasan, serta penghentian proses tetap membatalkan klaim yang belum dikirim.
+
 Hasil `sendMessage()` yang selesai belum dianggap Terkirim. Worker menunggu ACK WhatsApp dengan ID pesan dan nomor tujuan yang tepat. Bukti yang lebih lanjut dapat menghasilkan Diterima atau Dibaca. Timeout, exception koneksi, crash, atau hasil generik yang tidak membuktikan penolakan akan ditahan sebagai **Hasil pengiriman belum diketahui**; pengulangan otomatis tidak dilakukan. Bukti tepat yang datang belakangan dapat memperbarui upaya yang sama.
 
 STOP/BERHENTI dibaca dari isi balasan sebenarnya. Identitas PN/LID yang belum diketahui, pesan belum terdekripsi, atau identitas alternatif yang bertentangan menahan kesiapan pengiriman sampai bukti dapat diproses. Pesan grup, status, dan kutipan pesan asal tidak diperlakukan sebagai balasan STOP langsung. Setelah nomor pengirim lama diputus, pemilik perlu mencatat sendiri penolakan yang masuk ke nomor lama.
+
+Balasan dari PN yang pasti berada di luar cakupan nomor Indonesia pilot tidak mengubah persetujuan penerima pilot. Guard untuk pesan yang sama dapat diselesaikan dengan bukti PN tersebut; LID yang belum terpetakan, PN yang tidak valid, atau identitas alternatif yang bertentangan tetap ditahan.
 
 ## Penyimpanan, penghentian, dan pemulihan
 
@@ -93,6 +97,8 @@ sudo systemctl stop "undangan-whatsapp@${SESSION_ID}.service"
 ```
 
 **Putuskan Nomor** mencabut otorisasi kirim; **Akhiri Pilot** juga membatalkan antrean tersisa. Jalur terminasi terpisah mencoba logout dan menghapus hanya anak direktori `auth` untuk sesi tersebut setelah socket serta penyimpanan ditutup. Logout hanya terkonfirmasi bila IQ unlink dari server sesuai permintaan; penutupan socket saja tidak cukup. Pembersihan lokal tetap dicoba bila logout tidak terkonfirmasi. Dua hasil ini dilaporkan terpisah dan journal dipertahankan.
+
+Jika socket terputus atau masih menyambung, jalur terminasi mencoba menyambungkan kembali sesi terdaftar untuk meminta unlink. Sesi yang terbukti belum pernah mendaftarkan perangkat dilaporkan dengan bukti `no_device`, terpisah dari logout, dan hanya dikirim ke server setelah pembersihan berhasil. Berkas autentikasi yang hilang tidak dianggap bukti tersebut. Kemajuan terminasi disimpan di journal agar pelaporan dapat dicoba ulang setelah gangguan.
 
 Jika VPS tidak tersedia atau batas waktu perintah habis, dashboard harus tetap menunjukkan bagian yang belum terkonfirmasi. Pemilik dapat melepas perangkat tertaut melalui WhatsApp. Operator lalu memastikan unit sesi telah berhenti, memeriksa UUID serta path absolut yang benar, dan membersihkan direktori `auth` sesi itu melalui akses administrasi. Jangan hapus journal atau seluruh root penyimpanan. Pengakuan manual bahwa perangkat dilepas bukan bukti file lokal sudah dihapus. Jika logout gagal tetapi auth telah dibersihkan, pemilik tetap harus melepas perangkat tertaut secara manual.
 

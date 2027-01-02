@@ -61,7 +61,8 @@ const SAMPLE_GUEST: GuestData = {
 };
 
 export default async function InvitationPreviewPage({ params, searchParams }: PageProps) {
-  const { invitationId } = await params;
+  const { invitationId: routeInvitationId } = await params;
+  const invitationId = routeInvitationId.toLowerCase();
   await requireMembership(invitationId, "viewer");
 
   const query = await searchParams;

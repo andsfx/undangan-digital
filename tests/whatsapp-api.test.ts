@@ -13,6 +13,7 @@ const run = "55555555-5555-4555-8555-555555555555";
 const context = { params: Promise.resolve({ invitationId: invitation }) };
 const origin = "https://undangan.example";
 const token = randomBytes(32).toString("base64url");
+const historyVersion = "b".repeat(32);
 type Client = Awaited<ReturnType<Parameters<typeof createOwnerHandlers>[0]["client"]>> & ReturnType<Parameters<typeof createOwnerHandlers>[0]["rpcClient"]>;
 
 function fixture(options: { user?: string | null; actualOwner?: string | null; result?: unknown; error?: boolean } = {}) {
@@ -90,7 +91,7 @@ it("send mengikat pilihan, sesi, dan persetujuan riwayat secara ketat", () => {
     assert.equal(parsed.data.input.sender_phone, "6281234567890");
     assert.deepEqual(parsed.data.input.history_approvals, []);
   }
-  const approval = { guest_id: guest, prior_job_id: null, reason: "Riwayat manual sudah diperiksa" };
+  const approval = { guest_id: guest, prior_job_id: null, reason: "Riwayat manual sudah diperiksa", history_version: historyVersion };
   assert.equal(ownerCommandSchema.safeParse({ action: "send", input: { ...input, history_approvals: [approval] } }).success, true);
   for (const invalid of [
     { ...input, guest_ids: [guest, guest] },
@@ -100,6 +101,8 @@ it("send mengikat pilihan, sesi, dan persetujuan riwayat secara ketat", () => {
     { ...input, history_approvals: [{ ...approval, guest_id: other }] },
     { ...input, history_approvals: [{ ...approval, prior_job_id: undefined }] },
     { ...input, history_approvals: [{ ...approval, reason: " " }] },
+    ...[undefined, "B".repeat(32), "b".repeat(31), "b".repeat(33), "g".repeat(32)].map((history_version) =>
+      ({ ...input, history_approvals: [{ ...approval, history_version }] })),
     { ...input, history_approvals: [{ ...approval, force: true }] },
     { ...input, force: true },
     { ...input, sender_phone: undefined },
@@ -122,11 +125,38 @@ it("send memakai RPC atomik dengan pemilik dan URL tepercaya", async () => {
   assert.equal(f.calls.length, 1);
 });
 
+it("review dan resend hanya menerima versi riwayat yang sedang ditinjau", async () => {
+  for (const action of ["review", "resend"] as const) {
+    const input = { job_id: run, reason: "Riwayat tujuan telah diperiksa", fingerprint: "a".repeat(32),
+      history_version: historyVersion, ...(action === "resend" ? { request_id: other } : {}) };
+    const f = fixture();
+    assert.equal((await f.handlers.POST(ownerRequest({ action, input }), context)).status, 200);
+    assert.deepEqual(f.calls, [{ name: "wa_owner", args: { p_invitation: invitation, p_owner_id: owner,
+      p_action: action, p_input: { ...input, site_url: origin } } }]);
+    for (const history_version of [undefined, "a".repeat(31), "a".repeat(64), "A".repeat(32)]) {
+      assert.equal((await f.handlers.POST(ownerRequest({ action, input: { ...input, history_version } }), context)).status, 400);
+    }
+    assert.equal(f.calls.length, 1);
+  }
+});
+
+it("send meneruskan versi persetujuan riwayat dan menolak versi hilang sebelum RPC", async () => {
+  const approval = { guest_id: guest, prior_job_id: run, reason: "Sudah ditinjau", history_version: historyVersion };
+  const input = { session_id: run, sender_phone: "081234567890", guest_ids: [guest], request_id: other,
+    fingerprints: { [guest]: "a".repeat(32) }, history_approvals: [approval] };
+  const f = fixture();
+  assert.equal((await f.handlers.POST(ownerRequest({ action: "send", input }), context)).status, 200);
+  assert.deepEqual((f.calls[0].args.p_input as Record<string, unknown>).history_approvals, [approval]);
+  assert.equal((await f.handlers.POST(ownerRequest({ action: "send", input: { ...input,
+    history_approvals: [{ ...approval, history_version: undefined }] } }), context)).status, 400);
+  assert.equal(f.calls.length, 1);
+});
+
 it("send menerima 500 persetujuan dengan alasan Unicode dan JSON berukuran maksimum", async () => {
   const guestIds = Array.from({ length: 500 }, (_, index) =>
     `44444444-4444-4444-8444-${index.toString(16).padStart(12, "0")}`);
   for (const reason of ["界".repeat(1000), "\u0001".repeat(1000)]) {
-    const approvals = guestIds.map((guestId) => ({ guest_id: guestId, prior_job_id: run, reason }));
+    const approvals = guestIds.map((guestId) => ({ guest_id: guestId, prior_job_id: run, reason, history_version: historyVersion }));
     const input = { session_id: run, sender_phone: "081234567890", guest_ids: guestIds,
       request_id: other, fingerprints: Object.fromEntries(guestIds.map((id) => [id, "a".repeat(64)])),
       history_approvals: approvals };
@@ -248,6 +278,53 @@ it("worker hanya memakai RPC terbatas dengan token hash dan payload tervalidasi"
   assert.equal((await handle(workerRequest({ run_id: run, action: "poll", input: {} }, "invalid"))).status, 401);
   assert.equal((await handle(workerRequest({ run_id: run, action: "resume", input: {} }))).status, 400);
   assert.equal(f.calls.length, 1);
+});
+
+it("resolusi STOP di luar pilot memerlukan PN pasti dan tidak dapat mencampur jalur lain", async () => {
+  const input = { out_of_scope: true, resolved_identity: "pending:12345@lid:message", pn: "14155551234" };
+  const f = fixture();
+  const handle = createWorkerHandler({ client: () => f.client, siteUrl: () => origin });
+  assert.equal((await handle(workerRequest({ run_id: run, action: "stop", input }))).status, 200);
+  assert.deepEqual(f.calls[0], { name: "wa_worker", args: { p_token_hash: hashWorkerToken(token), p_run: run,
+    p_action: "stop", p_input: input } });
+  for (const invalid of [
+    { ...input, resolved_identity: undefined },
+    { ...input, out_of_scope: undefined },
+    { ...input, out_of_scope: false },
+    ...[undefined, "+14155551234", "04155551234", "12345", "1".repeat(16), "6281234567890", "628123"].map((pn) => ({ ...input, pn })),
+    { ...input, phone: "081234567890" },
+    { ...input, identity: "12345@lid" },
+    { ...input, unresolved: true },
+    { ...input, unresolved: false },
+    { ...input, non_stop: true },
+    { ...input, non_stop: false },
+    { ...input, kind: "stop" },
+    { ...input, kind: "ciphertext" },
+    { phone: "081234567890", pn: input.pn },
+    { unresolved: true, identity: "12345@lid", pn: input.pn },
+    { resolved_identity: input.resolved_identity, non_stop: true, pn: input.pn },
+  ]) {
+    assert.equal((await handle(workerRequest({ run_id: run, action: "stop", input: invalid }))).status, 400, JSON.stringify(invalid));
+  }
+  assert.equal(f.calls.length, 1);
+});
+
+it("bukti tidak ada perangkat terdaftar hanya dikirim bersama cleanup tanpa logout palsu", async () => {
+  const input = { session_id: run, command_version: 2, logout: false, cleanup: true, no_device: true };
+  const f = fixture();
+  const handle = createWorkerHandler({ client: () => f.client, siteUrl: () => origin });
+  assert.equal((await handle(workerRequest({ run_id: run, action: "terminate_ack", input }))).status, 200);
+  assert.deepEqual(f.calls[0], { name: "wa_worker", args: { p_token_hash: hashWorkerToken(token), p_run: run,
+    p_action: "terminate_ack", p_input: input } });
+  for (const invalid of [
+    { ...input, logout: true },
+    { ...input, cleanup: false },
+    { ...input, cleanup: undefined },
+    { ...input, logout: undefined },
+    { ...input, no_device: "true" },
+  ]) assert.equal((await handle(workerRequest({ run_id: run, action: "terminate_ack", input: invalid }))).status, 400);
+  assert.equal(f.calls.length, 1);
+  assert.equal((await handle(workerRequest({ run_id: run, action: "terminate_ack", input: { ...input, logout: true, no_device: false } }))).status, 200);
 });
 
 it("mengirim konfigurasi URL invalid sebagai penahanan tanpa memutus jalur penghentian", async () => {

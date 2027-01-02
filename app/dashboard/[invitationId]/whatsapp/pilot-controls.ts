@@ -8,13 +8,16 @@ export function jobControls({ job, guest, hasSuccessor, otherPending }: {
   // A stored reason describes why the job was held. Current recipient blockers
   // decide which approval is needed after data or conflict resolution changes.
   const requiresResend = guest?.blockers.some((blocker) => RESEND_BLOCKERS.includes(blocker)) ?? false;
-  const reviewable = job.state === "held" && job.attempts.length === 0 && (job.explicit_resend || !requiresResend);
+  const resendApproved = job.explicit_resend && job.phone === guest?.canonical_phone &&
+    Boolean(guest?.history_version && job.reviewed_history_version === guest.history_version);
+  const reviewable = job.state === "held" && job.attempts.length === 0 && (resendApproved || !requiresResend);
   const resendable = !hasSuccessor && (
     ["unknown", "sent", "confirmed", "failed"].includes(job.state) ||
     (job.state === "held" && requiresResend && !reviewable)
   );
-  const currentAllowed = Boolean(guest?.fingerprint && guest.consent_state === "granted" && !otherPending && guest.blockers.every((blocker) =>
-    blocker === "already_queued" || ((resendable || job.explicit_resend) && RESEND_BLOCKERS.includes(blocker))));
+  const currentAllowed = Boolean(guest?.fingerprint && guest.history_version && /^[a-f0-9]{32}$/.test(guest.history_version) &&
+    guest.consent_state === "granted" && !otherPending && guest.blockers.every((blocker) =>
+      blocker === "already_queued" || ((resendable || resendApproved) && RESEND_BLOCKERS.includes(blocker))));
 
   return { reviewable, resendable, currentAllowed };
 }

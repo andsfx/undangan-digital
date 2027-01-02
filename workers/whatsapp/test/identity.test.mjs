@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizePhone, directIdentity, phoneFromJid, isStopText, textFromMessage } from '../src/identity.mjs';
+import { normalizePhone, directIdentity, phoneFromJid, pnFromJid, isStopText, textFromMessage } from '../src/identity.mjs';
 
 test('Indonesian mobile aliases share one canonical identity', () => {
   for (const input of ['081234567890', '6281234567890', '+62 812-3456-7890', ' (0812).3456-7890', '\u200B+62\u202A 812\u2069-3456-7890\uFEFF']) {
@@ -21,6 +21,9 @@ test('only direct PN and LID JIDs can identify a sender', () => {
   assert.equal(directIdentity('123456789:1@lid'), '123456789@lid');
   assert.equal(phoneFromJid('6281234567890:3@s.whatsapp.net'), '6281234567890');
   assert.equal(phoneFromJid('123456789@lid'), null);
+  assert.equal(pnFromJid('6512345678:2@s.whatsapp.net'), '6512345678');
+  assert.equal(pnFromJid('0123456789@s.whatsapp.net'), null);
+  assert.equal(pnFromJid('123456789@lid'), null);
   for (const jid of ['6281234567890@g.us', 'status@broadcast', '123@newsletter', '6281234567890:123456@s.whatsapp.net', '12345678901234567890123456789012345@lid', '081234567890@lid', undefined]) {
     if (jid === '081234567890@lid') assert.equal(phoneFromJid(jid), null);
     else assert.equal(directIdentity(jid), null);

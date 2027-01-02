@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionState } from "@/lib/dashboard/form-state";
-import { requireUser } from "@/lib/dashboard/guard";
+import { isCurrentUserSuperadmin, requireUser } from "@/lib/dashboard/guard";
 import {
   changeRoleError,
   isAssignableRole,
@@ -126,7 +126,9 @@ export async function updateMemberRole(
   if (!user) return { ok: false, message: "Sesi berakhir. Muat ulang halaman." };
 
   const members = await loadMembers(invitationId);
-  const ruleError = changeRoleError(user.id, targetUserId, nextRole, members);
+  const ruleError = changeRoleError(user.id, targetUserId, nextRole, members, {
+    isSuperadmin: await isCurrentUserSuperadmin(),
+  });
   if (ruleError) return { ok: false, message: ruleError };
 
   const { data: updated, error } = await supabase
@@ -164,7 +166,9 @@ export async function removeMember(
   if (!user) return { ok: false, message: "Sesi berakhir. Muat ulang halaman." };
 
   const members = await loadMembers(invitationId);
-  const ruleError = removeMemberError(user.id, targetUserId, members);
+  const ruleError = removeMemberError(user.id, targetUserId, members, {
+    isSuperadmin: await isCurrentUserSuperadmin(),
+  });
   if (ruleError) return { ok: false, message: ruleError };
 
   const { data: removed, error } = await supabase

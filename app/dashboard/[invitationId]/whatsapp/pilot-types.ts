@@ -12,6 +12,7 @@ export interface PilotSession {
   heartbeat_at: string | null;
   revoked_at: string | null;
   logout_at: string | null;
+  no_device_at?: string | null;
   cleanup_at: string | null;
   command_version: number;
 }
@@ -34,6 +35,7 @@ export interface PilotGuest {
   blockers: string[];
   send_prior_job_id?: string | null;
   requires_history_approval?: boolean;
+  history_version?: string;
 }
 
 export interface PilotAttempt {
@@ -59,6 +61,7 @@ export interface PilotJob {
   prior_job_id: string | null;
   created_at: string;
   reviewed_at?: string | null;
+  reviewed_history_version?: string | null;
   confirmed_at: string | null;
   explicit_resend: boolean;
   attempts: PilotAttempt[];
@@ -84,6 +87,10 @@ export type OwnerAction =
 
 export type MutatePilot = (action: OwnerAction, input?: Record<string, unknown>) => Promise<boolean>;
 export type CommandOutcome = "success" | "rejected" | "uncertain" | "busy";
+
+export function sessionCleanupPending(session: PilotSession): boolean {
+  return Boolean(session.revoked_at && (!(session.logout_at || session.no_device_at) || !session.cleanup_at));
+}
 
 export function commandFailureOutcome(httpStatus: number): CommandOutcome {
   return httpStatus >= 500 ? "uncertain" : "rejected";
@@ -116,6 +123,9 @@ const REASONS: Record<string, string> = {
   duplicate: "Nomor sudah memiliki antrean atau riwayat", already_reserved: "Nomor sudah dicadangkan",
   already_queued: "Nomor sudah memiliki pekerjaan yang belum selesai",
   history_requires_resend: "Riwayat pengiriman memerlukan permintaan kirim ulang",
+  history_changed: "Riwayat pengiriman berubah dan perlu ditinjau kembali",
+  history_approval_required: "Riwayat penerima memerlukan persetujuan kirim ulang",
+  explicit_resend_required: "Minta kirim ulang secara eksplisit setelah memeriksa riwayat terbaru",
   legacy_review: "Riwayat manual atau tautan dibuka memerlukan permintaan kirim ulang",
   input_changed: "Data pembentuk pesan atau tautan berubah",
   session_unavailable: "Sesi pengirim belum tersedia",
