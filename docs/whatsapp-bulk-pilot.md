@@ -130,7 +130,17 @@ Bagian ini merinci batas pilot yang perlu diterapkan dan diuji. Rincian konserva
 
 Keputusan Q19–Q21 telah disetujui pengguna: pemisahan bukti status, perilaku antrean dan pencabutan persetujuan per nomor, serta pengelolaan sesi selama dan setelah pilot. Pada 1 Januari 2027, pengguna meminta kelima kontrak hasil review dirapikan, kemudian menyetujui implementasi sesuai dokumen tersebut. Tidak ada keputusan produk lain yang sedang menunggu jawaban.
 
-### Perbaikan lokal hasil review pada 3 Januari 2027
+### Checkpoint produksi pada 3 Januari 2027 WIB
+
+Perbaikan hasil review sudah diterapkan ke produksi. Commit kode `88f4b48b6469fca67cfa364b5f4bc8603949a701` telah didorong ke `main`. Deployment Vercel `dpl_H3EPgqMC2uTvQFsSKCtwjaxpo6En` berstatus READY, target production, dengan SHA yang sama serta `aliasAssigned=true` untuk `vowed.web.id` dan `www.vowed.web.id`. Migrasi `20270103000000_whatsapp_review_fixes` telah diterapkan; total 20 migrasi selesai. `npm run db:verify:remote` lulus 254/254; fixture transaksi di-rollback dan pemeriksaan tidak menemukan sisa data uji.
+
+Worker lama dihentikan bersih dengan `MainPID=0` dan `Result=success`. Artefak `git archive` dari SHA kode yang sama memiliki SHA-256 `dbf5f67a7a260b79a3935d757d64663a32fea97cd9b5299926ac606e8d476701`, lalu dipasang sebagai rilis tetap milik root di `/opt/undangan-digital/worker-releases/88f4b48b6469fca67cfa364b5f4bc8603949a701`. Dependensi dipasang dengan `npm ci --ignore-scripts --omit=dev`; pemeriksaan sintaks dan 47/47 tes Linux lulus sebagai pengguna `undangan-wa`. Drop-in `90-release.conf` khusus instance mengarahkan `WorkingDirectory` serta `ExecStart` ke rilis tersebut. Template unit, pengaturan log, konfigurasi, token, dan penyimpanan sesi tetap dipertahankan. Prosedur update dan rollback tercatat dalam [panduan worker](../workers/whatsapp/README.md#update-dan-rollback-rilis-worker).
+
+Worker mulai kembali pada 3 Januari 2027 pukul 01.21.06 WIB. Pemeriksaan terakhir menunjukkan unit enabled dan active/running dengan PID yang sama, `NRestarts=0`, `MemoryCurrent=51085312` byte, dan `MemoryPeak=55312384` byte; ini pengukuran saat idle, bukan hasil uji kapasitas. Log baru hanya mencatat `worker_started`, tanpa error. Pemeriksaan database pukul 01.21.41 WIB mencatat `connection=open`, `offline_ready=true`, nomor terhubung cocok dengan nomor terverifikasi, heartbeat serta lease baru, dan antrean tetap `paused`. Identitas upaya tetap persis sama dengan baseline, berjumlah satu; pekerjaan tetap satu `sent` dan satu `cancelled`, serta tidak ada STOP yang belum terurai.
+
+Empat smoke test HTTP dari VPS lulus: API pemilik tanpa autentikasi 401 `unauthorized`, worker tanpa token 401 `invalid_token`, worker dengan token acak baru 409 `unauthorized`, dan dashboard tanpa autentikasi 307 ke login. Seluruh respons memakai `no-store`. Tidak ada pesan nyata baru selama penerapan atau verifikasi ini. Satu bukti Terkirim dan Diterima tetap berasal dari pengiriman internal pada 2 Januari melalui alur sebelumnya; uji nyata tombol Kirim undangan baru, STOP/BERHENTI, dan pengujian operasional lain di bawah masih menunggu.
+
+### Checkpoint lokal sebelum deployment pada 3 Januari 2027
 
 Sebelas temuan review proyek sudah ditangani dalam kode lokal. Perubahan mencakup:
 
@@ -144,7 +154,7 @@ Sebelas temuan review proyek sudah ditangani dalam kode lokal. Perubahan mencaku
 
 Validasi lokal lulus: `npm test` 311/311 dalam 64 suite, termasuk 36 tes database PGlite; `npm run lint`; `npx tsc --noEmit --incremental false`; serta `npm run build` sampai kompilasi dan pembuatan halaman selesai. Worker lulus `npm run check` dan 47/47 tes. Pemeriksaan integrasi terfokus setelah perbaikan tidak menemukan masalah material tambahan dalam cakupan yang diperiksa; pemeriksaan ini tidak menggunakan ulang model Gemini.
 
-Migrasi baru [20270103000000_whatsapp_review_fixes](../prisma/migrations/20270103000000_whatsapp_review_fixes/migration.sql) sudah disiapkan; migrasi terdahulu tetap utuh. Perbaikan pada checkpoint ini belum diterapkan ke database produksi, aplikasi Vercel, atau worker VPS. Tidak ada pesan nyata yang dikirim selama pengerjaan perbaikan ini.
+Pada checkpoint lokal sebelum deployment ini, migrasi baru [20270103000000_whatsapp_review_fixes](../prisma/migrations/20270103000000_whatsapp_review_fixes/migration.sql) sudah disiapkan dan migrasi terdahulu tetap utuh; penerapan ke database produksi, aplikasi Vercel, serta worker VPS belum dilakukan saat itu. Penerapan berikutnya dicatat pada checkpoint produksi 3 Januari di atas. Tidak ada pesan nyata yang dikirim selama pengerjaan perbaikan lokal ini.
 
 Penerapan kontrak baru harus terkoordinasi: jeda antrean dan hentikan pengambilan pekerjaan, selesaikan atau rekonsiliasi upaya yang masih berjalan, terapkan migrasi, lalu pasang aplikasi serta worker yang sesuai sebelum mengaktifkan kembali worker. Migrasi menjeda sesi yang memiliki reservasi tertunda dan menahan pekerjaan Menunggu/Ditahan dengan alasan `review_contract_updated`; pekerjaan tersebut memerlukan peninjauan baru. Migrasi tidak mengubah upaya yang sedang dikirim dan tidak melanjutkan antrean. Pemilik memeriksa status, riwayat, pengirim, dan persetujuan sebelum melanjutkan pengiriman secara eksplisit.
 

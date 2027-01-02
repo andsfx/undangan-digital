@@ -2,6 +2,18 @@
 
 Worker persisten ini menjalankan Baileys di VPS. Dashboard dan API tetap berada pada aplikasi Next.js. Antrean dan pemeriksaan terakhir penerima disimpan oleh PostgreSQL di Supabase; worker tidak memerlukan Redis, port masuk, maupun kunci service-role Supabase.
 
+## Checkpoint produksi 3 Januari 2027 WIB
+
+Commit kode `88f4b48b6469fca67cfa364b5f4bc8603949a701` sudah didorong ke `main` dan menjadi deployment Vercel `dpl_H3EPgqMC2uTvQFsSKCtwjaxpo6En`, READY pada target production dengan SHA sama dan `aliasAssigned=true` untuk `vowed.web.id` serta `www.vowed.web.id`. Migrasi `20270103000000_whatsapp_review_fixes` sudah diterapkan; total 20 migrasi selesai. `npm run db:verify:remote` lulus 254/254, dengan rollback fixture dan pemeriksaan tanpa sisa data uji. Hasil lokal aplikasi 311/311 tes dalam 64 suite, lint, TypeScript, dan build tetap merupakan bukti pengujian kode; rincian checkpoint lokal sebelum deployment ada dalam [dokumen pilot](../../docs/whatsapp-bulk-pilot.md#checkpoint-lokal-sebelum-deployment-pada-3-januari-2027).
+
+Worker lama dihentikan bersih (`MainPID=0`, `Result=success`). Artefak `git archive` dari SHA kode yang sama, dengan SHA-256 `dbf5f67a7a260b79a3935d757d64663a32fea97cd9b5299926ac606e8d476701`, dipasang sebagai rilis tetap milik root di `/opt/undangan-digital/worker-releases/88f4b48b6469fca67cfa364b5f4bc8603949a701`. Sesudah `npm ci --ignore-scripts --omit=dev`, `npm run check` dan 47/47 tes Linux lulus sebagai `undangan-wa`. Drop-in `90-release.conf` khusus instance mengarahkan `WorkingDirectory` dan `ExecStart` ke rilis itu; template unit, logging, konfigurasi, token, serta data sesi dipertahankan.
+
+Start pada 3 Januari pukul 01.21.06 WIB berhasil; pada pemeriksaan terakhir unit tetap enabled dan active/running dengan PID yang sama serta `NRestarts=0`. Sampel idle terbaru mencatat `MemoryCurrent=51085312` dan `MemoryPeak=55312384` byte, belum membuktikan kapasitas saat pengiriman. Log baru hanya berisi `worker_started`, tanpa error. Pemeriksaan database pukul 01.21.41 WIB mencatat koneksi `open`, `offline_ready=true`, pengirim cocok dengan nomor terverifikasi, heartbeat dan lease baru, serta antrean tetap `paused`. Identitas upaya persis sama dengan baseline dan jumlahnya tetap satu; pekerjaan tetap satu `sent` dan satu `cancelled`, tanpa STOP yang belum terurai.
+
+Smoke test HTTP dari VPS lulus 4/4: owner tanpa autentikasi 401 `unauthorized`, worker tanpa token 401 `invalid_token`, token acak baru 409 `unauthorized`, dan dashboard 307 ke login; semua respons `no-store`. Tidak ada pesan nyata baru selama update dan verifikasi. Satu bukti Terkirim serta Diterima berasal dari uji internal 2 Januari melalui alur sebelumnya. Uji nyata tombol Kirim undangan baru, STOP/BERHENTI, dan sisa pengujian operasional masih menunggu.
+
+## Checkpoint historis 1–2 Januari 2027
+
 Pada 1 Januari 2027, kode, dependensi, pengguna khusus, dan unit systemd telah dipasang di VPS Tailscale `100.69.24.32`. Pemeriksaan sintaks dan 35 tes Linux lulus sebagai pengguna `undangan-wa`; unit lulus verifikasi statis. Pada 2 Januari 2027 WIB, konfigurasi dan token pilot `andy-ridha` telah dipasang, lalu satu instance worker diaktifkan. Unit berstatus enabled dan active/running, `NRestarts=0`, serta mencatat `worker_started`. Database telah mencatat `first_polled_at` dan heartbeat. Saat pemeriksaan awal aktivasi, QR masih berlaku, koneksi berstatus `connecting`, dan `offline_ready=false`; nomor pengirim saat itu belum terhubung atau diverifikasi.
 
 Pemeriksaan database berikutnya pada 2 Januari 2027 WIB menunjukkan pairing dan verifikasi nomor secara eksplisit oleh pemilik telah selesai: `connection=open`, `sender_verified=true`, nilai `verified_phone` cocok dengan nomor yang terhubung, `offline_ready=true`, dan heartbeat masih baru. Rekonsiliasi offline selesai. Pada checkpoint sebelum uji internal itu, antrean tetap dijeda (`queue_state=paused`) dengan 0 pekerjaan serta 0 upaya. Kontrak lengkap ada di [dokumen pilot](../../docs/whatsapp-bulk-pilot.md) dan [ADR Baileys](../../docs/adr/0001-baileys-untuk-pilot-pengiriman-undangan.md).
@@ -12,7 +24,7 @@ Pada checkpoint awal uji internal sebelum penyederhanaan alur tanggal 2 Januari 
 
 Pada checkpoint produksi berikutnya tanggal 2 Januari 2027 WIB, pemilik telah meminta kirim ulang secara eksplisit melalui alur sebelumnya. Pekerjaan lama dibatalkan sebagai `explicit_resend_requested`; pekerjaan pengganti memiliki satu upaya dengan `sent_at` dan `delivered_at` terisi. Satu pesan nyata memiliki bukti Terkirim dan Diterima, sedangkan `read_at` serta `confirmed_at` belum terisi dan uji STOP/BERHENTI masih menunggu. Saat diperiksa antrean `running`, koneksi `open`, pengirim terverifikasi, `offline_ready=true`, serta heartbeat baru. Bukti ini terpisah dari validasi RPC `wa_send` yang sedang dikembangkan.
 
-Validasi lokal terakhir alur baru pada 2 Januari 2027 mencatat `npm test` penuh lulus dengan 284 tes dalam 64 suite, lint penuh, serta build sampai kompilasi, pemeriksaan TypeScript, dan pembuatan halaman statis lulus dengan exit 0. Tiga tes SSR dan `tsc --noEmit` juga lulus. Review ulang `antigravity/gemini-4-neon` dijalankan sebagai `gemini-4-neon-high` dan menyatakan keenam temuan kode produksi selesai tanpa cacat produksi tersisa dalam cakupan review.
+Validasi lokal alur baru pada 2 Januari 2027 mencatat `npm test` penuh lulus dengan 284 tes dalam 64 suite, lint penuh, serta build sampai kompilasi, pemeriksaan TypeScript, dan pembuatan halaman statis lulus dengan exit 0. Tiga tes SSR dan `tsc --noEmit` juga lulus. Review ulang `antigravity/gemini-4-neon` dijalankan sebagai `gemini-4-neon-high` dan menyatakan keenam temuan kode produksi selesai tanpa cacat produksi tersisa dalam cakupan review.
 
 Migrasi tambahan `20270102010000_whatsapp_direct_send` kemudian diterapkan; total 19 migrasi selesai. Setelah koreksi ekspektasi policy harness untuk tabel internal `wa_send_requests`, `npm run db:verify:remote` lulus 172/172: pilihan penerima, pengulangan sesudah Jeda tanpa pekerjaan atau kelanjutan tambahan, serta grants RPC dan pemilik diperiksa lewat fixture transaksi. Rollback bersih; satu upaya dan dua pekerjaan nyata tidak berubah, `wa_send_requests` kembali kosong. Verifikasi tersebut tidak mengirim pesan nyata.
 
@@ -36,7 +48,7 @@ Tes mencakup crash dan hasil ambigu, ACK dengan identitas tepat, STOP yang belum
 ## Konfigurasi dan pemasangan oleh operator
 
 1. Selesaikan migrasi serta deployment API aplikasi lebih dahulu. Gunakan jalur HTTPS `/api/whatsapp/worker` pada domain aplikasi yang benar.
-2. Kode worker telah dipasang pada `/opt/undangan-digital/workers/whatsapp` dengan dependensi dari `npm ci --ignore-scripts --omit=dev`. Kode dan dependensi dimiliki root; pengguna sistem `undangan-wa` memakai shell `nologin` dan hanya memerlukan akses tulis pada penyimpanan sesi. VPS memakai `/usr/bin/node` versi `22.24.0`. Saat memasang di host lain, ulangi pemeriksaan versi dan izin tersebut.
+2. Pemasangan awal memakai `/opt/undangan-digital/workers/whatsapp`. Sejak 3 Januari 2027, instance pilot memakai `/opt/undangan-digital/worker-releases/<SHA>` melalui drop-in khusus instance; lihat [prosedur update dan rollback](#update-dan-rollback-rilis-worker). Dependensi dipasang dengan `npm ci --ignore-scripts --omit=dev`. Kode dan dependensi dimiliki root; pengguna sistem `undangan-wa` memakai shell `nologin` dan hanya memerlukan akses tulis pada penyimpanan sesi. VPS memakai `/usr/bin/node` versi `22.24.0`. Saat memasang di host lain, ulangi pemeriksaan versi dan izin tersebut.
 3. Siapkan `/etc/undangan-whatsapp` milik root dengan mode `0755`. Buat sesi pengirim dari dashboard pemilik. Simpan UUID sesi sebagai nama berkas `<UUID>.env`, mengikuti [.env.example](.env.example). Berkas env dapat dimiliki root dengan grup `undangan-wa`, mode `0640`.
 4. Simpan token satu kali yang ditampilkan dashboard dalam `/etc/undangan-whatsapp/<UUID>.token`, milik `undangan-wa`, mode `0600`. Gunakan **Salin ID sesi** untuk UUID pengenal sepanjang 36 karakter dan **Salin token** untuk kunci rahasia sepanjang 43 karakter. Token tetap disamarkan dan hanya tersedia di memori halaman; simpan sebelum menutup atau memuat ulang halaman. Jika token hilang dan worker belum pernah terhubung, pemilik dapat memilih **Batalkan penyiapan yang belum digunakan**, lalu menyiapkan sesi baru. Masukkan token memakai editor lokal melalui koneksi administrasi yang terlindung. Hindari argumen perintah, riwayat shell, repositori, log, dan tangkapan layar. Worker menolak token nonkanonis, file yang dapat dibaca grup/publik pada Linux, dan path bersymlink.
 5. [Unit systemd](deploy/undangan-whatsapp@.service) telah dipasang pada `/etc/systemd/system/undangan-whatsapp@.service`. Direktori `/var/lib/undangan-whatsapp` dimiliki `undangan-wa` dengan mode `0700`; env harus menunjuk ke lokasi itu. Satu instance untuk pilot `andy-ridha` telah diaktifkan pada 2 Januari 2027 WIB. Berkas env dimiliki `root:undangan-wa` dengan mode `0640`; token dimiliki `undangan-wa` dengan mode `0600`. Konfigurasi dibuat secara eksklusif tanpa mengikuti symlink, dan token dikirim melalui stdin SSH. Saat memasang di host lain, salin unit beserta kedua konfigurasi log pada langkah berikut, lalu jalankan `systemd-analyze verify` sebelum aktivasi.
@@ -55,6 +67,64 @@ sudo journalctl --namespace=undangan-whatsapp --disk-usage
 Token memberi wewenang hanya pada satu sesi. Simpan token asli sampai terminasi selesai; setelah pencabutan, token hanya dapat membaca perintah terminasi serta mengakui hasilnya selama jendela terminasi 15 menit. VPS tidak menerima service-role Supabase. Jangan membuka inbound port untuk worker. Koneksi keluar HTTPS/WSS, DNS, serta jalur administrasi Tailscale harus tersedia.
 
 Unit membatasi heap Node pada 256 MiB dan memori proses pada 384 MiB. Nilai ini merupakan batas awal pengukuran pada VPS bersama, bukan bukti worker pasti cukup dengan memori tersebut. Periksa pemakaian memori dan log setelah aktivasi untuk nomor internal; batas journald dapat terlampaui sementara oleh berkas aktif. `Restart=on-failure` tidak menghidupkan kembali proses yang keluar normal setelah pembersihan sesi. Kegagalan berulang memerlukan pemeriksaan operator; jangan menaikkan batas atau menjalankan salinan worker tambahan untuk menghindari penghentian.
+
+## Update dan rollback rilis worker
+
+Gunakan instance dan UUID sesi yang sudah berjalan. Rilis kode dipisahkan dari `/etc/undangan-whatsapp/<UUID>.env`, `/etc/undangan-whatsapp/<UUID>.token`, serta `/var/lib/undangan-whatsapp/<UUID>/`. Ketiga lokasi konfigurasi dan data tersebut dipertahankan saat update maupun rollback.
+
+1. Pilih **Jeda** dari dashboard. Pastikan antrean `paused`, tidak ada pekerjaan `dispatching`, lalu catat identitas serta jumlah upaya sebagai baseline. Hentikan unit yang sama dan periksa `MainPID=0`, `ActiveState=inactive`, serta `Result=success` sebelum mengganti kode.
+
+```sh
+SESSION_ID='uuid-sesi-yang-sudah-berjalan'
+UNIT="undangan-whatsapp@${SESSION_ID}.service"
+sudo systemctl stop "$UNIT"
+sudo systemctl show "$UNIT" -p ActiveState -p SubState -p MainPID -p Result
+```
+
+2. Buat artefak `git archive` dari commit final yang sama dengan aplikasi. Catat SHA commit dan SHA-256 arsip, lalu cocokkan checksum sesudah transfer ke VPS. Pasang ke direktori rilis baru milik root, bukan menimpa direktori rilis sebelumnya. Contoh berikut dijalankan di VPS setelah arsip tersedia dan `SHA` diisi dengan SHA commit final 40 karakter.
+
+```sh
+SHA='sha-commit-final-40-karakter'
+case "$SHA" in *[!0-9a-f]*|'') exit 1 ;; esac
+test "${#SHA}" -eq 40 || exit 1
+RELEASE="/opt/undangan-digital/worker-releases/$SHA"
+sha256sum "/tmp/wa-worker-$SHA.tar"
+test ! -e "$RELEASE" || exit 1
+sudo install -d -o root -g root -m 0755 "$RELEASE"
+sudo tar --extract --file="/tmp/wa-worker-$SHA.tar" \
+  --directory="$RELEASE" --strip-components=2 --no-same-owner
+sudo npm --prefix "$RELEASE" ci --ignore-scripts --omit=dev
+sudo chown -R root:root "$RELEASE"
+sudo -u undangan-wa npm --prefix "$RELEASE" run check
+sudo -u undangan-wa npm --prefix "$RELEASE" test
+```
+
+Arsip harus berisi subtree `workers/whatsapp/` dari perintah `git archive --format=tar --output=<arsip> <SHA> workers/whatsapp`, sehingga penghapusan dua komponen path saat ekstraksi sesuai. Hentikan prosedur jika checksum atau tes tidak cocok. Jangan menjalankan `npm start` sebagai smoke test.
+
+3. Catat `WorkingDirectory`, `ExecStart`, dan drop-in efektif sebelum perubahan. Simpan salinan `90-release.conf` sebelumnya di lokasi administrasi milik root jika berkas itu sudah ada; bila belum ada, catat ketiadaannya. Pasang `/etc/systemd/system/undangan-whatsapp@<UUID>.service.d/90-release.conf` khusus instance dengan isi berikut, mengganti `<SHA>` dengan SHA rilis. Template serta drop-in logging tetap dipertahankan.
+
+```ini
+[Service]
+WorkingDirectory=/opt/undangan-digital/worker-releases/<SHA>
+ExecStart=
+ExecStart=/usr/bin/node --max-old-space-size=256 /opt/undangan-digital/worker-releases/<SHA>/src/index.mjs
+```
+
+4. Muat ulang unit, verifikasi, periksa path efektif, lalu nyalakan instance yang sama.
+
+```sh
+sudo systemctl daemon-reload
+sudo systemd-analyze verify "$UNIT"
+sudo systemctl show "$UNIT" -p WorkingDirectory -p ExecStart -p DropInPaths
+sudo systemctl start "$UNIT"
+sudo systemctl show "$UNIT" \
+  -p ActiveState -p SubState -p MainPID -p NRestarts -p MemoryCurrent -p MemoryPeak
+sudo journalctl --namespace=undangan-whatsapp -u "$UNIT" -n 50 --no-pager
+```
+
+5. Pastikan koneksi kembali `open`, pengirim tetap cocok dan terverifikasi, rekonsiliasi offline selesai, heartbeat serta lease baru, dan antrean **tetap `paused`**. Identitas serta jumlah upaya harus sama dengan baseline; penerimaan receipt atau STOP dapat memperbarui bukti/status. Catat SHA aplikasi, migrasi, checksum artefak, path rilis efektif, waktu start, dan hasil verifikasi dalam checkpoint. Kelanjutan pengiriman memerlukan peninjauan serta tindakan eksplisit pemilik.
+
+Untuk rollback kode, lakukan Jeda dan stop yang sama, lalu pulihkan `90-release.conf` sebelumnya; jika sebelumnya tidak ada, lepaskan hanya berkas override baru itu agar path awal berlaku lagi. Jalankan `daemon-reload`, verifikasi unit serta path efektif, start instance yang sama, dan ulangi pemeriksaan antrean tetap dijeda. Pertahankan keadaan terkini autentikasi, journal, WAL/SHM, dan outbox; jangan memulihkan salinan data sesi lama karena dapat menghilangkan STOP atau bukti yang diterima sesudah update. Rollback kode tidak mengembalikan migrasi database.
 
 ## Pairing dan pengiriman
 
@@ -119,4 +189,4 @@ Penghapusan autentikasi tetap mengikuti perintah terminasi; kebutuhan pemeriksaa
 
 Pairing awal, verifikasi nomor oleh pemilik, pemulihan satu restart proses saat antrean dijeda, serta satu pengiriman internal dengan bukti Terkirim dan Diterima melalui alur sebelumnya sudah selesai. Peninjauan riwayat dan permintaan kirim ulang untuk uji itu tercatat tanpa mengubah bukti riwayat lama. Transaksi alur baru sudah diperiksa melalui tes lokal dan fixture database jarak jauh; deployment selesai, sedangkan uji operasional alur baru masih menunggu. Bukti Dibaca bila tersedia, pencabutan STOP, offline backlog, crash setelah klaim, putus API, reboot VPS, sesi kedaluwarsa, dan logout/pembersihan saat VPS sempat tidak tersedia masih perlu diuji. Rekonsiliasi offline awal yang selesai belum membuktikan pemrosesan STOP dari backlog pada pengujian tersebut. Periksa hasil pada dashboard dan pastikan hasil ambigu tidak terkirim ulang. Ukur memori, swap, ruang disk, serta gangguan ke layanan VPS yang sudah berjalan.
 
-Pelaksanaan pengujian tersebut terpisah dari bukti 35 tes otomatis yang lulus pada Windows dan Linux. Pemeriksaan pada 2 Januari 2027 telah membuktikan polling, heartbeat API, koneksi WhatsApp awal, pemulihan restart proses saat antrean dijeda, serta satu pesan Terkirim dan Diterima melalui alur sebelumnya; bukti itu belum membuktikan pengiriman nyata alur satu tombol, ketahanan koneksi lama, atau perilaku batas sumber daya systemd di bawah beban. Rincian deployment dan pemeriksaan HTTP terbaru ada di [dokumen pilot](../../docs/whatsapp-bulk-pilot.md#status-keputusan-dan-implementasi). Angka 300 nomor unik per hari tetap asumsi kapasitas. Penggunaan Baileys membawa risiko pembatasan akun; tidak ada pengaturan worker yang menjamin nol blokir.
+Pelaksanaan pengujian tersebut terpisah dari bukti otomatis: checkpoint awal memiliki 35 tes worker, sedangkan rilis 3 Januari lulus 47/47 tes Linux. Pemeriksaan pada 2 Januari telah membuktikan polling, heartbeat API, koneksi WhatsApp awal, pemulihan restart proses saat antrean dijeda, serta satu pesan Terkirim dan Diterima melalui alur sebelumnya. Pemeriksaan rilis 3 Januari membuktikan pemulihan worker yang diperbarui dengan antrean tetap dijeda dan tanpa upaya baru. Bukti ini belum membuktikan pengiriman nyata alur satu tombol, ketahanan koneksi lama, atau perilaku batas sumber daya systemd di bawah beban. Rincian deployment dan pemeriksaan HTTP terbaru ada di [dokumen pilot](../../docs/whatsapp-bulk-pilot.md#status-keputusan-dan-implementasi). Angka 300 nomor unik per hari tetap asumsi kapasitas. Penggunaan Baileys membawa risiko pembatasan akun; tidak ada pengaturan worker yang menjamin nol blokir.
